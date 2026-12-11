@@ -1,6 +1,6 @@
 # Magpie: plan
 
-**Status (2026-12-12):** design locked, architecture agreed (`docs/`). Database done: schema, merge, pull, RLS live on Supabase project `zpzrrkdfziudapdujfka`, 20 DB tests pass (`supabase test db`). No app code yet.
+**Status (2026-12-12):** design locked, architecture agreed (`docs/`). Database live on Supabase project `zpzrrkdfziudapdujfka` (20 DB tests pass). Step 1 done: Next.js 16 scaffold, tokens, fonts, theme, Vitest, lint layer rules. Next: step 2.
 
 ## Start here next time
 - [x] Design 9 accepted, name Someday kept.
@@ -16,7 +16,7 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 - Hosting: Vercel Hobby.
 
 ## Build order
-1. [ ] `git init` (done), project setup, design tokens, fonts, light and dark.
+1. [x] `git init`, project setup, design tokens, fonts, light and dark (2026-12-12).
 2. [ ] `domain/` rules and the device data layer with undo, tests first (see `docs/TESTING.md`).
 3. [ ] Days: add, edit, complete, delete, headings, 1/3/5 views, date navigation.
 4. [ ] Keyboard selection, vim keys, moving tasks with Shift, command menu, shortcuts dialog.

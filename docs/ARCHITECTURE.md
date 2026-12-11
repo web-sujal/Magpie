@@ -1,6 +1,6 @@
 # Magpie architecture
 
-Status: agreed plan, 2026-12-11. No code yet. Visual version: `docs/architecture.html`. Tests: `docs/TESTING.md`. Look and behaviour: `DESIGN.md` (wins on behaviour).
+Status: agreed plan, 2026-12-11. Database and app scaffold built 2026-12-12. Visual version: `docs/architecture.html`. Tests: `docs/TESTING.md`. Look and behaviour: `DESIGN.md` (wins on behaviour).
 
 Adapted from two of the user's work docs (sh0p admin and storefront `nextjs-arch.md`). Kept: "UI is disposable, logic is permanent", feature folders, thin routes, grouped hook returns, one default export per component, colocated tests. Changed: no axios or TanStack Query, because the screen reads from a database on the device, not from the network.
 
@@ -58,7 +58,7 @@ Import rules (enforced with ESLint `no-restricted-imports`):
 src/
 ├── app/
 │   ├── (auth)/sign-in/page.tsx
-│   ├── (app)/layout.tsx          # server: session check, shell, providers
+│   ├── (app)/layout.tsx          # browser-only gate (no SSR), shell
 │   ├── (app)/page.tsx            # Days
 │   ├── (app)/someday/page.tsx    # phone index + full-size Someday
 │   ├── (app)/settings/page.tsx
