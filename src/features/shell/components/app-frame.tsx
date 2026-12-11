@@ -8,6 +8,7 @@ import DetailsPanel from '@/features/details/components/details-panel'
 import CommandMenu from '@/features/command-menu/components/command-menu'
 import ShortcutsDialog from '@/features/keyboard/components/shortcuts-dialog'
 import { useShortcuts } from '@/features/keyboard/hooks/useShortcuts'
+import { pullFirst, useSync } from '@/features/account/hooks/useSync'
 import { useServiceWorker } from '@/lib/service-worker'
 import { usePersistedUI } from '../hooks/usePersistedUI'
 import { useToday } from '../hooks/useToday'
@@ -20,7 +21,8 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
   useShortcuts()
   usePersistedUI()
   useServiceWorker()
-  const welcome = useRollover(useToday())
+  useSync()
+  const welcome = useRollover(useToday(), pullFirst)
   const phone = usePhone()
   return (
     <>

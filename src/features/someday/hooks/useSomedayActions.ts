@@ -18,8 +18,12 @@ export const useSomedayActions = () =>
       deleteList: (id: string) => deleteList(db, id, { undo }),
       moveList: (id: string, tabId: string, index: number) => moveList(db, id, tabId, index, { undo }),
       undo: () => undo.undo(db),
+      /** Signed in but never pulled: wait, the sync engine makes the starting tab after the first pull. */
       ensureFirst: () => {
-        ensuring ??= ensureSomeday(db).finally(() => (ensuring = null))
+        ensuring ??= (async () => {
+          if ((await db.getMeta('userId')) && (await db.getMeta('cursor')) === undefined) return
+          await ensureSomeday(db)
+        })().finally(() => (ensuring = null))
       },
     }),
     [],
