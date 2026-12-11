@@ -83,6 +83,6 @@ export const deleteTab = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
 /** A first tab and list, so Someday is never an empty void on a new device. */
 export const ensureSomeday = async (db: MagpieDB, ctx: Ctx = {}) => {
   if ((await liveTabs(db)).length > 0) return
-  const tabId = await addTab(db, 'Someday', { now: ctx.now })
-  await addList(db, tabId, 'Ideas', { now: ctx.now })
+  const tabId = await addTab(db, 'My lists', { now: ctx.now })
+  await addList(db, tabId, 'Brain dump', { now: ctx.now })
 }
