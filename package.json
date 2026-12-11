@@ -15,7 +15,8 @@
     "db:start": "supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,realtime",
     "db:stop": "supabase stop",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:contract": "scripts/with-local-supabase.sh vitest run src/server"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
