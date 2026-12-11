@@ -4,11 +4,11 @@ import { test as base, expect } from '@playwright/test'
 export const TODAY = '2026-12-12'
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`))
     await page.goto('/')
     await expect(page.locator(`section[aria-label="${TODAY}"]`)).toBeVisible()
-    await use(page)
+    await provide(page)
   },
 })
 
