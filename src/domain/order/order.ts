@@ -1,0 +1,82 @@
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
+
+/** Past this length a day's or list's keys are rewritten evenly. */
+export const MAX_KEY_LENGTH = 50
+
+type Positioned = { id: string; position: string }
+type Orderable = Positioned & { done_at: string | null; kind?: 'task' | 'heading' }
+
+/** Text order, ties broken by id, so every device shows the same order. */
+export const byPosition = (a: Positioned, b: Positioned) =>
+  a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+
+/** Done newest first; same time falls back to id. */
+const byDoneDesc = (a: Orderable, b: Orderable) =>
+  a.done_at! > b.done_at! ? -1 : a.done_at! < b.done_at! ? 1 : a.id < b.id ? -1 : 1
+
+/** Open tasks by position, then done tasks with the most recently done on top. */
+export const sortForDisplay = <T extends Orderable>(rows: readonly T[]) => {
+  const open = rows.filter((r) => !r.done_at).sort(byPosition)
+  const done = rows.filter((r) => r.done_at).sort(byDoneDesc)
+  return { open, done }
+}
+
+/** Key for a row placed after the last open one: new tasks and reopened tasks. */
+export const keyAfterLastOpen = (rows: readonly Orderable[]) => {
+  const { open } = sortForDisplay(rows)
+  return generateKeyBetween(open.at(-1)?.position ?? null, null)
+}
+
+/** Key for the top of a day or list. */
+export const keyAtTop = (rows: readonly Positioned[]) => {
+  const first = [...rows].sort(byPosition)[0]
+  return generateKeyBetween(null, first?.position ?? null)
+}
+
+export type Placement = {
+  /** The moved row's new key. */
+  position: string
+  /** Other rows that had to be re-keyed (rare: tied neighbours or keys grown too long). */
+  rekeyed: Positioned[]
+}
+
+/**
+ * Place a row at `index` among `others` (already sorted, the moved row left out).
+ * The same neighbours always give the same key.
+ */
+export const placeAt = (others: readonly Positioned[], index: number): Placement => {
+  const prev = others[index - 1]?.position ?? null
+  const next = others[index]?.position ?? null
+
+  if (prev === null || next === null || prev < next) {
+    const position = generateKeyBetween(prev, next)
+    if (position.length <= MAX_KEY_LENGTH) return { position, rekeyed: [] }
+  }
+
+  // Tied or overgrown keys: rewrite the whole day or list evenly, moved row included.
+  const keys = generateNKeysBetween(null, null, others.length + 1)
+  const rekeyed: Positioned[] = []
+  others.forEach((row, i) => {
+    const key = keys[i < index ? i : i + 1]
+    if (key !== row.position) rekeyed.push({ id: row.id, position: key })
+  })
+  return { position: keys[index], rekeyed }
+}
+
+export type HeadingGroup<T> = { heading: T | null; tasks: T[] }
+
+/**
+ * A heading owns the open tasks below it up to the next heading.
+ * Tasks above the first heading belong to no heading.
+ */
+export const groupByHeadings = <T extends Orderable>(openSorted: readonly T[]): HeadingGroup<T>[] => {
+  const groups: HeadingGroup<T>[] = [{ heading: null, tasks: [] }]
+  for (const row of openSorted) {
+    if (row.kind === 'heading') groups.push({ heading: row, tasks: [] })
+    else groups.at(-1)!.tasks.push(row)
+  }
+  return groups[0].tasks.length === 0 ? groups.slice(1) : groups
+}
+
+/** The day's count: tasks only, folded or not. */
+export const countTasks = (rows: readonly Orderable[]) => rows.filter((r) => r.kind !== 'heading').length
