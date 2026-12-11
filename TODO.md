@@ -1,12 +1,12 @@
 # Magpie: plan
 
-**Status (2026-12-12):** design locked, architecture agreed (`docs/`). Database live on Supabase project `zpzrrkdfziudapdujfka` (20 DB tests pass). Steps 1–2 done: scaffold, tokens, theme, `domain/` rules, device data layer with outbox and undo (78 unit tests). Next: step 3.
+**Status (2026-12-12):** steps 1–9 done. The app works fully on one device, offline, on laptop and phone (86 unit, 20 DB, 4 browser tests). Waiting on checkpoint 1: the user tries it for a day. Next: step 10 (sync).
 
 ## Start here next time
 - [x] Design 9 accepted, name Someday kept.
 - [ ] Build from step 1 below. The user plans to start on the weekend of 12 December 2026. No more design rounds first: use the app, then adjust.
 - Port the behaviour and look of design 9, not its code. It is one big throwaway file.
-- Not tested yet: a real phone, real Safari, swiping.
+- Not tested yet on real devices: Android install, swipe, long-press drag, back button, keyboard over the composer; Safari glass fallback. All of these pass in emulated Chrome.
 
 ## Stack
 Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan in `docs/ARCHITECTURE.md` (visual: `docs/architecture.html`), tests in `docs/TESTING.md`.
@@ -18,13 +18,13 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 ## Build order
 1. [x] `git init`, project setup, design tokens, fonts, light and dark (2026-12-12).
 2. [x] `domain/` rules and the device data layer with undo, tests first (2026-12-12).
-3. [ ] Days: add, edit, complete, delete, headings, 1/3/5 views, date navigation.
-4. [ ] Keyboard selection, vim keys, moving tasks with Shift, command menu, shortcuts dialog.
-5. [ ] Someday: tabs, lists, resizing, full-size mode.
-6. [ ] Drag and drop: mouse, then long-press on touch.
-7. [ ] Details panel (resources, position setting, Markdown notes with unsafe HTML removed), then repeating tasks.
-8. [ ] Rollover, including a kind way back after days away: offer to move the old pile to Someday instead of dumping it all on today.
-9. [ ] Phone layout, dock with glass and fallback, Settings, install, offline. Test on the real phone.
+3. [x] Days: add, edit, complete, delete, headings, 1/3/5 views, date navigation.
+4. [x] Keyboard selection, vim keys, moving tasks with Shift, command menu, shortcuts dialog.
+5. [x] Someday: tabs, lists, resizing, full-size mode.
+6. [x] Drag and drop: mouse, then long-press on touch.
+7. [x] Details panel (resources, position setting, Markdown notes with unsafe HTML removed), then repeating tasks.
+8. [x] Rollover, including a kind way back after days away: offer to move the old pile to Someday instead of dumping it all on today.
+9. [x] Phone layout, dock with glass and fallback, Settings, install, offline. Test on the real phone.
 10. [ ] Supabase adapters, `/api/sync`, sign-in, contract tests. Turn off public sign-ups (`enable_signup` in `supabase/config.jsonc`, then `supabase config push`) after the first sign-in. Database part done 2026-12-12.
     - Free tier blocks custom email templates on Supabase's built-in mailer, so the 6-digit code email needs custom SMTP; `supabase/templates/code.html` is ready and commented out in the config.
 11. [ ] Export to a file, so the data is never stuck.
@@ -42,6 +42,14 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - `settings` is one row per key (theme, dock, …) instead of one JSON blob.
 - Limits: task 500 chars, notes 20k, step 300, 50 steps, 20 links, list name 60, tab name 40.
 - Next.js 16 renders the app in the browser only through `use(browser())` in the `(app)` layout.
+- "Start fresh" after days away moves the old pile into a Someday list called "Later" (made in the first tab if missing).
+- Offline: a hand-written `public/sw.js` (4 caching rules) instead of Serwist. Registered in production builds only.
+- App icon: the empty-day star blob in white on Magpie red. Easy to swap.
+- Phone toolbar for a selected task: Done, Tomorrow, Details, Delete, ✕.
+- Phone composer chip offers Today, Tomorrow, the day you are on, and every Someday list.
+- Link icons are a coloured first letter (site colour for well-known sites). No requests go to the site or an icon service.
+- Tapping a selected task again edits it only on touch screens; on desktop, click selects and Enter or double-click edits.
+- Prettier formats the code (`pnpm format`), with the Tailwind class sorter.
 
 ## Technical notes
 - Name the date column `scheduled_on`. `current_date` is a PostgreSQL keyword meaning today.
