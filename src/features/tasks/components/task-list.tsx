@@ -65,7 +65,12 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
     <SortableContext id={placeKey(place)} items={rows.map((r) => r.item.id)} strategy={verticalListSortingStrategy}>
       <div role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
         {rows.map(({ item, count }) => {
-          const select = () => set({ selection: { key: item.id, ref: item.ref, place }, editing: null })
+          const select = () =>
+            set({
+              selection: { key: item.id, ref: item.ref, place },
+              // Touch: tapping the selected task again edits it.
+              editing: selection?.key === item.id && matchMedia('(hover: none)').matches ? item.id : null,
+            })
           const openIndex = view.open.findIndex((o) => o.id === item.id)
           return (
             <Sortable key={item.id} item={item} place={place} index={openIndex < 0 ? view.open.length : openIndex}>

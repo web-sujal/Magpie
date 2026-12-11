@@ -7,7 +7,9 @@ import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
 import { find, isTyping } from '@/features/keyboard/hooks/nav'
 import { orderedColumns } from '@/features/keyboard/hooks/useBoard'
+import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
 import { useSetting } from '@/features/settings/hooks/useSetting'
+import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
 import { HIGHLIGHT_CLASS } from '@/features/tasks/components/task-row'
@@ -46,6 +48,8 @@ const Panel = () => {
   const [askScope, setAskScope] = useState<string | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const close = () => set({ details: null })
+  const phone = usePhone()
+  useBackLayer(phone, close)
 
   // Esc leaves a field first, then closes.
   useEffect(() => {
@@ -97,8 +101,13 @@ const Panel = () => {
         role="dialog"
         aria-label="Task details"
         className={cn(
-          'absolute inset-y-4 flex w-[min(460px,calc(100vw-2rem))] flex-col rounded-dialog bg-bg shadow-2xl',
-          position === 'left' ? 'left-4' : position === 'centre' ? 'left-1/2 -translate-x-1/2' : 'right-4',
+          'absolute flex flex-col bg-bg shadow-2xl',
+          phone
+            ? 'inset-x-0 top-[6dvh] bottom-0 rounded-t-dialog'
+            : cn(
+                'inset-y-4 w-[min(460px,calc(100vw-2rem))] rounded-dialog',
+                position === 'left' ? 'left-4' : position === 'centre' ? 'left-1/2 -translate-x-1/2' : 'right-4',
+              ),
         )}
       >
         <header className="flex items-center gap-2 px-7 pt-6 pb-2 text-[14px] font-semibold text-text-muted">
@@ -278,9 +287,13 @@ const Panel = () => {
         </div>
 
         <footer className="flex items-center gap-2 border-t border-outline-faint px-7 py-4 text-[12.5px] font-semibold text-text-muted">
-          <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">J</kbd>
-          <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">K</kbd>
-          next, previous
+          {!phone && (
+            <>
+              <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">J</kbd>
+              <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">K</kbd>
+              next, previous
+            </>
+          )}
           <button
             type="button"
             onClick={() => {

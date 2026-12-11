@@ -28,6 +28,8 @@ type UI = {
   /** 'move' when opened with M on a selected task. */
   commandMode: 'run' | 'move'
   helpOpen: boolean
+  /** The Someday list open full screen on the phone, so `+` adds to it. */
+  phoneList: string | null
   set: (patch: Partial<Omit<UI, 'set'>>) => void
 }
 
@@ -44,5 +46,6 @@ export const useUI = create<UI>((set) => ({
   commandOpen: false,
   commandMode: 'run',
   helpOpen: false,
+  phoneList: null,
   set: (patch) => set(patch),
 }))
