@@ -1,0 +1,73 @@
+import { groupByHeadings, sortForDisplay, type HeadingGroup } from '@/domain/order/order'
+import type { Projection } from '@/domain/repeat/occurrences'
+import { splitLinks } from '@/domain/tasks/links'
+import type { Link, Series, Step, Task } from '@/domain/tasks/types'
+import type { TaskRef } from '@/data/commands/tasks'
+
+/** A row on screen: a stored task, or a repeat occurrence projected from its series. */
+export type Item = Task & {
+  ref: TaskRef
+  projected: boolean
+  steps: { done: number; total: number }
+  hasNotes: boolean
+  hasLinks: boolean
+  repeats: boolean
+}
+
+export type ListView = {
+  open: Item[]
+  done: Item[]
+  groups: HeadingGroup<Item>[]
+  count: number
+  /** Open items in screen order, folded ones left out (for the keyboard). */
+  visible: Item[]
+}
+
+export type Extras = { steps: Step[]; links: Link[] }
+
+export const toItem = (task: Task, extras: Extras): Item => {
+  const steps = extras.steps.filter((s) => s.task_id === task.id && !s.deleted_at)
+  return {
+    ...task,
+    ref: task.id,
+    projected: false,
+    steps: { done: steps.filter((s) => s.done).length, total: steps.length },
+    hasNotes: task.notes.trim().length > 0,
+    hasLinks: extras.links.some((l) => l.task_id === task.id && !l.deleted_at) || splitLinks(task.text).some((p) => p.kind === 'link'),
+    repeats: task.series_id !== null && task.scheduled_on !== null,
+  }
+}
+
+/** A projected occurrence looks like a task from its series template and sorts after stored open tasks. */
+export const projectedItem = (p: Projection, series: Series): Item => ({
+  id: p.id,
+  ref: p,
+  projected: true,
+  kind: 'task',
+  text: series.text,
+  scheduled_on: p.occurrence_on,
+  list_id: null,
+  position: '￿',
+  done_at: null,
+  highlight: series.highlight,
+  notes: series.notes,
+  folded: false,
+  series_id: series.id,
+  occurrence_on: p.occurrence_on,
+  rolled_from: null,
+  created_at: '',
+  updated_at: '',
+  deleted_at: null,
+  clocks: {},
+  steps: { done: 0, total: 0 },
+  hasNotes: series.notes.trim().length > 0,
+  hasLinks: false,
+  repeats: true,
+})
+
+export const buildList = (items: Item[]): ListView => {
+  const { open, done } = sortForDisplay(items)
+  const groups = groupByHeadings(open)
+  const visible = groups.flatMap((g) => (g.heading ? (g.heading.folded ? [g.heading] : [g.heading, ...g.tasks]) : g.tasks))
+  return { open, done, groups, count: open.filter((t) => t.kind !== 'heading').length, visible }
+}
