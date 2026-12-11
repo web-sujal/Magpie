@@ -7,6 +7,7 @@ import Menu from '@/components/shared/menu'
 import { useToast } from '@/features/shell/toast'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
+import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
 import type { ListWithTasks } from '../hooks/useSomeday'
@@ -20,6 +21,7 @@ const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; o
   const toast = useToast((s) => s.show)
   const [menu, setMenu] = useState(false)
   const [editing, setEditing] = useState(renaming)
+  const { setNodeRef: dropRef, isOver } = useDropTarget({ listId: list.id }, list.view.open.length)
 
   const remove = async () => {
     await someday.deleteList(list.id)
@@ -28,12 +30,13 @@ const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; o
 
   return (
     <section
+      ref={dropRef}
       aria-label={list.name}
       onContextMenu={(e) => {
         e.preventDefault()
         setMenu(true)
       }}
-      className="flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-list bg-surface"
+      className={cn('flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2', isOver ? 'outline-primary' : 'outline-transparent')}
     >
       <header className="group flex items-center gap-2 px-4 pt-3.5 pb-1.5">
         {editing ? (

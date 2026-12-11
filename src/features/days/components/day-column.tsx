@@ -4,6 +4,7 @@ import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
 import { cn } from '@/lib/cn'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
+import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import type { DayView } from '../hooks/useDays'
 import EmptyDay from './empty-day'
@@ -17,11 +18,17 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
   const actions = useTaskActions()
   const isToday = view.day === today
   const empty = view.open.length === 0 && view.done.length === 0
+  const { setNodeRef: dropRef, isOver } = useDropTarget({ day: view.day }, view.open.length)
 
   return (
     <section
+      ref={dropRef}
       aria-label={view.day}
-      className={cn('flex min-h-0 min-w-0 flex-col overflow-hidden rounded-column', isToday ? 'bg-today' : 'bg-surface-low')}
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color,background-color]',
+        isToday ? 'bg-today' : 'bg-surface-low',
+        isOver ? 'outline-primary' : 'outline-transparent',
+      )}
     >
       <header className="flex items-center gap-3 px-4.5 pt-4 pb-2">
         <span
@@ -40,7 +47,7 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
       </header>
 
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5', phone ? 'pb-40' : 'pb-1')}>
-        {empty ? <EmptyDay /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
+        {empty ? <EmptyDay active={isOver} /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
       </div>
 
       {!phone && (

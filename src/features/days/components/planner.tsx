@@ -2,6 +2,7 @@
 
 import { useRef } from 'react'
 import SomedayPanel from '@/features/someday/components/someday-panel'
+import DragLayer from '@/features/tasks/components/drag-layer'
 import { useUI, type SomedaySize } from '@/features/shell/store'
 import DaysBoard from './days-board'
 
@@ -30,12 +31,14 @@ const Planner = () => {
   }
 
   return (
+    <DragLayer>
     <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3">
       <div className={size === 'full' ? 'flex-none' : size === 'half' ? 'flex min-h-0 flex-[1.35] flex-col' : 'flex min-h-0 flex-1 flex-col'}>
         <DaysBoard compact={size === 'full'} />
       </div>
       <SomedayPanel onDragEdge={drag} />
     </div>
+    </DragLayer>
   )
 }
 

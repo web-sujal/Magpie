@@ -1,7 +1,7 @@
-/** Full-size star blob in neutral colours; only "A quiet day" below it. */
-const EmptyDay = () => (
+/** Full-size star blob in neutral colours; only "A quiet day" below it. Takes colour while a task is dragged over. */
+const EmptyDay = ({ active = false }: { active?: boolean }) => (
   <div className="pointer-events-none flex flex-1 flex-col items-center justify-center gap-3 py-8 text-text-muted">
-    <svg viewBox="0 0 100 100" className="size-20 text-surface-highest" aria-hidden>
+    <svg viewBox="0 0 100 100" className={`size-20 transition-colors ${active ? 'text-primary-container' : 'text-surface-highest'}`} aria-hidden>
       <path
         fill="currentColor"
         d="M50 4c6 0 9 9 14 11s14-3 18 1 0 13 2 18 11 9 11 16-9 10-11 15 2 14-2 18-13 0-18 2-8 11-14 11-9-9-14-11-14 3-18-1 0-13-2-18S5 57 5 50s9-10 11-15-2-14 2-18 13 0 18-2S44 4 50 4z"
