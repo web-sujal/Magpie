@@ -63,6 +63,23 @@ export const placeAt = (others: readonly Positioned[], index: number): Placement
   return { position: keys[index], rekeyed }
 }
 
+/** Place `count` rows together at `index` (a folded heading with its tasks). */
+export const placeManyAt = (others: readonly Positioned[], index: number, count: number): { positions: string[]; rekeyed: Positioned[] } => {
+  const prev = others[index - 1]?.position ?? null
+  const next = others[index]?.position ?? null
+  if (prev === null || next === null || prev < next) {
+    const positions = generateNKeysBetween(prev, next, count)
+    if (positions.every((p) => p.length <= MAX_KEY_LENGTH)) return { positions, rekeyed: [] }
+  }
+  const keys = generateNKeysBetween(null, null, others.length + count)
+  const rekeyed: Positioned[] = []
+  others.forEach((row, i) => {
+    const key = keys[i < index ? i : i + count]
+    if (key !== row.position) rekeyed.push({ id: row.id, position: key })
+  })
+  return { positions: keys.slice(index, index + count), rekeyed }
+}
+
 export type HeadingGroup<T> = { heading: T | null; tasks: T[] }
 
 /**
