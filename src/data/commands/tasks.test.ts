@@ -39,8 +39,8 @@ describe('task commands', () => {
   it('order is the same after a reload (a new connection to the same database)', async () => {
     const { db } = freshDb()
     for (const [i, text] of ['one', 'two', 'three'].entries()) await addTask(db, { day }, text, { now: at(i) })
-    const ids = (await tasksOnDay(db, day)).map((t) => t.id)
-    await moveTask(db, ids[2], { day }, 0, { now: at(9) })
+    const three = (await tasksOnDay(db, day)).find((t) => t.text === 'three')!
+    await moveTask(db, three.id, { day }, 0, { now: at(9) })
     const before = await order(db)
     db.close()
     const { MagpieDB } = await import('../db')
