@@ -66,7 +66,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
         </button>
         <button
           type="button"
-          onClick={() => set({ commandOpen: true })}
+          onClick={() => set({ commandOpen: true, commandMode: 'run' })}
           className="grid h-11 w-11 place-items-center rounded-l-md rounded-r-full bg-primary text-on-primary hover:brightness-110"
           aria-label="More ways to add"
         >
@@ -76,7 +76,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
 
       <button
         type="button"
-        onClick={() => set({ commandOpen: true })}
+        onClick={() => set({ commandOpen: true, commandMode: 'run' })}
         className="flex h-11 items-center gap-3 rounded-full bg-surface-high pr-3 pl-4 text-text-muted hover:bg-surface-highest"
         aria-label="Command menu (Ctrl K)"
       >
