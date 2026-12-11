@@ -8,6 +8,7 @@ import type { DetailsPosition } from '@/features/details/components/details-pane
 import { NAV, useNavItems } from '@/features/shell/nav'
 import { cn } from '@/lib/cn'
 import type { Theme } from '@/lib/theme'
+import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
 import { useTheme } from '../hooks/useTheme'
 
@@ -53,6 +54,7 @@ const SettingsPage = () => {
   const { choice, setTheme } = useTheme()
   const [position, setPosition] = useSetting<DetailsPosition>('detailsPosition', 'right')
   const { dock, setDock } = useNavItems()
+  const download = useExport()
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4.5 pt-[max(12px,env(safe-area-inset-top))] pb-40 md:px-0 md:pt-0">
@@ -132,6 +134,16 @@ const SettingsPage = () => {
             ]}
           />
           <p className="mt-2 text-[13px] text-text-muted">On the phone it is always a sheet from the bottom.</p>
+        </Section>
+        <Section title="Your data">
+          <p className="mb-3 text-[14.5px] text-text-muted">Everything you have written, in one file you can keep. It is yours.</p>
+          <button
+            type="button"
+            onClick={() => void download()}
+            className="h-11 rounded-full bg-surface-high px-5 text-[14px] font-bold hover:bg-surface-highest"
+          >
+            Download everything
+          </button>
         </Section>
       </div>
     </div>
