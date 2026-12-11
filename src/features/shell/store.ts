@@ -22,6 +22,8 @@ type UI = {
   somedaySize: SomedaySize
   lastTab: string | null
   details: Selection | null
+  /** Repeat and Highlight open independently and stay that way between tasks. */
+  detailsRows: { repeat: boolean; highlight: boolean }
   commandOpen: boolean
   /** 'move' when opened with M on a selected task. */
   commandMode: 'run' | 'move'
@@ -38,6 +40,7 @@ export const useUI = create<UI>((set) => ({
   somedaySize: 'half',
   lastTab: null,
   details: null,
+  detailsRows: { repeat: false, highlight: false },
   commandOpen: false,
   commandMode: 'run',
   helpOpen: false,

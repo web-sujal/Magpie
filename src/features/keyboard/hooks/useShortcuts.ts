@@ -55,7 +55,9 @@ export const useShortcuts = () => {
         if (!p) return
         const col = columns[p.col]
         const item = col.items[p.row]
-        if (item) ui.set({ selection: { key: item.key, ref: item.ref, place: col.place }, editing: null })
+        if (!item) return
+        const selection = { key: item.key, ref: item.ref, place: col.place }
+        ui.set({ selection, editing: null, ...(ui.details ? { details: selection } : {}) })
       }
       const key = e.key
       const lower = key.toLowerCase()
@@ -138,7 +140,7 @@ export const useShortcuts = () => {
           ui.set({ details: sel })
           return
         case 'r':
-          ui.set({ details: sel })
+          ui.set({ details: sel, detailsRows: { ...ui.detailsRows, repeat: true } })
           return
         case 'm':
           ui.set({ commandOpen: true, commandMode: 'move' })

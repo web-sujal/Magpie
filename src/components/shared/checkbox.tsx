@@ -24,7 +24,7 @@ const Checkbox = ({ checked, onChange, label, size = 'md', tinted }: Props) => (
       checked
         ? 'rounded-full! border-primary bg-primary text-on-primary'
         : tinted
-          ? 'border-current/60 text-transparent'
+          ? 'border-[color-mix(in_srgb,currentColor_62%,transparent)] text-transparent'
           : 'border-outline text-transparent hover:border-primary',
     )}
   >
