@@ -11,9 +11,12 @@ const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'] })
 export const metadata: Metadata = {
   title: 'Magpie',
   description: 'A calm daily planner.',
+  icons: { apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Magpie', statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#fbf8f3' },
     { media: '(prefers-color-scheme: dark)', color: '#141311' },
