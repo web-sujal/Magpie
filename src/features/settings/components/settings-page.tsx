@@ -2,6 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
+import AccountSection from '@/features/account/components/account-section'
 import type { ReactNode } from 'react'
 import type { DetailsPosition } from '@/features/details/components/details-panel'
 import { NAV, useNavItems } from '@/features/shell/nav'
@@ -64,9 +65,7 @@ const SettingsPage = () => {
         </header>
 
         <Section title="Account">
-          <p className="text-[14.5px] text-text-muted">
-            Everything lives on this device for now. Sign-in and sync to your other devices come next.
-          </p>
+          <AccountSection />
         </Section>
 
         <Section title="Dock and rail">
