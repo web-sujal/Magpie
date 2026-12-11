@@ -20,11 +20,14 @@ const ListCard = ({
   order,
   renaming,
   onRenamed,
+  phone = false,
 }: {
   list: ListWithTasks
   order: number
   renaming: boolean
   onRenamed: () => void
+  /** Full screen on the phone: big name, no add row (the composer adds). */
+  phone?: boolean
 }) => {
   const tasks = useTaskActions()
   const someday = useSomedayActions()
@@ -47,7 +50,8 @@ const ListCard = ({
         setMenu(true)
       }}
       className={cn(
-        'flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2',
+        'flex flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2',
+        phone ? 'min-h-0 flex-1' : 'h-full w-72 shrink-0',
         isOver ? 'outline-primary' : 'outline-transparent',
       )}
     >
@@ -72,7 +76,7 @@ const ListCard = ({
           <h3
             onClick={() => matchMedia('(hover: none)').matches && setMenu(true)}
             onDoubleClick={() => setEditing(true)}
-            className="min-w-0 flex-1 truncate font-display text-[16px] font-extrabold"
+            className={cn('min-w-0 flex-1 truncate font-display font-extrabold', phone ? 'text-[26px]' : 'text-[16px]')}
           >
             {list.name}
           </h3>
@@ -109,12 +113,14 @@ const ListCard = ({
           </span>
         </Menu>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2">
+      <div className={cn('min-h-0 flex-1 overflow-y-auto px-2', phone && 'pb-40')}>
         <TaskList view={list.view} place={{ listId: list.id }} order={order} />
       </div>
-      <div className="px-2 pb-2.5">
-        <AddTask id={`add-${list.id}`} allowRepeat={false} onAdd={(text) => void tasks.add({ listId: list.id }, text)} />
-      </div>
+      {!phone && (
+        <div className="px-2 pb-2.5">
+          <AddTask id={`add-${list.id}`} allowRepeat={false} onAdd={(text) => void tasks.add({ listId: list.id }, text)} />
+        </div>
+      )}
     </section>
   )
 }
