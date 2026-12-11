@@ -1,0 +1,84 @@
+/* Magpie colours from DESIGN.md. Light is the default; dark follows the system
+   until the user picks a theme, which sets data-theme on <html>. */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fbf8f3;
+  --surface-low: #f5f1ea;
+  --surface: #efeae1;
+  --surface-high: #e8e2d8;
+  --surface-highest: #dfd8cb;
+  --text: #1c1b18;
+  --text-muted: #5a5649;
+  --outline: #8c8677;
+  --outline-faint: #d6cfc0;
+  --primary: #c4281c;
+  --on-primary: #ffffff;
+  --primary-container: #ffdad3;
+  --on-primary-container: #4a0a04;
+  --secondary: #3b4a5c;
+  --on-secondary: #ffffff;
+  --secondary-container: #d9e3f2;
+  --on-secondary-container: #0f1d2e;
+  --tertiary-container: #a8f0ee;
+  --on-tertiary-container: #002020;
+  --amber-container: #ffe08a;
+  --on-amber-container: #3a2a00;
+  --today: #fbe3dc;
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #141311;
+    --surface-low: #1b1a17;
+    --surface: #22201d;
+    --surface-high: #2c2a26;
+    --surface-highest: #383530;
+    --text: #ebe5da;
+    --text-muted: #c9c2b2;
+    --outline: #948e7f;
+    --outline-faint: #4a4639;
+    --primary: #ffb4a8;
+    --on-primary: #5c0a04;
+    --primary-container: #8a1c12;
+    --on-primary-container: #ffdad3;
+    --secondary: #bcc7db;
+    --on-secondary: #26323f;
+    --secondary-container: #3b4a5c;
+    --on-secondary-container: #d9e3f2;
+    --tertiary-container: #004f51;
+    --on-tertiary-container: #a8f0ee;
+    --amber-container: #5e4600;
+    --on-amber-container: #ffe08a;
+    --today: #33201c;
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141311;
+  --surface-low: #1b1a17;
+  --surface: #22201d;
+  --surface-high: #2c2a26;
+  --surface-highest: #383530;
+  --text: #ebe5da;
+  --text-muted: #c9c2b2;
+  --outline: #948e7f;
+  --outline-faint: #4a4639;
+  --primary: #ffb4a8;
+  --on-primary: #5c0a04;
+  --primary-container: #8a1c12;
+  --on-primary-container: #ffdad3;
+  --secondary: #bcc7db;
+  --on-secondary: #26323f;
+  --secondary-container: #3b4a5c;
+  --on-secondary-container: #d9e3f2;
+  --tertiary-container: #004f51;
+  --on-tertiary-container: #a8f0ee;
+  --amber-container: #5e4600;
+  --on-amber-container: #ffe08a;
+  --today: #33201c;
+}
