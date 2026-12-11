@@ -25,15 +25,15 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 7. [x] Details panel (resources, position setting, Markdown notes with unsafe HTML removed), then repeating tasks.
 8. [x] Rollover, including a kind way back after days away: offer to move the old pile to Someday instead of dumping it all on today.
 9. [x] Phone layout, dock with glass and fallback, Settings, install, offline. Test on the real phone.
-10. [x] Supabase adapters, `/api/sync`, sign-in, contract tests. Turn off public sign-ups (`enable_signup` in `supabase/config.jsonc`, then `supabase config push`) after the first sign-in. Database part done 2026-12-12.
+10. [x] Supabase adapters, `/api/sync`, sign-in, contract tests. Database part done 2026-12-12.
 11. [x] Export to a file, so the data is never stuck.
 
 Use it daily for a few weeks before adding anything else.
 
 ## Checkpoint 2 (before real data)
-- [ ] Push the auth URLs (`site_url` = magpie.websujal.com) with `pnpm exec supabase config push --yes`. Needs the user's OK.
+- [x] Auth URLs pushed (`site_url` = magpie.websujal.com).
 - [ ] First sign-in on the laptop, then the phone (Settings → Account).
-- [ ] Then turn off sign-ups: `enable_signup: false` in `supabase/config.jsonc`, `supabase config push --yes`.
+- Sign-ups stay on (user's call, 2026-12-12). Each account only ever sees its own rows.
 - Browser tests 3 (offline then reconnect) and 5 (two devices) were checked by hand against local Supabase, not yet in `e2e/`.
 
 ## Decided while building
