@@ -22,6 +22,8 @@ type UI = {
   somedaySize: SomedaySize
   details: Selection | null
   commandOpen: boolean
+  /** 'move' when opened with M on a selected task. */
+  commandMode: 'run' | 'move'
   helpOpen: boolean
   set: (patch: Partial<Omit<UI, 'set'>>) => void
 }
@@ -35,6 +37,7 @@ export const useUI = create<UI>((set) => ({
   somedaySize: 'half',
   details: null,
   commandOpen: false,
+  commandMode: 'run',
   helpOpen: false,
   set: (patch) => set(patch),
 }))
