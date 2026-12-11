@@ -20,6 +20,7 @@ export type Meta = {
   cursor: number
   lastOpened: Day
   userId: string
+  email: string
 }
 export type MetaRow = { key: keyof Meta; value: unknown }
 
