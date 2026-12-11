@@ -1,0 +1,147 @@
+# Magpie design
+
+Current mock: `mocks/design-9.html` (2026-12-10): design 8 plus navigation, the new phone layout, glass, resources and Settings. **Locked by the user on 2026-12-10.** Items marked **[change]** are agreed but not in the mock.
+
+## Principles
+- Open it, add or tick something, leave. Tasks are the main thing on screen; controls stay quiet.
+- Keyboard-first on desktop, thumb-first on the phone.
+- Expressive comes from shape, motion and big date numbers, not from more colour or more boxes.
+- Calm is not bland. Cut repeated icons and boxes, but keep the colour, tonal shapes and button groups. The user rejected a version with neutral controls as "killing the expressive".
+- Reduce noise. When unsure, remove it or show it only on hover, selection or in details.
+- No scores, streaks or guilt. Short, plain copy.
+
+## Voice
+The app should feel warm and personal, so you want to come back. The user's reference is the copy on sh0p.in/join-beta: a friend who gets it, a little playful.
+- "Someday" stays: the user finds it kind and personal.
+- Warmth goes in the quiet moments: empty days, everything done, coming back after a gap, sign-in, errors. Buttons, menus and settings stay plain.
+- Never guilt, never nag, never cheer every tick. One short line, then out of the way.
+- **[change]** Only "A quiet day" is in the mock. Examples, not final copy: empty day "A quiet day"; all done "That's everything. Go enjoy your evening."; after a gap "Good to see you. Want to start fresh?"; offline "No internet, no problem. It's saved here."
+
+## Colour
+
+| Role | Light | Dark |
+|---|---|---|
+| Background | `#FBF8F3` | `#141311` |
+| Surface low / base | `#F5F1EA` / `#EFEAE1` | `#1B1A17` / `#22201D` |
+| Surface high / highest | `#E8E2D8` / `#DFD8CB` | `#2C2A26` / `#383530` |
+| Text / muted text | `#1C1B18` / `#5A5649` | `#EBE5DA` / `#C9C2B2` |
+| Outline / faint outline | `#8C8677` / `#D6CFC0` | `#948E7F` / `#4A4639` |
+| Primary / on it | `#C4281C` / `#FFFFFF` | `#FFB4A8` / `#5C0A04` |
+| Primary container / on it | `#FFDAD3` / `#4A0A04` | `#8A1C12` / `#FFDAD3` |
+| Secondary / on it | `#3B4A5C` / `#FFFFFF` | `#BCC7DB` / `#26323F` |
+| Secondary container / on it | `#D9E3F2` / `#0F1D2E` | `#3B4A5C` / `#D9E3F2` |
+| Tertiary container / on it | `#A8F0EE` / `#002020` | `#004F51` / `#A8F0EE` |
+| Amber container / on it | `#FFE08A` / `#3A2A00` | `#5E4600` / `#FFE08A` |
+| Today column | `#FBE3DC` | `#33201C` |
+
+- Task highlights: red, amber, blue, teal, using the primary, amber, secondary and tertiary containers.
+- Primary: the year, today, New task, active tab, theme switch, selected chips, selection and ticks. Active view uses the primary container; Someday size and weekdays use secondary.
+- Follow the system theme at first, then remember the user's choice.
+
+## Type
+- Display: Bricolage Grotesque (month, date numbers, list names, dialog titles). Body: Hanken Grotesk.
+- Month 34px/800, date numbers 40px/800, task text 15px/500 (16px in phone inputs), labels 11.5 to 13px/600 or 700.
+- Host the fonts with the app so it works offline.
+
+## Shape and motion
+- Columns 28px, Someday 32px, its lists 22px, dialogs 36px, rows 14px, controls 44px-tall pills.
+- Button groups: outer ends round, inner corners 6px. Pressing or selecting changes the shape.
+- Today's date badge is a squircle with one tight corner: `20px 20px 20px 6px`.
+- Checkbox: rounded square when open, circle when done.
+- Springy easing, about 350 to 500ms, on shape and position only. Typing and moving the selection must feel instant. Respect reduced motion.
+
+## Glass
+- Only for things floating over content: phone dock, phone task toolbar, small menus. Never for columns, cards or sheets.
+- Liquid glass (the rim bends what is behind it) in Chromium; frosted glass elsewhere, such as Safari and Firefox. Solid when the system asks for less transparency.
+- Method from `/home/sujal/projects/work-nakul/sh0p-ops`, `components/ui/LiquidGlass.tsx` (dock styles: `.bnav` in `app/hq.css`): an SVG displacement map used through `backdrop-filter`. Redraw the map once the size settles, not on every frame.
+- Tint about 60% so icons stay readable over busy text.
+
+## Navigation
+- **Items:** Days, Someday, Habits, People, Movies. Each can be switched on or off in Settings, except Days. At first only Days and Someday are on. Switching off hides, never deletes.
+- **Phone:** floating dock, with a separate `+` beside it. The active item widens to show its name and its icon swings (from `sh0p-ops`: emphasized easing, label animated to its measured width, no overshoot sideways).
+- **Desktop:** slim left rail with icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D` `S` `H` `P` `M`, or `,` for Settings.
+- **Modules feed today:** Habits and People add one row of small chips at the top of today. Movies never does. No streaks, no badges on the dock.
+- Dock and rail labels must never be cut off, including "Someday" with all five items on. The user saw clipped labels in the mock. Measure after the fonts load, and again when they change.
+- The Habits, People and Movies pages are not designed yet.
+
+## Desktop layout
+- **Header:** left, "December **2026**" with the range below ("10 Dec – 14 Dec"). Right: Today (only when away), date arrows, 1/3/5 view, New task split button, Ctrl K, light/dark switch, help. Same look as design 7.
+- **Days:** 1, 3 or 5 columns. Seven is left out because the columns get too thin.
+- Today's column is 1.35 times as wide as the others.
+- **Empty day:** full-size star blob in neutral colours, only "A quiet day" below. It takes colour only while a task is dragged over it; the whole column accepts the drop and gets an outline.
+- **Add a task** is plain text until hover or focus.
+- **Someday:** tabs, each holding lists. Half, full or hidden, by button, `S`, or dragging the top edge. At full size the days become a strip of drop targets. Lists scroll sideways, and end with a "New list" card.
+- **[change]** Someday remembers its size, as do the view and the last tab.
+- Tabs and lists: `+` to add. No menu icons at rest. List: `⋮` replaces the count on hover or keyboard focus, or right-click; on touch, tap the name. Tab: click the active one again, or right-click any. Counts are plain text. Rename in place. Deleting offers undo, not a confirmation dialog.
+- **Selected task:** primary outline, plus a floating toolbar in the Someday bar.
+- **Command menu:** blurred backdrop. Runs commands, finds tasks, or adds what was typed to today.
+- **Shortcuts dialog:** two columns of key rows and a "Got it" button.
+
+## Tasks
+- Adding: type, Enter, stay ready for the next. New tasks go above completed ones. `# ` makes a section heading. URLs become links.
+- **Headings fold.** A heading owns the open tasks below it, up to the next heading. Folded, it shows only its name and a count chip; the day's total does not change. The fold button appears on hover; `Space` folds the hovered or selected heading; on touch, select it and use the toolbar. A folded heading moves with its tasks. Adding or moving a task into a folded group opens it. Deleting a heading keeps its tasks. Works in Someday too.
+- Click the text to edit. Enter saves, **Escape cancels** (TeuxDeux saves).
+- Completing moves a task to the top of the completed group. Reopening moves it to the bottom of the open ones.
+- Unfinished tasks from past days roll over to today, marked "from Tue".
+- **[change]** After several days away, do not drop the whole pile on today. Say "Good to see you. Want to start fresh?" and offer to keep it on today or move it to Someday. Suggested by Claude; how many days counts as away is decided while building.
+- Repeat, steps, notes and resources share one line of small muted icons. Full content is in details.
+- Hover shows a small pill with details and delete. Text fades out beneath it instead of colliding.
+- Highlighted tasks use a softened tint of their own text colour for the checkbox.
+- **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Repeat and Highlight are rows with a tonal icon and a coloured value chip. They open independently, both can be open, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
+- **Resources:** links in details, one per row: site icon, label, quiet domain. Pasting adds the link and selects a suggested label to type over. Rename and remove on hover, or under `⋮` on touch. Links typed in the task name show here too. Only http and https are accepted.
+- Site icons are bundled for well-known sites, with a coloured first letter for the rest. No request is made to the site or an icon service.
+- Long notes are cut to about four lines. First click shows all, the next one edits.
+- Details opens right (default), left or centre, chosen in Settings. Always a bottom sheet on the phone.
+- **[change]** Notes support full Markdown in the real app. The mock only does the basics below.
+- **Notes:** `**bold**` (`Ctrl+B`), `- ` lists and links, shown formatted until clicked. Saved while typing.
+- Left out on purpose: priority, labels, comments, location, deadlines.
+
+## Repeating tasks
+- Set in details, or typed while adding: `every day`, `every weekday`, `every weekend`, `every 2 weeks`, `every mon, thu`, `every month`. A hint shows what was understood before saving.
+- Daily, weekdays, weekly (any days), monthly or yearly, with an interval. Details shows the next three dates.
+- Changing the repeat rule affects this one and later ones. Completing or deleting affects only this one.
+- **[change]** Moving one to another day moves only that one, and it stays part of the series. The mock detaches it.
+- **[change]** Renaming one asks: "Just this one" or "This and later ones".
+- **[change]** Missed repeats do not pile up: only the latest one stays, and finishing it goes to the next future date.
+- Someday tasks cannot repeat until they are put on a day.
+
+## Undo **[change]**
+`Ctrl+Z` reverses any change to tasks or lists: add, edit, complete, move, delete, repeat. The mock only undoes deletes.
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| `H` `J` `K` `L` or arrows | Move selection |
+| `Shift+J` / `Shift+K` | Move the task down / up **[change]** |
+| `Shift+H` / `Shift+L` | Send the task to the previous / next day **[change]** |
+| `X` `E` `N` | Complete, edit, new |
+| `D` `R` `M` `C` | Details, repeat, move to, highlight |
+| `Space` | Fold or unfold a heading |
+| `Del`, `Ctrl+Z` | Delete, undo |
+| `T`, `1` `3` `5`, `S` | Today, days shown, Someday size |
+| `Ctrl+K`, `?` | Command menu, shortcuts |
+| `G` then a letter | Go to a page (see Navigation) |
+| `Enter`, `Esc` | Save, cancel or close |
+
+Single keys never fire while typing.
+
+## Screen sizes
+- It is a web app (PWA), not a native Android app, so every size must work.
+- Up to 760px wide, or 480px tall (phone on its side): phone layout. Up to 1180px: at most 3 days. Above: up to 5.
+- Nothing may depend on hover where there is no mouse.
+
+## Settings
+A page of its own: account and sign-out, dock items, theme (system, light, dark), details position. Later options go here too.
+
+## Phone
+- **Header, one row:** month and year, Today (only when away), avatar for Settings. Week strip below. No theme switch.
+- **Days:** one day at a time, swipe to change. The day runs to the bottom edge, behind the dock.
+- **Someday:** an index of big list names grouped by tab, with quiet counts. Tap a list to open it full screen; tap its name for its menu. Search is here.
+- **Adding:** `+` opens a composer on top of the keyboard, set to the day or list you are on. A chip changes where it goes. It stays open for the next one.
+- **Selecting a task** swaps the dock for the task toolbar; `✕` or tapping empty space brings the dock back. Tapping the text again edits.
+- **[change]** Long-press a task to drag it. The Android back button closes the top layer first.
+- Touch targets at least 48px, except dock items on narrow phones with all five on. No keyboard hints.
+
+## Accessibility
+Readable contrast in both themes, visible focus, real labels on icon buttons, and nothing that only works by dragging.
