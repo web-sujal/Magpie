@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:db": "supabase test db",
+    "db:start": "supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,realtime",
+    "db:stop": "supabase stop"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -39,7 +46,6 @@
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.18.0"
