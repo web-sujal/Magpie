@@ -13,7 +13,9 @@
     "test:e2e": "playwright test",
     "test:db": "supabase test db",
     "db:start": "supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,realtime",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -47,6 +49,8 @@
     "eslint-config-next": "16.5.1",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.1.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
