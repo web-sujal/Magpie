@@ -107,6 +107,9 @@ export const useShortcuts = () => {
         case 't':
           ui.set({ start: null })
           return
+        case ',':
+          router.push('/settings')
+          return
         case '1':
         case '3':
         case '5':
