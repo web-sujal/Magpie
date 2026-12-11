@@ -1,3 +1,4 @@
+import { v5 as uuidv5 } from 'uuid'
 import { byPosition, keyAfterLastOpen, placeAt } from '@/domain/order/order'
 import { LIMITS } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
@@ -12,8 +13,8 @@ const liveLists = async (db: MagpieDB, tabId: string) =>
   (await db.lists.where('tab_id').equals(tabId).toArray()).filter((l) => !l.deleted_at).sort(byPosition)
 const endKey = (rows: { id: string; position: string }[]) => keyAfterLastOpen(rows.map((r) => ({ ...r, done_at: null })))
 
-export const addTab = async (db: MagpieDB, name: string, ctx: Ctx = {}) => {
-  const id = newId()
+export const addTab = async (db: MagpieDB, name: string, ctx: Ctx & { id?: string } = {}) => {
+  const id = ctx.id ?? newId()
   await run(
     db,
     async () => [{ table: 'tabs', id, fields: { name: clean(name, LIMITS.tabName) || 'New tab', position: endKey(await liveTabs(db)) } }],
@@ -46,8 +47,8 @@ export const moveTab = (db: MagpieDB, id: string, index: number, ctx: Ctx = {}) 
     { ...ctx, label: 'Move tab' },
   )
 
-export const addList = async (db: MagpieDB, tabId: string, name: string, ctx: Ctx = {}) => {
-  const id = newId()
+export const addList = async (db: MagpieDB, tabId: string, name: string, ctx: Ctx & { id?: string } = {}) => {
+  const id = ctx.id ?? newId()
   await run(
     db,
     async () => [
@@ -118,8 +119,14 @@ export const deleteTab = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
   )
 
 /** A first tab and list, so Someday is never an empty void on a new device. */
+/** Fixed ids, so two devices that both make the starting tab and list make the same rows, not two of each. */
+const DEFAULTS_NAMESPACE = '6f1c2b7e-93a4-4d0f-8e55-2a9b1c3d4e5f'
+export const DEFAULT_TAB_ID = uuidv5('tab:my-lists', DEFAULTS_NAMESPACE)
+export const DEFAULT_LIST_ID = uuidv5('list:brain-dump', DEFAULTS_NAMESPACE)
+export const LATER_LIST_ID = uuidv5('list:later', DEFAULTS_NAMESPACE)
+
 export const ensureSomeday = async (db: MagpieDB, ctx: Ctx = {}) => {
   if ((await liveTabs(db)).length > 0) return
-  const tabId = await addTab(db, 'My lists', { now: ctx.now })
-  await addList(db, tabId, 'Brain dump', { now: ctx.now })
+  const tabId = await addTab(db, 'My lists', { now: ctx.now, id: DEFAULT_TAB_ID })
+  await addList(db, tabId, 'Brain dump', { now: ctx.now, id: DEFAULT_LIST_ID })
 }

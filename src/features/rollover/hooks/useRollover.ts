@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Day } from '@/domain/dates/dates'
 import { db, undo } from '@/data'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from '@/data/commands/rollover'
-import { addList, ensureSomeday } from '@/data/commands/someday'
+import { addList, ensureSomeday, LATER_LIST_ID } from '@/data/commands/someday'
 import { byPosition } from '@/domain/order/order'
 
 const LATER = 'Later'
@@ -14,7 +14,10 @@ const laterList = async () => {
   await ensureSomeday(db)
   const tab = (await db.tabs.toArray()).filter((t) => !t.deleted_at).sort(byPosition)[0]
   const existing = (await db.lists.where('tab_id').equals(tab.id).toArray()).find((l) => !l.deleted_at && l.name === LATER)
-  return existing?.id ?? addList(db, tab.id, LATER)
+  if (existing) return existing.id
+  const known = await db.lists.get(LATER_LIST_ID)
+  // The fixed id is taken by a deleted "Later" (or one in another tab): make a fresh one.
+  return addList(db, tab.id, LATER, known ? {} : { id: LATER_LIST_ID })
 }
 
 /**
