@@ -2,13 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { byPosition, countTasks, groupByHeadings, keyAfterLastOpen, keyAtTop, MAX_KEY_LENGTH, placeAt, sortForDisplay } from './order'
 
 type Row = { id: string; position: string; done_at: string | null; kind?: 'task' | 'heading' }
-const t = (id: string, position: string, done_at: string | null = null, kind: Row['kind'] = 'task'): Row => ({ id, position, done_at, kind })
+const t = (id: string, position: string, done_at: string | null = null, kind: Row['kind'] = 'task'): Row => ({
+  id,
+  position,
+  done_at,
+  kind,
+})
 
 describe('order', () => {
   it('gives the same order every time, ties broken by id', () => {
     const rows = [t('b', 'a0V'), t('a', 'a0V'), t('c', 'a0')]
     const once = [...rows].sort(byPosition).map((r) => r.id)
-    const again = [...rows].reverse().sort(byPosition).map((r) => r.id)
+    const again = [...rows]
+      .reverse()
+      .sort(byPosition)
+      .map((r) => r.id)
     expect(once).toEqual(['c', 'a', 'b'])
     expect(again).toEqual(once)
   })
@@ -42,7 +50,6 @@ describe('order', () => {
       { id: 'b', position: placed.rekeyed.find((r) => r.id === 'b')?.position ?? 'a0' },
     ]
     expect([...rows].sort(byPosition).map((r) => r.id)).toEqual(['a', 'x', 'b'])
-
   })
 
   it('keeps keys short when tasks keep landing in the same gap', () => {

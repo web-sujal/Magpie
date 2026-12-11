@@ -15,6 +15,4 @@ export const at = (minutes = 0) => Date.parse('2026-12-12T09:00:00.000Z') + minu
 
 /** Rows without sync bookkeeping, for comparing "the same rows". */
 export const plain = <T extends Record<string, unknown>>(rows: T[]) =>
-  rows
-    .map(({ clocks: _c, updated_at: _u, ...rest }) => rest)
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+  rows.map(({ clocks: _c, updated_at: _u, ...rest }) => rest).sort((a, b) => String(a.id).localeCompare(String(b.id)))

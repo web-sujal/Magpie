@@ -19,7 +19,10 @@ describe('rollover command', () => {
     await addTask(db, { day: sat }, 'Today thing', { now: at() })
     expect(await rollover(db, sat, { now: at(1) })).toBe(1)
     const { open } = sortForDisplay(await tasksOnDay(db, sat))
-    expect(open.map((t) => [t.text, t.rolled_from])).toEqual([['Pay rent', '2026-12-10'], ['Today thing', null]])
+    expect(open.map((t) => [t.text, t.rolled_from])).toEqual([
+      ['Pay rent', '2026-12-10'],
+      ['Today thing', null],
+    ])
     expect(await rollover(db, sat, { now: at(2) })).toBe(0)
   })
 
@@ -28,13 +31,50 @@ describe('rollover command', () => {
     const b = freshDb().db
     for (const db of [a, b]) {
       await db.tasks.bulkPut([
-        { id: 't1', kind: 'task', text: 'x', scheduled_on: '2026-12-10', list_id: null, position: 'a0', done_at: null, highlight: null, notes: '', folded: false, series_id: null, occurrence_on: null, rolled_from: null, created_at: '', updated_at: '', deleted_at: null, clocks: {} },
-        { id: 't2', kind: 'task', text: 'y', scheduled_on: '2026-12-11', list_id: null, position: 'a0', done_at: null, highlight: null, notes: '', folded: false, series_id: null, occurrence_on: null, rolled_from: null, created_at: '', updated_at: '', deleted_at: null, clocks: {} },
+        {
+          id: 't1',
+          kind: 'task',
+          text: 'x',
+          scheduled_on: '2026-12-10',
+          list_id: null,
+          position: 'a0',
+          done_at: null,
+          highlight: null,
+          notes: '',
+          folded: false,
+          series_id: null,
+          occurrence_on: null,
+          rolled_from: null,
+          created_at: '',
+          updated_at: '',
+          deleted_at: null,
+          clocks: {},
+        },
+        {
+          id: 't2',
+          kind: 'task',
+          text: 'y',
+          scheduled_on: '2026-12-11',
+          list_id: null,
+          position: 'a0',
+          done_at: null,
+          highlight: null,
+          notes: '',
+          folded: false,
+          series_id: null,
+          occurrence_on: null,
+          rolled_from: null,
+          created_at: '',
+          updated_at: '',
+          deleted_at: null,
+          clocks: {},
+        },
       ])
     }
     await rollover(a, sat, { now: at(1) })
     await rollover(b, sat, { now: at(7) })
-    const pick = async (db: typeof a) => (await db.tasks.toArray()).map(({ id, scheduled_on, position, rolled_from }) => ({ id, scheduled_on, position, rolled_from }))
+    const pick = async (db: typeof a) =>
+      (await db.tasks.toArray()).map(({ id, scheduled_on, position, rolled_from }) => ({ id, scheduled_on, position, rolled_from }))
     expect(await pick(a)).toEqual(await pick(b))
   })
 

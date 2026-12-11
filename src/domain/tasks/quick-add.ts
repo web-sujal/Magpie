@@ -2,9 +2,7 @@ import { parseRepeat } from '../repeat/parse'
 import type { RepeatRule } from '../repeat/rule'
 import { LIMITS } from './types'
 
-export type QuickAdd =
-  | { kind: 'heading'; text: string }
-  | { kind: 'task'; text: string; repeat: RepeatRule | null }
+export type QuickAdd = { kind: 'heading'; text: string } | { kind: 'task'; text: string; repeat: RepeatRule | null }
 
 /**
  * What the composer will create from typed text, or null for nothing.

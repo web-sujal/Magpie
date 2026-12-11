@@ -28,7 +28,6 @@
   --today: #fbe3dc;
 }
 
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;

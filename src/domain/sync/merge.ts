@@ -12,7 +12,11 @@ type Clocked = { clocks: Record<string, string> } & Record<string, unknown>
  * Per field, keep whichever value has the newer clock. This is the same rule
  * the server applies in magpie_merge_row.
  */
-export const mergeFields = <T extends Clocked>(current: T, fields: Record<string, unknown>, clocks: Record<string, string>): { row: T; changed: boolean } => {
+export const mergeFields = <T extends Clocked>(
+  current: T,
+  fields: Record<string, unknown>,
+  clocks: Record<string, string>,
+): { row: T; changed: boolean } => {
   const row = { ...current, clocks: { ...current.clocks } } as T
   let changed = false
   for (const [field, value] of Object.entries(fields)) {

@@ -39,7 +39,11 @@ const AddTask = forwardRef<HTMLInputElement, Props>(({ onAdd, allowRepeat, class
           }}
           className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-text outline-none placeholder:text-text-muted"
         />
-        {hint && <span className="shrink-0 rounded-full bg-tertiary-container px-2 py-0.5 text-[11.5px] font-bold text-on-tertiary-container">{hint}</span>}
+        {hint && (
+          <span className="shrink-0 rounded-full bg-tertiary-container px-2 py-0.5 text-[11.5px] font-bold text-on-tertiary-container">
+            {hint}
+          </span>
+        )}
       </label>
     </div>
   )

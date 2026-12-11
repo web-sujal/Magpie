@@ -13,8 +13,7 @@ export type Place = { day: Day } | { listId: string }
 export const placeOf = (task: Pick<Task, 'scheduled_on' | 'list_id'>): Place =>
   task.scheduled_on ? { day: task.scheduled_on } : { listId: task.list_id! }
 
-export const tasksIn = (db: MagpieDB, place: Place) =>
-  'day' in place ? tasksOnDay(db, place.day) : tasksInList(db, place.listId)
+export const tasksIn = (db: MagpieDB, place: Place) => ('day' in place ? tasksOnDay(db, place.day) : tasksInList(db, place.listId))
 
 export const placeFields = (place: Place) =>
   'day' in place ? { scheduled_on: place.day, list_id: null } : { scheduled_on: null, list_id: place.listId }

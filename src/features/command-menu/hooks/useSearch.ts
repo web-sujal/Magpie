@@ -25,7 +25,12 @@ export const useSearch = (query: string) =>
     const listName = (id: string | null) => liveLists.find((l) => l.id === id)?.name ?? 'Someday'
 
     const found: Found[] = q
-      ? (await db.tasks.filter((t) => !t.deleted_at && !t.done_at && t.text.toLowerCase().includes(q)).limit(8).toArray()).map((t) => ({
+      ? (
+          await db.tasks
+            .filter((t) => !t.deleted_at && !t.done_at && t.text.toLowerCase().includes(q))
+            .limit(8)
+            .toArray()
+        ).map((t) => ({
           id: t.id,
           text: t.text,
           where: t.scheduled_on ? dayLabel(t.scheduled_on) : listName(t.list_id),

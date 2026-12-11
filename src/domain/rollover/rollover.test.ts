@@ -4,11 +4,17 @@ import { beenAway, planMoveToSomeday, planRollover } from './rollover'
 
 type Row = Parameters<typeof planRollover>[0][number]
 const row = (id: string, scheduled_on: string, position: string, extra: Partial<Row> = {}): Row => ({
-  id, kind: 'task', scheduled_on, position, done_at: null, deleted_at: null, rolled_from: null, ...extra,
+  id,
+  kind: 'task',
+  scheduled_on,
+  position,
+  done_at: null,
+  deleted_at: null,
+  rolled_from: null,
+  ...extra,
 })
 
-const apply = (rows: Row[], moves: ReturnType<typeof planRollover>) =>
-  rows.map((r) => ({ ...r, ...moves.find((m) => m.id === r.id) }))
+const apply = (rows: Row[], moves: ReturnType<typeof planRollover>) => rows.map((r) => ({ ...r, ...moves.find((m) => m.id === r.id) }))
 
 const today = '2026-12-12'
 
@@ -23,7 +29,10 @@ describe('rollover', () => {
 
   it('lands unfinished past tasks above today, in their old order, marked with the missed day', () => {
     const after = apply(rows, planRollover(rows, today))
-    const todayIds = after.filter((r) => r.scheduled_on === today && !r.done_at).sort(byPosition).map((r) => r.id)
+    const todayIds = after
+      .filter((r) => r.scheduled_on === today && !r.done_at)
+      .sort(byPosition)
+      .map((r) => r.id)
     expect(todayIds).toEqual(['wed-1', 'fri-1', 'fri-2', 'sat-1'])
     expect(after.find((r) => r.id === 'wed-1')!.rolled_from).toBe('2026-12-09')
     expect(after.find((r) => r.id === 'fri-done')!.scheduled_on).toBe('2026-12-11')

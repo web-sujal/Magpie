@@ -14,48 +14,77 @@ const endKey = (rows: { id: string; position: string }[]) => keyAfterLastOpen(ro
 
 export const addTab = async (db: MagpieDB, name: string, ctx: Ctx = {}) => {
   const id = newId()
-  await run(db, async () => [
-    { table: 'tabs', id, fields: { name: clean(name, LIMITS.tabName) || 'New tab', position: endKey(await liveTabs(db)) } },
-  ], { ...ctx, label: 'Add tab' })
+  await run(
+    db,
+    async () => [{ table: 'tabs', id, fields: { name: clean(name, LIMITS.tabName) || 'New tab', position: endKey(await liveTabs(db)) } }],
+    { ...ctx, label: 'Add tab' },
+  )
   return id
 }
 
 export const renameTab = (db: MagpieDB, id: string, name: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const value = clean(name, LIMITS.tabName)
-    return value ? [{ table: 'tabs', id, fields: { name: value } }] : []
-  }, { ...ctx, label: 'Rename tab' })
+  run(
+    db,
+    async () => {
+      const value = clean(name, LIMITS.tabName)
+      return value ? [{ table: 'tabs', id, fields: { name: value } }] : []
+    },
+    { ...ctx, label: 'Rename tab' },
+  )
 
 export const moveTab = (db: MagpieDB, id: string, index: number, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const others = (await liveTabs(db)).filter((t) => t.id !== id)
-    const { position, rekeyed } = placeAt(others, index)
-    return [...rekeyed.map((r): Edit => ({ table: 'tabs', id: r.id, fields: { position: r.position } })), { table: 'tabs', id, fields: { position } }]
-  }, { ...ctx, label: 'Move tab' })
+  run(
+    db,
+    async () => {
+      const others = (await liveTabs(db)).filter((t) => t.id !== id)
+      const { position, rekeyed } = placeAt(others, index)
+      return [
+        ...rekeyed.map((r): Edit => ({ table: 'tabs', id: r.id, fields: { position: r.position } })),
+        { table: 'tabs', id, fields: { position } },
+      ]
+    },
+    { ...ctx, label: 'Move tab' },
+  )
 
 export const addList = async (db: MagpieDB, tabId: string, name: string, ctx: Ctx = {}) => {
   const id = newId()
-  await run(db, async () => [
-    { table: 'lists', id, fields: { tab_id: tabId, name: clean(name, LIMITS.listName) || 'New list', position: endKey(await liveLists(db, tabId)) } },
-  ], { ...ctx, label: 'Add list' })
+  await run(
+    db,
+    async () => [
+      {
+        table: 'lists',
+        id,
+        fields: { tab_id: tabId, name: clean(name, LIMITS.listName) || 'New list', position: endKey(await liveLists(db, tabId)) },
+      },
+    ],
+    { ...ctx, label: 'Add list' },
+  )
   return id
 }
 
 export const renameList = (db: MagpieDB, id: string, name: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const value = clean(name, LIMITS.listName)
-    return value ? [{ table: 'lists', id, fields: { name: value } }] : []
-  }, { ...ctx, label: 'Rename list' })
+  run(
+    db,
+    async () => {
+      const value = clean(name, LIMITS.listName)
+      return value ? [{ table: 'lists', id, fields: { name: value } }] : []
+    },
+    { ...ctx, label: 'Rename list' },
+  )
 
 export const moveList = (db: MagpieDB, id: string, tabId: string, index: number, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const others = (await liveLists(db, tabId)).filter((l) => l.id !== id)
-    const { position, rekeyed } = placeAt(others, index)
-    return [
-      ...rekeyed.map((r): Edit => ({ table: 'lists', id: r.id, fields: { position: r.position } })),
-      { table: 'lists', id, fields: { tab_id: tabId, position } },
-    ]
-  }, { ...ctx, label: 'Move list' })
+  run(
+    db,
+    async () => {
+      const others = (await liveLists(db, tabId)).filter((l) => l.id !== id)
+      const { position, rekeyed } = placeAt(others, index)
+      return [
+        ...rekeyed.map((r): Edit => ({ table: 'lists', id: r.id, fields: { position: r.position } })),
+        { table: 'lists', id, fields: { tab_id: tabId, position } },
+      ]
+    },
+    { ...ctx, label: 'Move list' },
+  )
 
 const deleteListEdits = async (db: MagpieDB, listId: string, iso: string): Promise<Edit[]> => {
   const tasks = (await db.tasks.where('list_id').equals(listId).toArray()).filter((t) => !t.deleted_at)
@@ -67,18 +96,26 @@ const deleteListEdits = async (db: MagpieDB, listId: string, iso: string): Promi
 
 /** Deleting offers undo, not a confirmation dialog; its tasks go with it and come back with undo. */
 export const deleteList = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    await mustGet(db.lists.get(id), 'List')
-    return deleteListEdits(db, id, isoAt(ctx))
-  }, { ...ctx, label: 'Delete list' })
+  run(
+    db,
+    async () => {
+      await mustGet(db.lists.get(id), 'List')
+      return deleteListEdits(db, id, isoAt(ctx))
+    },
+    { ...ctx, label: 'Delete list' },
+  )
 
 export const deleteTab = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const iso = isoAt(ctx)
-    const lists = await liveLists(db, id)
-    const edits = (await Promise.all(lists.map((l) => deleteListEdits(db, l.id, iso)))).flat()
-    return [...edits, { table: 'tabs', id, fields: { deleted_at: iso } }]
-  }, { ...ctx, label: 'Delete tab' })
+  run(
+    db,
+    async () => {
+      const iso = isoAt(ctx)
+      const lists = await liveLists(db, id)
+      const edits = (await Promise.all(lists.map((l) => deleteListEdits(db, l.id, iso)))).flat()
+      return [...edits, { table: 'tabs', id, fields: { deleted_at: iso } }]
+    },
+    { ...ctx, label: 'Delete tab' },
+  )
 
 /** A first tab and list, so Someday is never an empty void on a new device. */
 export const ensureSomeday = async (db: MagpieDB, ctx: Ctx = {}) => {

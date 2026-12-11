@@ -42,9 +42,16 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
   }
 
   return (
-    <section aria-label="Someday" className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface-low', size === 'hidden' ? 'flex-none' : 'flex-1')}>
+    <section
+      aria-label="Someday"
+      className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface-low', size === 'hidden' ? 'flex-none' : 'flex-1')}
+    >
       {onDragEdge && (
-        <div onPointerDown={onDragEdge} className="absolute -top-2 left-1/2 z-10 flex h-4 w-24 -translate-x-1/2 cursor-row-resize items-center justify-center" aria-hidden>
+        <div
+          onPointerDown={onDragEdge}
+          className="absolute -top-2 left-1/2 z-10 flex h-4 w-24 -translate-x-1/2 cursor-row-resize items-center justify-center"
+          aria-hidden
+        >
           <span className="h-1 w-11 rounded-full bg-outline-faint" />
         </div>
       )}
@@ -111,7 +118,13 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
         <div className="ml-auto">
           <ButtonGroup
             tone="secondary"
-            items={SIZES.map(({ key, title, icon: Icon }) => ({ key, title: `${title} (S)`, label: <Icon className="size-4.5" />, active: size === key, onClick: () => set({ somedaySize: key }) }))}
+            items={SIZES.map(({ key, title, icon: Icon }) => ({
+              key,
+              title: `${title} (S)`,
+              label: <Icon className="size-4.5" />,
+              active: size === key,
+              onClick: () => set({ somedaySize: key }),
+            }))}
           />
         </div>
       </header>

@@ -42,19 +42,27 @@ export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: Ct
   if (!parsed) return null
   let id = newId()
 
-  await run(db, async () => {
-    const position = keyAfterLastOpen(await tasksIn(db, place))
-    const base = { ...placeFields(place), position, text: parsed.text, kind: parsed.kind }
-    if (parsed.kind === 'task' && parsed.repeat && 'day' in place) {
-      const seriesId = newId()
-      id = occurrenceId(seriesId, place.day)
-      return [
-        { table: 'series', id: seriesId, fields: { rule: parsed.repeat, starts_on: place.day, ends_on: null, text: parsed.text, highlight: null, notes: '' } },
-        { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: place.day } },
-      ]
-    }
-    return [{ table: 'tasks', id, fields: base }]
-  }, { ...ctx, label: 'Add' })
+  await run(
+    db,
+    async () => {
+      const position = keyAfterLastOpen(await tasksIn(db, place))
+      const base = { ...placeFields(place), position, text: parsed.text, kind: parsed.kind }
+      if (parsed.kind === 'task' && parsed.repeat && 'day' in place) {
+        const seriesId = newId()
+        id = occurrenceId(seriesId, place.day)
+        return [
+          {
+            table: 'series',
+            id: seriesId,
+            fields: { rule: parsed.repeat, starts_on: place.day, ends_on: null, text: parsed.text, highlight: null, notes: '' },
+          },
+          { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: place.day } },
+        ]
+      }
+      return [{ table: 'tasks', id, fields: base }]
+    },
+    { ...ctx, label: 'Add' },
+  )
 
   return id
 }
@@ -62,35 +70,51 @@ export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: Ct
 export type TaskPatch = Partial<{ text: string; notes: string; highlight: Highlight | null }>
 
 export const updateTask = (db: MagpieDB, ref: TaskRef, patch: TaskPatch, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const { edits } = await ensureStored(db, ref)
-    const fields: Record<string, unknown> = { ...patch }
-    if (typeof patch.text === 'string') fields.text = patch.text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
-    if (typeof patch.notes === 'string') fields.notes = patch.notes.slice(0, LIMITS.notes)
-    return [...edits, { table: 'tasks', id: typeof ref === 'string' ? ref : ref.id, fields }]
-  }, { ...ctx, label: 'Edit' })
+  run(
+    db,
+    async () => {
+      const { edits } = await ensureStored(db, ref)
+      const fields: Record<string, unknown> = { ...patch }
+      if (typeof patch.text === 'string') fields.text = patch.text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
+      if (typeof patch.notes === 'string') fields.notes = patch.notes.slice(0, LIMITS.notes)
+      return [...edits, { table: 'tasks', id: typeof ref === 'string' ? ref : ref.id, fields }]
+    },
+    { ...ctx, label: 'Edit' },
+  )
 
 /** Completing goes to the top of done; reopening goes to the bottom of open. Headings cannot be completed. */
 export const setDone = (db: MagpieDB, ref: TaskRef, done: boolean, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    if (task.kind === 'heading') return []
-    if (done) return [...edits, { table: 'tasks', id: task.id, fields: { done_at: isoAt(ctx) } }]
-    const others = (await tasksIn(db, placeOf(task))).filter((t) => t.id !== task.id)
-    return [...edits, { table: 'tasks', id: task.id, fields: { done_at: null, position: keyAfterLastOpen(others) } }]
-  }, { ...ctx, label: done ? 'Complete' : 'Reopen' })
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      if (task.kind === 'heading') return []
+      if (done) return [...edits, { table: 'tasks', id: task.id, fields: { done_at: isoAt(ctx) } }]
+      const others = (await tasksIn(db, placeOf(task))).filter((t) => t.id !== task.id)
+      return [...edits, { table: 'tasks', id: task.id, fields: { done_at: null, position: keyAfterLastOpen(others) } }]
+    },
+    { ...ctx, label: done ? 'Complete' : 'Reopen' },
+  )
 
 export const deleteTask = (db: MagpieDB, ref: TaskRef, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    return [...edits, { table: 'tasks', id: task.id, fields: { deleted_at: isoAt(ctx) } }]
-  }, { ...ctx, label: 'Delete' })
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      return [...edits, { table: 'tasks', id: task.id, fields: { deleted_at: isoAt(ctx) } }]
+    },
+    { ...ctx, label: 'Delete' },
+  )
 
 export const toggleFold = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const task = await mustGet(db.tasks.get(id), 'Heading')
-    return task.kind === 'heading' ? [{ table: 'tasks', id, fields: { folded: !task.folded } }] : []
-  }, { ...ctx, label: 'Fold' })
+  run(
+    db,
+    async () => {
+      const task = await mustGet(db.tasks.get(id), 'Heading')
+      return task.kind === 'heading' ? [{ table: 'tasks', id, fields: { folded: !task.folded } }] : []
+    },
+    { ...ctx, label: 'Fold' },
+  )
 
 /**
  * Move a task to `index` among the open tasks of `to` (counted without it).
@@ -98,35 +122,43 @@ export const toggleFold = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
  * Moving into a folded group opens it.
  */
 export const moveTask = (db: MagpieDB, ref: TaskRef, to: Place, index: number, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    const fromRows = await tasksIn(db, placeOf(task))
-    const moving = task.kind === 'heading' && task.folded
-      ? groupByHeadings(sortForDisplay(fromRows).open).find((g) => g.heading?.id === task.id)?.tasks ?? []
-      : []
-    const ids = new Set([task.id, ...moving.map((t) => t.id)])
-    const others = sortForDisplay((await tasksIn(db, to)).filter((t) => !ids.has(t.id))).open.sort(byPosition)
-    const { positions, rekeyed } = placeManyAt(others, index, ids.size)
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const fromRows = await tasksIn(db, placeOf(task))
+      const moving =
+        task.kind === 'heading' && task.folded
+          ? (groupByHeadings(sortForDisplay(fromRows).open).find((g) => g.heading?.id === task.id)?.tasks ?? [])
+          : []
+      const ids = new Set([task.id, ...moving.map((t) => t.id)])
+      const others = sortForDisplay((await tasksIn(db, to)).filter((t) => !ids.has(t.id))).open.sort(byPosition)
+      const { positions, rekeyed } = placeManyAt(others, index, ids.size)
 
-    const out: Edit[] = [...edits]
-    for (const r of rekeyed) out.push({ table: 'tasks', id: r.id, fields: { position: r.position } })
-    ;[task, ...moving].forEach((t, i) => out.push({ table: 'tasks', id: t.id, fields: { ...placeFields(to), position: positions[i] } }))
+      const out: Edit[] = [...edits]
+      for (const r of rekeyed) out.push({ table: 'tasks', id: r.id, fields: { position: r.position } })
+      ;[task, ...moving].forEach((t, i) => out.push({ table: 'tasks', id: t.id, fields: { ...placeFields(to), position: positions[i] } }))
 
-    // Dropped under a folded heading: open it so the task is not hidden.
-    const above = others[index - 1]
-    const owner = above && groupByHeadings([...others.slice(0, index)]).at(-1)?.heading
-    if (owner?.folded && task.kind !== 'heading') out.push({ table: 'tasks', id: owner.id, fields: { folded: false } })
-    return out
-  }, { ...ctx, label: 'Move' })
+      // Dropped under a folded heading: open it so the task is not hidden.
+      const above = others[index - 1]
+      const owner = above && groupByHeadings([...others.slice(0, index)]).at(-1)?.heading
+      if (owner?.folded && task.kind !== 'heading') out.push({ table: 'tasks', id: owner.id, fields: { folded: false } })
+      return out
+    },
+    { ...ctx, label: 'Move' },
+  )
 
 /** Shift+H / Shift+L: send to the previous or next day, at the end of its open tasks. */
 export const sendToDay = (db: MagpieDB, ref: TaskRef, day: Day, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    const rows = (await tasksIn(db, { day })).filter((t) => t.id !== task.id)
-    return [...edits, { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), position: keyAfterLastOpen(rows) } }]
-  }, { ...ctx, label: 'Move' })
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const rows = (await tasksIn(db, { day })).filter((t) => t.id !== task.id)
+      return [...edits, { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), position: keyAfterLastOpen(rows) } }]
+    },
+    { ...ctx, label: 'Move' },
+  )
 
 export const shiftDay = (task: Pick<Task, 'scheduled_on'>, delta: number): Day | null =>
   task.scheduled_on ? addDays(task.scheduled_on, delta) : null
-

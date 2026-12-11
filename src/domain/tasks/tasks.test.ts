@@ -9,13 +9,17 @@ describe('quick add', () => {
 
   it('a trailing "every …" makes a repeating task', () => {
     expect(parseQuickAdd('Water plants every weekend')).toEqual({
-      kind: 'task', text: 'Water plants', repeat: { freq: 'week', interval: 1, weekdays: ['sat', 'sun'] },
+      kind: 'task',
+      text: 'Water plants',
+      repeat: { freq: 'week', interval: 1, weekdays: ['sat', 'sun'] },
     })
   })
 
   it('Someday tasks cannot repeat, so the phrase stays text there', () => {
     expect(parseQuickAdd('Water plants every weekend', { allowRepeat: false })).toEqual({
-      kind: 'task', text: 'Water plants every weekend', repeat: null,
+      kind: 'task',
+      text: 'Water plants every weekend',
+      repeat: null,
     })
   })
 

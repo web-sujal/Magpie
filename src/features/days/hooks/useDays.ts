@@ -29,7 +29,12 @@ export const useDays = (days: Day[], today: Day): DayView[] | undefined =>
     return days.map((day) => {
       const items = live.filter((t) => t.scheduled_on === day).map((t) => toItem(t, { steps, links }))
       for (const p of projections.filter((x) => x.occurrence_on === day)) {
-        items.push(projectedItem(p, liveSeries.find((s) => s.id === p.series_id)!))
+        items.push(
+          projectedItem(
+            p,
+            liveSeries.find((s) => s.id === p.series_id)!,
+          ),
+        )
       }
       return { day, ...buildList(items) }
     })

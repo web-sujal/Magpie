@@ -19,14 +19,23 @@ const Rail = ({ initial }: { initial: string }) => {
         const active = path === href
         return (
           <Link key={href} href={href} className="group flex flex-col items-center gap-1 text-[11.5px] font-bold">
-            <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active ? 'bg-primary-container text-on-primary-container' : 'group-hover:bg-surface-high')}>
+            <span
+              className={cn(
+                'grid h-8 w-14 place-items-center rounded-full transition-colors',
+                active ? 'bg-primary-container text-on-primary-container' : 'group-hover:bg-surface-high',
+              )}
+            >
               <Icon className="size-5" />
             </span>
             {label}
           </Link>
         )
       })}
-      <Link href="/settings" aria-label="Settings" className="mt-auto grid size-11 place-items-center rounded-full bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container">
+      <Link
+        href="/settings"
+        aria-label="Settings"
+        className="mt-auto grid size-11 place-items-center rounded-full bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container"
+      >
         {initial}
       </Link>
     </nav>

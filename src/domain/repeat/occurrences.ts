@@ -20,12 +20,7 @@ export type Projection = { series_id: string; occurrence_on: Day; id: string }
  * Occurrences to show on `days` that are not stored yet.
  * Only today and later: past days show only what was really stored.
  */
-export const project = (
-  series: readonly SeriesLike[],
-  days: readonly Day[],
-  today: Day,
-  taken: TakenOccurrences,
-): Projection[] => {
+export const project = (series: readonly SeriesLike[], days: readonly Day[], today: Day, taken: TakenOccurrences): Projection[] => {
   const out: Projection[] = []
   for (const day of days) {
     if (day < today) continue

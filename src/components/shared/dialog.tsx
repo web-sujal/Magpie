@@ -29,10 +29,19 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
   if (!open) return null
   return (
     <div
-      className={cn('fixed inset-0 z-50 flex justify-center bg-bg/40 p-4 backdrop-blur-md', position === 'top' ? 'items-start pt-[12vh]' : 'items-center')}
+      className={cn(
+        'fixed inset-0 z-50 flex justify-center bg-bg/40 p-4 backdrop-blur-md',
+        position === 'top' ? 'items-start pt-[12vh]' : 'items-center',
+      )}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={label} className={cn('w-full rounded-dialog bg-surface-low shadow-2xl', className)}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={cn('w-full rounded-dialog bg-surface-low shadow-2xl', className)}
+      >
         {children}
       </div>
     </div>

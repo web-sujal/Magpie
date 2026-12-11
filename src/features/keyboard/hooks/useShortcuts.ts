@@ -62,7 +62,14 @@ export const useShortcuts = () => {
       const sel = ui.selection
 
       const dirs: Record<string, 'up' | 'down' | 'left' | 'right'> = {
-        j: 'down', arrowdown: 'down', k: 'up', arrowup: 'up', h: 'left', arrowleft: 'left', l: 'right', arrowright: 'right',
+        j: 'down',
+        arrowdown: 'down',
+        k: 'up',
+        arrowup: 'up',
+        h: 'left',
+        arrowleft: 'left',
+        l: 'right',
+        arrowright: 'right',
       }
 
       if (e.shiftKey && sel && pos && (lower === 'j' || lower === 'k')) {
@@ -138,7 +145,7 @@ export const useShortcuts = () => {
           return
         case 'c': {
           const current = (await db.tasks.get(sel.key))?.highlight ?? null
-          const next = current === null ? HIGHLIGHTS[0] : HIGHLIGHTS[HIGHLIGHTS.indexOf(current) + 1] ?? null
+          const next = current === null ? HIGHLIGHTS[0] : (HIGHLIGHTS[HIGHLIGHTS.indexOf(current) + 1] ?? null)
           await actions.edit(sel.ref, { highlight: next })
           return
         }

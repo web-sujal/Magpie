@@ -34,7 +34,20 @@ type Props = {
   onDelete: () => void
 }
 
-const TaskRow = ({ item, selected, editing, foldedCount, onSelect, onEdit, onSave, onCancel, onToggle, onFold, onDetails, onDelete }: Props) => {
+const TaskRow = ({
+  item,
+  selected,
+  editing,
+  foldedCount,
+  onSelect,
+  onEdit,
+  onSave,
+  onCancel,
+  onToggle,
+  onFold,
+  onDetails,
+  onDelete,
+}: Props) => {
   const done = item.done_at !== null
 
   if (item.kind === 'heading') {
@@ -48,9 +61,15 @@ const TaskRow = ({ item, selected, editing, foldedCount, onSelect, onEdit, onSav
         )}
       >
         {editing ? (
-          <InlineInput label="Heading" initial={item.text} onSave={onSave} onCancel={onCancel} className="text-[11.5px] font-bold uppercase tracking-[0.14em]" />
+          <InlineInput
+            label="Heading"
+            initial={item.text}
+            onSave={onSave}
+            onCancel={onCancel}
+            className="text-[11.5px] font-bold tracking-[0.14em] uppercase"
+          />
         ) : (
-          <span onDoubleClick={onEdit} className="shrink-0 text-[11.5px] font-bold uppercase tracking-[0.14em] text-text-muted">
+          <span onDoubleClick={onEdit} className="shrink-0 text-[11.5px] font-bold tracking-[0.14em] text-text-muted uppercase">
             {item.text}
           </span>
         )}
@@ -62,7 +81,10 @@ const TaskRow = ({ item, selected, editing, foldedCount, onSelect, onEdit, onSav
             e.stopPropagation()
             onFold()
           }}
-          className={cn('grid size-5 place-items-center rounded-md text-text-muted hover:bg-surface-highest', !item.folded && 'opacity-0 group-hover:opacity-100 focus:opacity-100')}
+          className={cn(
+            'grid size-5 place-items-center rounded-md text-text-muted hover:bg-surface-highest',
+            !item.folded && 'opacity-0 group-hover:opacity-100 focus:opacity-100',
+          )}
         >
           {item.folded ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
         </button>
@@ -92,7 +114,7 @@ const TaskRow = ({ item, selected, editing, foldedCount, onSelect, onEdit, onSav
       <Checkbox checked={done} onChange={onToggle} label={done ? 'Mark as not done' : 'Mark as done'} tinted={!!item.highlight} />
       <div className="min-w-0 [@media(hover:hover)]:group-hover:mask-[linear-gradient(to_left,transparent_64px,black_104px)]">
         {editing ? (
-          <InlineInput label="Task" initial={item.text} onSave={onSave} onCancel={onCancel} className="text-[15px] font-medium leading-6" />
+          <InlineInput label="Task" initial={item.text} onSave={onSave} onCancel={onCancel} className="text-[15px] leading-6 font-medium" />
         ) : (
           <p
             onClick={(e) => {
@@ -129,10 +151,28 @@ const TaskRow = ({ item, selected, editing, foldedCount, onSelect, onEdit, onSav
 /** Shown on hover: details and delete. The text fades beneath it instead of colliding. */
 const RowPill = ({ onDetails, onDelete }: { onDetails: () => void; onDelete: () => void }) => (
   <div className="pointer-events-none absolute top-1.5 right-1.5 flex gap-0.5 rounded-full bg-surface-highest p-0.5 opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden">
-    <button type="button" aria-label="Details" title="Details (D)" onClick={(e) => { e.stopPropagation(); onDetails() }} className="grid size-7 place-items-center rounded-full hover:bg-surface-high">
+    <button
+      type="button"
+      aria-label="Details"
+      title="Details (D)"
+      onClick={(e) => {
+        e.stopPropagation()
+        onDetails()
+      }}
+      className="grid size-7 place-items-center rounded-full hover:bg-surface-high"
+    >
       <PanelRight className="size-4" />
     </button>
-    <button type="button" aria-label="Delete" title="Delete (Del)" onClick={(e) => { e.stopPropagation(); onDelete() }} className="grid size-7 place-items-center rounded-full hover:bg-surface-high">
+    <button
+      type="button"
+      aria-label="Delete"
+      title="Delete (Del)"
+      onClick={(e) => {
+        e.stopPropagation()
+        onDelete()
+      }}
+      className="grid size-7 place-items-center rounded-full hover:bg-surface-high"
+    >
       <Trash2 className="size-4" />
     </button>
   </div>

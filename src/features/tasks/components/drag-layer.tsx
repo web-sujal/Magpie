@@ -54,7 +54,13 @@ const DragLayer = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collision}
+      onDragStart={onStart}
+      onDragEnd={onEnd}
+      onDragCancel={() => setDragging(null)}
+    >
       {children}
       <DragOverlay dropAnimation={{ duration: 260, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
         {dragging && (

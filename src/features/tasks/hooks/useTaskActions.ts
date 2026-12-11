@@ -3,7 +3,17 @@
 import { useMemo } from 'react'
 import { db, undo } from '@/data'
 import type { Place } from '@/data/commands/queries'
-import { addTask, deleteTask, moveTask, sendToDay, setDone, toggleFold, updateTask, type TaskPatch, type TaskRef } from '@/data/commands/tasks'
+import {
+  addTask,
+  deleteTask,
+  moveTask,
+  sendToDay,
+  setDone,
+  toggleFold,
+  updateTask,
+  type TaskPatch,
+  type TaskRef,
+} from '@/data/commands/tasks'
 
 /** Task commands bound to the device database and the undo stack. */
 export const useTaskActions = () =>

@@ -2,16 +2,35 @@ import { WEEKDAYS, type Weekday } from '../dates/dates'
 import type { RepeatRule } from './rule'
 
 const DAY_NAMES: Record<string, Weekday> = {
-  mon: 'mon', monday: 'mon', tue: 'tue', tues: 'tue', tuesday: 'tue', wed: 'wed', weds: 'wed', wednesday: 'wed',
-  thu: 'thu', thur: 'thu', thurs: 'thu', thursday: 'thu', fri: 'fri', friday: 'fri',
-  sat: 'sat', saturday: 'sat', sun: 'sun', sunday: 'sun',
+  mon: 'mon',
+  monday: 'mon',
+  tue: 'tue',
+  tues: 'tue',
+  tuesday: 'tue',
+  wed: 'wed',
+  weds: 'wed',
+  wednesday: 'wed',
+  thu: 'thu',
+  thur: 'thu',
+  thurs: 'thu',
+  thursday: 'thu',
+  fri: 'fri',
+  friday: 'fri',
+  sat: 'sat',
+  saturday: 'sat',
+  sun: 'sun',
+  sunday: 'sun',
 }
 
 const WORD_NUMBERS: Record<string, number> = { other: 2, two: 2, three: 3, four: 4, five: 5, six: 6 }
 
 /** Read the words after "every". Returns null when they are not a repeat. */
 export const parseRule = (phrase: string): RepeatRule | null => {
-  const words = phrase.toLowerCase().replace(/[,]/g, ' ').split(/\s+/).filter((w) => w && w !== 'and' && w !== '&')
+  const words = phrase
+    .toLowerCase()
+    .replace(/[,]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && w !== 'and' && w !== '&')
   if (words.length === 0) return null
 
   if (words.length === 1) {

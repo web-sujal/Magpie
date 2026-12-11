@@ -22,7 +22,9 @@ const ButtonGroup = ({ items, tone = 'neutral' }: { items: GroupItem[]; tone?: '
           i === items.length - 1 ? 'rounded-r-full' : 'rounded-r-md',
           item.active && 'rounded-full!',
           item.active
-            ? tone === 'secondary' ? 'bg-secondary text-on-secondary' : 'bg-primary-container text-on-primary-container'
+            ? tone === 'secondary'
+              ? 'bg-secondary text-on-secondary'
+              : 'bg-primary-container text-on-primary-container'
             : 'bg-surface-high text-text hover:bg-surface-highest',
         )}
       >

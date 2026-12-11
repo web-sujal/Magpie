@@ -26,7 +26,11 @@ const readChoice = (): Theme => {
 /** The picked theme ("system" until the user picks) and what is showing now. */
 export const useTheme = () => {
   const choice = useSyncExternalStore(subscribe, readChoice, () => 'system' as Theme)
-  const systemDark = useSyncExternalStore(subscribe, () => window.matchMedia('(prefers-color-scheme: dark)').matches, () => false)
+  const systemDark = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+    () => false,
+  )
   const resolved: 'light' | 'dark' = choice === 'system' ? (systemDark ? 'dark' : 'light') : choice
   const setTheme = useCallback((theme: Theme) => {
     applyTheme(theme)

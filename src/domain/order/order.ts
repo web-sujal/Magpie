@@ -11,8 +11,7 @@ export const byPosition = (a: Positioned, b: Positioned) =>
   a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 
 /** Done newest first; same time falls back to id. */
-const byDoneDesc = (a: Orderable, b: Orderable) =>
-  a.done_at! > b.done_at! ? -1 : a.done_at! < b.done_at! ? 1 : a.id < b.id ? -1 : 1
+const byDoneDesc = (a: Orderable, b: Orderable) => (a.done_at! > b.done_at! ? -1 : a.done_at! < b.done_at! ? 1 : a.id < b.id ? -1 : 1)
 
 /** Open tasks by position, then done tasks with the most recently done on top. */
 export const sortForDisplay = <T extends Orderable>(rows: readonly T[]) => {
@@ -64,7 +63,11 @@ export const placeAt = (others: readonly Positioned[], index: number): Placement
 }
 
 /** Place `count` rows together at `index` (a folded heading with its tasks). */
-export const placeManyAt = (others: readonly Positioned[], index: number, count: number): { positions: string[]; rekeyed: Positioned[] } => {
+export const placeManyAt = (
+  others: readonly Positioned[],
+  index: number,
+  count: number,
+): { positions: string[]; rekeyed: Positioned[] } => {
   const prev = others[index - 1]?.position ?? null
   const next = others[index]?.position ?? null
   if (prev === null || next === null || prev < next) {

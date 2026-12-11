@@ -78,9 +78,7 @@ export const run = async (
   plan: () => Promise<Edit[]>,
   options: { undo?: { push: (label: string, inverse: Edit[]) => void }; label?: string; now?: number } = {},
 ): Promise<Edit[]> => {
-  const inverse = await db.transaction('rw', ALL_STORES as unknown as string[], async () =>
-    applyEdits(db, await plan(), options.now),
-  )
+  const inverse = await db.transaction('rw', ALL_STORES as unknown as string[], async () => applyEdits(db, await plan(), options.now))
   options.undo?.push(options.label ?? 'Change', inverse)
   return inverse
 }

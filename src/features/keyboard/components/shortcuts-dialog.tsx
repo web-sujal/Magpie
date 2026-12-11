@@ -42,7 +42,11 @@ const ShortcutsDialog = () => {
         {ROWS.map(([keys, label]) => (
           <div key={label} className="flex items-center justify-between gap-3 text-[14px] font-medium">
             <span>{label}</span>
-            <span className="flex gap-1">{keys.map((k) => <Key key={k} k={k} />)}</span>
+            <span className="flex gap-1">
+              {keys.map((k) => (
+                <Key key={k} k={k} />
+              ))}
+            </span>
           </div>
         ))}
       </div>

@@ -43,7 +43,11 @@ describe('next dates', () => {
   })
 
   it('every weekend gives Saturday and Sunday', () => {
-    expect(nextDates(s({ freq: 'week', interval: 1, weekdays: ['sat', 'sun'] }, '2026-12-12'), '2026-12-14', 3)).toEqual(['2026-12-19', '2026-12-20', '2026-12-26'])
+    expect(nextDates(s({ freq: 'week', interval: 1, weekdays: ['sat', 'sun'] }, '2026-12-12'), '2026-12-14', 3)).toEqual([
+      '2026-12-19',
+      '2026-12-20',
+      '2026-12-26',
+    ])
   })
 
   it('stops at the end date', () => {

@@ -3,7 +3,21 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** Rename in place: Enter saves, Escape cancels, leaving saves. */
-const RenameField = ({ initial, max, onSave, onCancel, className, label }: { initial: string; max: number; onSave: (v: string) => void; onCancel: () => void; className?: string; label: string }) => {
+const RenameField = ({
+  initial,
+  max,
+  onSave,
+  onCancel,
+  className,
+  label,
+}: {
+  initial: string
+  max: number
+  onSave: (v: string) => void
+  onCancel: () => void
+  className?: string
+  label: string
+}) => {
   const [value, setValue] = useState(initial)
   const done = useRef(false)
   const ref = useRef<HTMLInputElement>(null)

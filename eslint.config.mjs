@@ -14,13 +14,21 @@ export default defineConfig([
   ...nextTs,
   {
     rules: {
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
       'react/function-component-definition': ['error', { namedComponents: 'arrow-function', unnamedComponents: 'arrow-function' }],
     },
   },
   {
     files: ['src/domain/**'],
-    rules: restrict([react, server, ui, { group: ['@/data/*', '@/sync/*', '@/lib/*', 'dexie', 'dexie-*'], message: 'domain/ is pure: no app, storage or browser code.' }]),
+    rules: restrict([
+      react,
+      server,
+      ui,
+      { group: ['@/data/*', '@/sync/*', '@/lib/*', 'dexie', 'dexie-*'], message: 'domain/ is pure: no app, storage or browser code.' },
+    ]),
   },
   {
     files: ['src/data/**', 'src/sync/**'],

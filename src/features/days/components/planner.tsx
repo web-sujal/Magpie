@@ -32,12 +32,14 @@ const Planner = () => {
 
   return (
     <DragLayer>
-    <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className={size === 'full' ? 'flex-none' : size === 'half' ? 'flex min-h-0 flex-[1.35] flex-col' : 'flex min-h-0 flex-1 flex-col'}>
-        <DaysBoard compact={size === 'full'} />
+      <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3">
+        <div
+          className={size === 'full' ? 'flex-none' : size === 'half' ? 'flex min-h-0 flex-[1.35] flex-col' : 'flex min-h-0 flex-1 flex-col'}
+        >
+          <DaysBoard compact={size === 'full'} />
+        </div>
+        <SomedayPanel onDragEdge={drag} />
       </div>
-      <SomedayPanel onDragEdge={drag} />
-    </div>
     </DragLayer>
   )
 }

@@ -18,34 +18,49 @@ export const addStep = async (db: MagpieDB, ref: TaskRef, text: string, ctx: Ctx
   const value = text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.stepText)
   if (!value) return null
   let added = true
-  await run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    const steps = await liveSteps(db, task.id)
-    if (steps.length >= LIMITS.steps) {
-      added = false
-      return []
-    }
-    return [...edits, { table: 'steps', id, fields: { task_id: task.id, text: value, done: false, position: endKey(steps) } }]
-  }, { ...ctx, label: 'Add step' })
+  await run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const steps = await liveSteps(db, task.id)
+      if (steps.length >= LIMITS.steps) {
+        added = false
+        return []
+      }
+      return [...edits, { table: 'steps', id, fields: { task_id: task.id, text: value, done: false, position: endKey(steps) } }]
+    },
+    { ...ctx, label: 'Add step' },
+  )
   return added ? id : null
 }
 
 export const updateStep = (db: MagpieDB, id: string, patch: Partial<{ text: string; done: boolean }>, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const fields: Record<string, unknown> = { ...patch }
-    if (typeof patch.text === 'string') {
-      fields.text = patch.text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.stepText)
-      if (!fields.text) return []
-    }
-    return [{ table: 'steps', id, fields }]
-  }, { ...ctx, label: 'Edit step' })
+  run(
+    db,
+    async () => {
+      const fields: Record<string, unknown> = { ...patch }
+      if (typeof patch.text === 'string') {
+        fields.text = patch.text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.stepText)
+        if (!fields.text) return []
+      }
+      return [{ table: 'steps', id, fields }]
+    },
+    { ...ctx, label: 'Edit step' },
+  )
 
 export const moveStep = (db: MagpieDB, id: string, taskId: string, index: number, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const others = (await liveSteps(db, taskId)).filter((s) => s.id !== id)
-    const { position, rekeyed } = placeAt(others, index)
-    return [...rekeyed.map((r): Edit => ({ table: 'steps', id: r.id, fields: { position: r.position } })), { table: 'steps', id, fields: { position } }]
-  }, { ...ctx, label: 'Move step' })
+  run(
+    db,
+    async () => {
+      const others = (await liveSteps(db, taskId)).filter((s) => s.id !== id)
+      const { position, rekeyed } = placeAt(others, index)
+      return [
+        ...rekeyed.map((r): Edit => ({ table: 'steps', id: r.id, fields: { position: r.position } })),
+        { table: 'steps', id, fields: { position } },
+      ]
+    },
+    { ...ctx, label: 'Move step' },
+  )
 
 export const deleteStep = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
   run(db, async () => [{ table: 'steps', id, fields: { deleted_at: isoAt(ctx) } }], { ...ctx, label: 'Delete step' })
@@ -56,24 +71,32 @@ export const addLink = async (db: MagpieDB, ref: TaskRef, url: string, label?: s
   if (!href) return null
   const id = newId()
   let added = true
-  await run(db, async () => {
-    const { task, edits } = await ensureStored(db, ref)
-    const links = await liveLinks(db, task.id)
-    if (links.length >= LIMITS.links) {
-      added = false
-      return []
-    }
-    const name = (label ?? '').trim().slice(0, LIMITS.listName) || suggestLabel(href)
-    return [...edits, { table: 'links', id, fields: { task_id: task.id, url: href, label: name, position: endKey(links) } }]
-  }, { ...ctx, label: 'Add link' })
+  await run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const links = await liveLinks(db, task.id)
+      if (links.length >= LIMITS.links) {
+        added = false
+        return []
+      }
+      const name = (label ?? '').trim().slice(0, LIMITS.listName) || suggestLabel(href)
+      return [...edits, { table: 'links', id, fields: { task_id: task.id, url: href, label: name, position: endKey(links) } }]
+    },
+    { ...ctx, label: 'Add link' },
+  )
   return added ? id : null
 }
 
 export const renameLink = (db: MagpieDB, id: string, label: string, ctx: Ctx = {}) =>
-  run(db, async () => {
-    const value = label.trim().slice(0, LIMITS.listName)
-    return value ? [{ table: 'links', id, fields: { label: value } }] : []
-  }, { ...ctx, label: 'Rename link' })
+  run(
+    db,
+    async () => {
+      const value = label.trim().slice(0, LIMITS.listName)
+      return value ? [{ table: 'links', id, fields: { label: value } }] : []
+    },
+    { ...ctx, label: 'Rename link' },
+  )
 
 export const removeLink = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
   run(db, async () => [{ table: 'links', id, fields: { deleted_at: isoAt(ctx) } }], { ...ctx, label: 'Remove link' })

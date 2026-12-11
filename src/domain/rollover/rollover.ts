@@ -41,9 +41,7 @@ export const leftBehind = <T extends Row>(rows: readonly T[], today: Day): T[] =
 export const planRollover = <T extends Row>(rows: readonly T[], today: Day): Move[] => {
   const moving = leftBehind(rows, today)
   if (moving.length === 0) return []
-  const firstToday = rows
-    .filter((r) => !r.deleted_at && !r.done_at && r.scheduled_on === today)
-    .sort(byPosition)[0]
+  const firstToday = rows.filter((r) => !r.deleted_at && !r.done_at && r.scheduled_on === today).sort(byPosition)[0]
   const keys = generateNKeysBetween(null, firstToday?.position ?? null, moving.length)
   return moving.map((r, i) => ({
     id: r.id,
@@ -53,8 +51,7 @@ export const planRollover = <T extends Row>(rows: readonly T[], today: Day): Mov
   }))
 }
 
-export const beenAway = (lastOpened: Day | null, today: Day) =>
-  lastOpened !== null && diffDays(lastOpened, today) >= AWAY_DAYS
+export const beenAway = (lastOpened: Day | null, today: Day) => lastOpened !== null && diffDays(lastOpened, today) >= AWAY_DAYS
 
 /** "Start fresh": put what was left behind at the end of a Someday list instead. */
 export const planMoveToSomeday = <T extends Row>(
@@ -68,4 +65,3 @@ export const planMoveToSomeday = <T extends Row>(
   const keys = generateNKeysBetween(last, null, moving.length)
   return moving.map((r, i) => ({ id: r.id, scheduled_on: null, list_id: listId, position: keys[i], rolled_from: null }))
 }
-

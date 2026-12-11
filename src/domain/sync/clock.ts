@@ -16,8 +16,7 @@ export const parseClock = (clock: string): ClockState => {
   return { wall: Date.parse(iso), counter: Number(counter), device }
 }
 
-const normalise = (s: ClockState): ClockState =>
-  s.counter > MAX_COUNTER ? { ...s, wall: s.wall + 1, counter: 0 } : s
+const normalise = (s: ClockState): ClockState => (s.counter > MAX_COUNTER ? { ...s, wall: s.wall + 1, counter: 0 } : s)
 
 /** A new clock for a local change. */
 export const tick = (state: ClockState, now: number): ClockState =>
@@ -29,10 +28,13 @@ export const observe = (state: ClockState, remote: string, now: number): ClockSt
   if (Number.isNaN(r.wall)) return state
   const wall = Math.max(state.wall, r.wall, now)
   const counter =
-    wall === state.wall && wall === r.wall ? Math.max(state.counter, r.counter) + 1
-    : wall === state.wall ? state.counter + 1
-    : wall === r.wall ? r.counter + 1
-    : 0
+    wall === state.wall && wall === r.wall
+      ? Math.max(state.counter, r.counter) + 1
+      : wall === state.wall
+        ? state.counter + 1
+        : wall === r.wall
+          ? r.counter + 1
+          : 0
   return normalise({ ...state, wall, counter })
 }
 

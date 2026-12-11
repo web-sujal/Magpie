@@ -6,7 +6,19 @@ import { cn } from '@/lib/cn'
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean }
 
 /** A small floating menu (frosted glass). Escape or a click outside closes it. */
-const Menu = ({ open, onClose, items, children, align = 'start' }: { open: boolean; onClose: () => void; items: MenuItem[]; children: ReactNode; align?: 'start' | 'end' }) => {
+const Menu = ({
+  open,
+  onClose,
+  items,
+  children,
+  align = 'start',
+}: {
+  open: boolean
+  onClose: () => void
+  items: MenuItem[]
+  children: ReactNode
+  align?: 'start' | 'end'
+}) => {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -31,7 +43,13 @@ const Menu = ({ open, onClose, items, children, align = 'start' }: { open: boole
     <div ref={box} className="relative">
       {children}
       {open && (
-        <div role="menu" className={cn('glass-menu absolute top-full z-40 mt-1 min-w-40 rounded-[18px] p-1.5 shadow-xl', align === 'end' ? 'right-0' : 'left-0')}>
+        <div
+          role="menu"
+          className={cn(
+            'glass-menu absolute top-full z-40 mt-1 min-w-40 rounded-[18px] p-1.5 shadow-xl',
+            align === 'end' ? 'right-0' : 'left-0',
+          )}
+        >
           {items.map((item) => (
             <button
               key={item.label}
@@ -41,7 +59,10 @@ const Menu = ({ open, onClose, items, children, align = 'start' }: { open: boole
                 onClose()
                 item.onSelect()
               }}
-              className={cn('block w-full rounded-xl px-3 py-2 text-left text-[14px] font-semibold hover:bg-surface-highest focus:bg-surface-highest focus:outline-none', item.danger && 'text-primary')}
+              className={cn(
+                'block w-full rounded-xl px-3 py-2 text-left text-[14px] font-semibold hover:bg-surface-highest focus:bg-surface-highest focus:outline-none',
+                item.danger && 'text-primary',
+              )}
             >
               {item.label}
             </button>

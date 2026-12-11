@@ -60,8 +60,19 @@ export type Editable<T extends TableName> = Omit<Tables[T], keyof SyncColumns> &
 /** Defaults for a new row, matching the database defaults. */
 export const DEFAULTS: { [T in TableName]: Partial<Editable<T>> } = {
   tasks: {
-    kind: 'task', text: '', scheduled_on: null, list_id: null, position: 'a0', done_at: null,
-    highlight: null, notes: '', folded: false, series_id: null, occurrence_on: null, rolled_from: null, deleted_at: null,
+    kind: 'task',
+    text: '',
+    scheduled_on: null,
+    list_id: null,
+    position: 'a0',
+    done_at: null,
+    highlight: null,
+    notes: '',
+    folded: false,
+    series_id: null,
+    occurrence_on: null,
+    rolled_from: null,
+    deleted_at: null,
   },
   steps: { text: '', done: false, position: 'a0', deleted_at: null },
   links: { label: '', position: 'a0', deleted_at: null },

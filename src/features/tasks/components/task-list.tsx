@@ -15,7 +15,11 @@ import { placeKey, type DragData } from '../hooks/drop'
 /** A draggable row. Done tasks stay put. */
 const Sortable = ({ item, place, index, children }: { item: Item; place: Place; index: number; children: ReactNode }) => {
   const data: DragData & { ref: Item['ref']; text: string } = { kind: 'task', place, index, ref: item.ref, text: item.text }
-  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: item.id, data, disabled: item.done_at !== null })
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
+    id: item.id,
+    data,
+    disabled: item.done_at !== null,
+  })
   return (
     <div
       ref={setNodeRef}
@@ -59,36 +63,38 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
 
   return (
     <SortableContext id={placeKey(place)} items={rows.map((r) => r.item.id)} strategy={verticalListSortingStrategy}>
-    <div role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
-      {rows.map(({ item, count }) => {
-        const select = () => set({ selection: { key: item.id, ref: item.ref, place }, editing: null })
-        const openIndex = view.open.findIndex((o) => o.id === item.id)
-        return (
-          <Sortable key={item.id} item={item} place={place} index={openIndex < 0 ? view.open.length : openIndex}>
-          <TaskRow
-            item={item}
-            foldedCount={count}
-            selected={selection?.key === item.id}
-            editing={editing === item.id}
-            onSelect={select}
-            onEdit={() => set({ selection: { key: item.id, ref: item.ref, place }, editing: item.id })}
-            onSave={(text) => {
-              set({ editing: null })
-              void actions.edit(item.ref, { text })
-            }}
-            onCancel={() => set({ editing: null })}
-            onToggle={(done) => void actions.setDone(item.ref, done)}
-            onFold={() => void actions.fold(item.id)}
-            onDetails={() => set({ details: { key: item.id, ref: item.ref, place }, selection: { key: item.id, ref: item.ref, place } })}
-            onDelete={() => {
-              if (selection?.key === item.id) set({ selection: null })
-              void actions.remove(item.ref)
-            }}
-          />
-          </Sortable>
-        )
-      })}
-    </div>
+      <div role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
+        {rows.map(({ item, count }) => {
+          const select = () => set({ selection: { key: item.id, ref: item.ref, place }, editing: null })
+          const openIndex = view.open.findIndex((o) => o.id === item.id)
+          return (
+            <Sortable key={item.id} item={item} place={place} index={openIndex < 0 ? view.open.length : openIndex}>
+              <TaskRow
+                item={item}
+                foldedCount={count}
+                selected={selection?.key === item.id}
+                editing={editing === item.id}
+                onSelect={select}
+                onEdit={() => set({ selection: { key: item.id, ref: item.ref, place }, editing: item.id })}
+                onSave={(text) => {
+                  set({ editing: null })
+                  void actions.edit(item.ref, { text })
+                }}
+                onCancel={() => set({ editing: null })}
+                onToggle={(done) => void actions.setDone(item.ref, done)}
+                onFold={() => void actions.fold(item.id)}
+                onDetails={() =>
+                  set({ details: { key: item.id, ref: item.ref, place }, selection: { key: item.id, ref: item.ref, place } })
+                }
+                onDelete={() => {
+                  if (selection?.key === item.id) set({ selection: null })
+                  void actions.remove(item.ref)
+                }}
+              />
+            </Sortable>
+          )
+        })}
+      </div>
     </SortableContext>
   )
 }

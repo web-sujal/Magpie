@@ -15,7 +15,17 @@ import { useSomedayActions } from '../hooks/useSomedayActions'
 import RenameField from './rename-field'
 
 /** A Someday list. ⋮ replaces the count on hover or focus; right-click or tapping the name opens it too. */
-const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; order: number; renaming: boolean; onRenamed: () => void }) => {
+const ListCard = ({
+  list,
+  order,
+  renaming,
+  onRenamed,
+}: {
+  list: ListWithTasks
+  order: number
+  renaming: boolean
+  onRenamed: () => void
+}) => {
   const tasks = useTaskActions()
   const someday = useSomedayActions()
   const toast = useToast((s) => s.show)
@@ -36,7 +46,10 @@ const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; o
         e.preventDefault()
         setMenu(true)
       }}
-      className={cn('flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2', isOver ? 'outline-primary' : 'outline-transparent')}
+      className={cn(
+        'flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2',
+        isOver ? 'outline-primary' : 'outline-transparent',
+      )}
     >
       <header className="group flex items-center gap-2 px-4 pt-3.5 pb-1.5">
         {editing ? (
@@ -56,7 +69,11 @@ const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; o
             className="min-w-0 flex-1 rounded-md bg-surface-high px-1 font-display text-[16px] font-extrabold outline-none"
           />
         ) : (
-          <h3 onClick={() => matchMedia('(hover: none)').matches && setMenu(true)} onDoubleClick={() => setEditing(true)} className="min-w-0 flex-1 truncate font-display text-[16px] font-extrabold">
+          <h3
+            onClick={() => matchMedia('(hover: none)').matches && setMenu(true)}
+            onDoubleClick={() => setEditing(true)}
+            className="min-w-0 flex-1 truncate font-display text-[16px] font-extrabold"
+          >
             {list.name}
           </h3>
         )}
@@ -70,12 +87,22 @@ const ListCard = ({ list, order, renaming, onRenamed }: { list: ListWithTasks; o
           ]}
         >
           <span className="relative grid h-7 min-w-7 place-items-center">
-            <span className={cn('text-[12.5px] font-semibold text-text-muted transition-opacity group-focus-within:opacity-0 group-hover:opacity-0', menu && 'opacity-0')}>{list.view.count}</span>
+            <span
+              className={cn(
+                'text-[12.5px] font-semibold text-text-muted transition-opacity group-focus-within:opacity-0 group-hover:opacity-0',
+                menu && 'opacity-0',
+              )}
+            >
+              {list.view.count}
+            </span>
             <button
               type="button"
               aria-label={`${list.name} menu`}
               onClick={() => setMenu((m) => !m)}
-              className={cn('absolute inset-0 grid place-items-center rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-highest focus:opacity-100', menu && 'opacity-100')}
+              className={cn(
+                'absolute inset-0 grid place-items-center rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-highest focus:opacity-100',
+                menu && 'opacity-100',
+              )}
             >
               <MoreVertical className="size-4" />
             </button>

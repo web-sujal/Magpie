@@ -16,16 +16,14 @@ export const isDay = (value: unknown): value is Day => {
 }
 
 /** The user's local calendar day at `now`. The only place a Date becomes a Day. */
-export const dayOf = (now: Date): Day =>
-  `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+export const dayOf = (now: Date): Day => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
 export const parts = (day: Day) => {
   const [year, month, date] = day.split('-').map(Number)
   return { year, month, date }
 }
 
-export const fromParts = (year: number, month: number, date: number): Day =>
-  `${pad(year, 4)}-${pad(month)}-${pad(date)}`
+export const fromParts = (year: number, month: number, date: number): Day => `${pad(year, 4)}-${pad(month)}-${pad(date)}`
 
 const toUtc = (day: Day) => {
   const { year, month, date } = parts(day)
@@ -62,8 +60,7 @@ export const addMonths = (day: Day, n: number, wantedDate = parts(day).date): Da
   return fromParts(y, m, Math.min(wantedDate, daysInMonth(y, m)))
 }
 
-export const daysFrom = (start: Day, count: number): Day[] =>
-  Array.from({ length: count }, (_, i) => addDays(start, i))
+export const daysFrom = (start: Day, count: number): Day[] => Array.from({ length: count }, (_, i) => addDays(start, i))
 
 export const minDay = (a: Day, b: Day) => (a < b ? a : b)
 export const maxDay = (a: Day, b: Day) => (a > b ? a : b)

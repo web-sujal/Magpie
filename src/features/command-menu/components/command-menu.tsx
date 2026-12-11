@@ -44,39 +44,66 @@ const Menu = ({ close }: { close: () => void }) => {
   const entries: Entry[] = moving
     ? [
         ...days.map((d, i): Entry => ({
-          id: `day-${d}`, icon: <CalendarDays className="size-4.5" />, label: dayLabel(d, i),
+          id: `day-${d}`,
+          icon: <CalendarDays className="size-4.5" />,
+          label: dayLabel(d, i),
           run: async () => {
             await actions.toDay(selection.ref, d)
             set({ selection: { ...selection, place: { day: d } } })
           },
         })),
         ...(results?.destinations ?? []).map((l): Entry => ({
-          id: `list-${l.id}`, icon: <ArrowRight className="size-4.5" />, label: l.name, hint: l.tab,
+          id: `list-${l.id}`,
+          icon: <ArrowRight className="size-4.5" />,
+          label: l.name,
+          hint: l.tab,
           run: () => actions.move(selection.ref, { listId: l.id }, 0),
         })),
       ].filter((e) => !q || e.label.toLowerCase().includes(q))
     : [
-        ...(q ? [{ id: 'add', icon: <CornerDownLeft className="size-4.5" />, label: `Add “${query.trim()}” to today`, run: () => actions.add({ day: today }, query) }] : []),
+        ...(q
+          ? [
+              {
+                id: 'add',
+                icon: <CornerDownLeft className="size-4.5" />,
+                label: `Add “${query.trim()}” to today`,
+                run: () => actions.add({ day: today }, query),
+              },
+            ]
+          : []),
         ...(results?.found ?? []).map((t): Entry => ({
-          id: `task-${t.id}`, icon: <Search className="size-4.5" />, label: t.text, hint: t.where,
+          id: `task-${t.id}`,
+          icon: <Search className="size-4.5" />,
+          label: t.text,
+          hint: t.where,
           run: () => {
-            if (t.scheduled_on) set({ start: t.scheduled_on === today ? null : t.scheduled_on, selection: { key: t.id, ref: t.id, place: { day: t.scheduled_on } } })
+            if (t.scheduled_on)
+              set({
+                start: t.scheduled_on === today ? null : t.scheduled_on,
+                selection: { key: t.id, ref: t.id, place: { day: t.scheduled_on } },
+              })
             else if (t.list_id) set({ selection: { key: t.id, ref: t.id, place: { listId: t.list_id } }, somedaySize: 'half' })
             router.push('/')
           },
         })),
-        ...([
-          { id: 'go-days', label: 'Go to Days', hint: 'G D', run: () => router.push('/') },
-          { id: 'go-someday', label: 'Go to Someday', hint: 'G S', run: () => router.push('/someday') },
-          { id: 'go-settings', label: 'Settings', hint: 'G ,', run: () => router.push('/settings') },
-          { id: 'today', label: 'Jump to today', hint: 'T', run: () => set({ start: null }) },
-          { id: 'd1', label: 'Show 1 day', hint: '1', run: () => set({ daysShown: 1 }) },
-          { id: 'd3', label: 'Show 3 days', hint: '3', run: () => set({ daysShown: 3 }) },
-          { id: 'd5', label: 'Show 5 days', hint: '5', run: () => set({ daysShown: 5 }) },
-          { id: 'theme', label: resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme', run: () => setTheme(resolved === 'dark' ? 'light' : 'dark') },
-          { id: 'undo', label: 'Undo', hint: 'Ctrl Z', run: () => actions.undo() },
-          { id: 'help', label: 'Keyboard shortcuts', hint: '?', run: () => set({ helpOpen: true }) },
-        ] as Omit<Entry, 'icon'>[])
+        ...(
+          [
+            { id: 'go-days', label: 'Go to Days', hint: 'G D', run: () => router.push('/') },
+            { id: 'go-someday', label: 'Go to Someday', hint: 'G S', run: () => router.push('/someday') },
+            { id: 'go-settings', label: 'Settings', hint: 'G ,', run: () => router.push('/settings') },
+            { id: 'today', label: 'Jump to today', hint: 'T', run: () => set({ start: null }) },
+            { id: 'd1', label: 'Show 1 day', hint: '1', run: () => set({ daysShown: 1 }) },
+            { id: 'd3', label: 'Show 3 days', hint: '3', run: () => set({ daysShown: 3 }) },
+            { id: 'd5', label: 'Show 5 days', hint: '5', run: () => set({ daysShown: 5 }) },
+            {
+              id: 'theme',
+              label: resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+              run: () => setTheme(resolved === 'dark' ? 'light' : 'dark'),
+            },
+            { id: 'undo', label: 'Undo', hint: 'Ctrl Z', run: () => actions.undo() },
+            { id: 'help', label: 'Keyboard shortcuts', hint: '?', run: () => set({ helpOpen: true }) },
+          ] as Omit<Entry, 'icon'>[]
+        )
           .filter((c) => !q || c.label.toLowerCase().includes(q))
           .map((c) => ({ ...c, icon: <ArrowRight className="size-4.5" /> })),
       ]
@@ -123,7 +150,10 @@ const Menu = ({ close }: { close: () => void }) => {
               type="button"
               onMouseEnter={() => setActive(i)}
               onClick={() => void run(entry)}
-              className={cn('flex w-full items-center gap-3 rounded-row px-3 py-2.5 text-left text-[14px] font-medium', i === index && 'bg-secondary-container text-on-secondary-container')}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-row px-3 py-2.5 text-left text-[14px] font-medium',
+                i === index && 'bg-secondary-container text-on-secondary-container',
+              )}
             >
               <span className="text-current/70">{entry.icon}</span>
               <span className="min-w-0 flex-1 truncate">{entry.label}</span>

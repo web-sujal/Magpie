@@ -40,7 +40,12 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       </div>
 
       {away && (
-        <button type="button" onClick={() => set({ start: null })} className="h-11 rounded-full bg-primary-container px-4 text-[13px] font-bold text-on-primary-container" title="Today (T)">
+        <button
+          type="button"
+          onClick={() => set({ start: null })}
+          className="h-11 rounded-full bg-primary-container px-4 text-[13px] font-bold text-on-primary-container"
+          title="Today (T)"
+        >
           Today
         </button>
       )}
@@ -57,11 +62,22 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <ButtonGroup
         items={([1, 3, 5] as const)
           .filter((n) => n <= maxDays)
-          .map((n) => ({ key: String(n), label: n, title: `Show ${n} day${n > 1 ? 's' : ''} (${n})`, active: daysShown === n, onClick: () => set({ daysShown: n }) }))}
+          .map((n) => ({
+            key: String(n),
+            label: n,
+            title: `Show ${n} day${n > 1 ? 's' : ''} (${n})`,
+            active: daysShown === n,
+            onClick: () => set({ daysShown: n }),
+          }))}
       />
 
       <div className="flex gap-0.5">
-        <button type="button" onClick={onNewTask} className="flex h-11 items-center gap-2 rounded-l-full rounded-r-md bg-primary pr-4 pl-4.5 text-[14px] font-bold text-on-primary hover:brightness-110" title="New task (N)">
+        <button
+          type="button"
+          onClick={onNewTask}
+          className="flex h-11 items-center gap-2 rounded-l-full rounded-r-md bg-primary pr-4 pl-4.5 text-[14px] font-bold text-on-primary hover:brightness-110"
+          title="New task (N)"
+        >
           <Plus className="size-4.5" strokeWidth={2.75} /> New task
         </button>
         <button
@@ -103,7 +119,12 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
         ))}
       </div>
 
-      <button type="button" onClick={() => set({ helpOpen: true })} className="grid size-11 place-items-center rounded-full bg-surface-high hover:bg-surface-highest" aria-label="Keyboard shortcuts (?)">
+      <button
+        type="button"
+        onClick={() => set({ helpOpen: true })}
+        className="grid size-11 place-items-center rounded-full bg-surface-high hover:bg-surface-highest"
+        aria-label="Keyboard shortcuts (?)"
+      >
         <CircleHelp className="size-5" />
       </button>
     </header>

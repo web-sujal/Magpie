@@ -45,7 +45,11 @@ describe('per-field merge', () => {
   })
 
   it('the newest made edit wins, whatever order they arrive in', () => {
-    const newerFirst = mergeFields(mergeFields(base, { text: 'B' }, { text: c('11:12', 'P') }).row, { text: 'A' }, { text: c('11:05', 'L') })
+    const newerFirst = mergeFields(
+      mergeFields(base, { text: 'B' }, { text: c('11:12', 'P') }).row,
+      { text: 'A' },
+      { text: c('11:05', 'L') },
+    )
     expect(newerFirst.row.text).toBe('B')
     expect(newerFirst.changed).toBe(false)
   })
