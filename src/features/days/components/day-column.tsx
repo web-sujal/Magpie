@@ -48,6 +48,9 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
 
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5', phone ? 'pb-40' : 'pb-1')}>
         {empty ? <EmptyDay active={isOver} /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
+        {isToday && view.open.length === 0 && view.done.length > 0 && (
+          <p className="px-3 pt-4 text-[14px] font-semibold text-text-muted">That&apos;s everything. Go enjoy your evening.</p>
+        )}
       </div>
 
       {!phone && (

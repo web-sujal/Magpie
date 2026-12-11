@@ -109,3 +109,9 @@ body {
   padding-left: 0.75em;
   color: var(--text-muted);
 }
+
+/* Visible focus in both themes. */
+:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
