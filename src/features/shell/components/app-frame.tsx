@@ -8,6 +8,7 @@ import DetailsPanel from '@/features/details/components/details-panel'
 import CommandMenu from '@/features/command-menu/components/command-menu'
 import ShortcutsDialog from '@/features/keyboard/components/shortcuts-dialog'
 import { useShortcuts } from '@/features/keyboard/hooks/useShortcuts'
+import { useServiceWorker } from '@/lib/service-worker'
 import { usePersistedUI } from '../hooks/usePersistedUI'
 import { useToday } from '../hooks/useToday'
 import PhoneFrame from '@/features/phone/components/phone-frame'
@@ -18,6 +19,7 @@ import Rail from './rail'
 const AppFrame = ({ children }: { children: ReactNode }) => {
   useShortcuts()
   usePersistedUI()
+  useServiceWorker()
   const welcome = useRollover(useToday())
   const phone = usePhone()
   return (
