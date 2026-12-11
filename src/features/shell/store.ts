@@ -20,6 +20,7 @@ type UI = {
   /** Where the next "add" goes when the composer opens. */
   adding: Place | null
   somedaySize: SomedaySize
+  lastTab: string | null
   details: Selection | null
   commandOpen: boolean
   /** 'move' when opened with M on a selected task. */
@@ -35,6 +36,7 @@ export const useUI = create<UI>((set) => ({
   editing: null,
   adding: null,
   somedaySize: 'half',
+  lastTab: null,
   details: null,
   commandOpen: false,
   commandMode: 'run',
