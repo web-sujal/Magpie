@@ -20,13 +20,13 @@ Adapted from two of the user's work docs (sh0p admin and storefront `nextjs-arch
 | Drag | dnd-kit | Mouse, touch long-press and keyboard |
 | Ordering | `fractional-indexing` | Moving a task changes one row |
 | Markdown | `react-markdown` (raw HTML off) | Safe notes |
-| Offline | Serwist service worker, web manifest | Installable PWA |
+| Offline | Hand-written service worker (`public/sw.js`), web manifest | Installable PWA |
 | Server data | Supabase Postgres + Auth (emailed code) | Free tier |
 | Hosting | Vercel Hobby | Free for personal use, made for Next.js |
 
 Free-tier notes: a Supabase project pauses after about a week without use; daily use keeps it awake. Turn public sign-ups off.
 
-**No SSR (decided 2026-12-11).** Every page is client-rendered: a static shell that reads the device copy, so there are no hydration mismatches. The Next.js server only runs `/api/*` and the sign-in actions. With no session the client goes to sign-in; on a new device a skeleton shows while the first pull runs. Offline, the service worker serves the cached shell.
+**No SSR (decided 2026-12-11).** Every page is client-rendered: a static shell that reads the device copy, so there are no hydration mismatches. The Next.js server only runs `/api/*` and the sign-in actions. Signing in is optional (Settings → Account); signed out, the app works on the device alone. Offline, the service worker serves the cached shell.
 
 ## Layers
 

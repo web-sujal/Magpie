@@ -1,6 +1,6 @@
 # Magpie
 
-Personal daily planner inspired by TeuxDeux, restyled in Material 3 Expressive. One user, laptop + Android, everything free. Design is locked (2026-12-10); architecture agreed (2026-12-11); scaffold and database built (2026-12-12).
+Personal daily planner inspired by TeuxDeux, restyled in Material 3 Expressive. One user, laptop + Android, everything free. Design is locked (2026-12-10); architecture agreed (2026-12-11); app built and live at https://magpie.websujal.com (2026-12-12).
 
 Read in this order:
 1. `TODO.md`: where we are, what is next, open questions.
@@ -9,7 +9,7 @@ Read in this order:
 4. `mocks/design-9.html`: the current mock (8 is the version before it). Visual reference only; do not build on its code.
 5. `SPEC.md`: how the original TeuxDeux behaves. Reference for details, not requirements.
 
-Commands (pnpm only, never npm): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`. Database: `pnpm db:start` (Docker), `pnpm test:db`. Remote: `pnpm exec supabase db push --remote`.
+Commands (pnpm only, never npm): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`. Database: `pnpm db:start` (Docker), `pnpm test:db`, `pnpm test:contract` (server adapter vs local Supabase). Browser: `pnpm test:e2e`. Remote: `pnpm exec supabase db push --remote`.
 Commits: small and modular, conventional style (`feat(scope): …`). `mocks/` stays out of git.
 
 View the mock: `python3 -m http.server 4173 --bind 127.0.0.1 --directory mocks`, then open http://127.0.0.1:4173/design-9.html

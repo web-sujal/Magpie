@@ -1,6 +1,6 @@
 # Magpie: plan
 
-**Status (2026-12-12):** steps 1–9 done. The app works fully on one device, offline, on laptop and phone (86 unit, 20 DB, 4 browser tests). Waiting on checkpoint 1: the user tries it for a day. Next: step 10 (sync).
+**Status (2026-12-12):** steps 1–11 built. Live at https://magpie.websujal.com (Vercel, deploys from `master`). Sync tested on two emulated devices against local Supabase (94 unit, 8 contract, 20 DB, 4 browser tests). Next: checkpoint 2, the first real sign-in.
 
 ## Start here next time
 - [x] Design 9 accepted, name Someday kept.
@@ -25,11 +25,16 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 7. [x] Details panel (resources, position setting, Markdown notes with unsafe HTML removed), then repeating tasks.
 8. [x] Rollover, including a kind way back after days away: offer to move the old pile to Someday instead of dumping it all on today.
 9. [x] Phone layout, dock with glass and fallback, Settings, install, offline. Test on the real phone.
-10. [ ] Supabase adapters, `/api/sync`, sign-in, contract tests. Turn off public sign-ups (`enable_signup` in `supabase/config.jsonc`, then `supabase config push`) after the first sign-in. Database part done 2026-12-12.
-    - Free tier blocks custom email templates on Supabase's built-in mailer, so the 6-digit code email needs custom SMTP; `supabase/templates/code.html` is ready and commented out in the config.
-11. [ ] Export to a file, so the data is never stuck.
+10. [x] Supabase adapters, `/api/sync`, sign-in, contract tests. Turn off public sign-ups (`enable_signup` in `supabase/config.jsonc`, then `supabase config push`) after the first sign-in. Database part done 2026-12-12.
+11. [x] Export to a file, so the data is never stuck.
 
 Use it daily for a few weeks before adding anything else.
+
+## Checkpoint 2 (before real data)
+- [ ] Push the auth URLs (`site_url` = magpie.websujal.com) with `pnpm exec supabase config push --yes`. Needs the user's OK.
+- [ ] First sign-in on the laptop, then the phone (Settings → Account).
+- [ ] Then turn off sign-ups: `enable_signup: false` in `supabase/config.jsonc`, `supabase config push --yes`.
+- Browser tests 3 (offline then reconnect) and 5 (two devices) were checked by hand against local Supabase, not yet in `e2e/`.
 
 ## Decided while building
 Judgement calls made without asking (2026-12-12). Change any of them by saying so.
@@ -50,6 +55,11 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - Link icons are a coloured first letter (site colour for well-known sites). No requests go to the site or an icon service.
 - Tapping a selected task again edits it only on touch screens; on desktop, click selects and Enter or double-click edits.
 - Prettier formats the code (`pnpm format`), with the Tailwind class sorter.
+- Sign-in is optional and lives in Settings → Account. The app works fully signed out; signing in uploads what is already on the device.
+- The starting tab, Brain dump and Later have fixed ids, and a signed-in new device makes them only after its first pull, so two devices never make two of each.
+- The server refusing a change (bad data) drops it from the outbox with a console warning, so one bad row cannot block the rest.
+- Sign-out pushes first; if that fails it stays signed in and says why. Then it wipes the device copy.
+- "Download everything" exports the device copy (works offline). `/api/export` exports the server copy.
 
 ## Technical notes
 - Name the date column `scheduled_on`. `current_date` is a PostgreSQL keyword meaning today.
