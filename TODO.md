@@ -1,6 +1,6 @@
 # Magpie: plan
 
-**Status (2026-12-12):** design locked, architecture agreed (`docs/`). Database live on Supabase project `zpzrrkdfziudapdujfka` (20 DB tests pass). Step 1 done: Next.js 16 scaffold, tokens, fonts, theme, Vitest, lint layer rules. Next: step 2.
+**Status (2026-12-12):** design locked, architecture agreed (`docs/`). Database live on Supabase project `zpzrrkdfziudapdujfka` (20 DB tests pass). Steps 1–2 done: scaffold, tokens, theme, `domain/` rules, device data layer with outbox and undo (78 unit tests). Next: step 3.
 
 ## Start here next time
 - [x] Design 9 accepted, name Someday kept.
@@ -17,7 +17,7 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 
 ## Build order
 1. [x] `git init`, project setup, design tokens, fonts, light and dark (2026-12-12).
-2. [ ] `domain/` rules and the device data layer with undo, tests first (see `docs/TESTING.md`).
+2. [x] `domain/` rules and the device data layer with undo, tests first (2026-12-12).
 3. [ ] Days: add, edit, complete, delete, headings, 1/3/5 views, date navigation.
 4. [ ] Keyboard selection, vim keys, moving tasks with Shift, command menu, shortcuts dialog.
 5. [ ] Someday: tabs, lists, resizing, full-size mode.
@@ -30,6 +30,18 @@ Changed on 2026-12-11 at the user's request: Next.js instead of Vite. Full plan 
 11. [ ] Export to a file, so the data is never stuck.
 
 Use it daily for a few weeks before adding anything else.
+
+## Decided while building
+Judgement calls made without asking (2026-12-12). Change any of them by saying so.
+- "Been away" means 4 or more days since the app was last opened (`AWAY_DAYS`).
+- Repeats: past days show only stored rows; projections start today. A missed repeat is kept (and rolls over) only when today has no occurrence of its own, and only the latest one.
+- A heading rolls over only if it still owns open tasks.
+- A projected occurrence that gets touched is placed after the day's open tasks.
+- An occurrence moved into Someday keeps its series link, so it is not regenerated on its old day; Someday shows no repeat for it.
+- Shift+H/L puts the task at the end of the target day's open tasks.
+- `settings` is one row per key (theme, dock, …) instead of one JSON blob.
+- Limits: task 500 chars, notes 20k, step 300, 50 steps, 20 links, list name 60, tab name 40.
+- Next.js 16 renders the app in the browser only through `use(browser())` in the `(app)` layout.
 
 ## Technical notes
 - Name the date column `scheduled_on`. `current_date` is a PostgreSQL keyword meaning today.
