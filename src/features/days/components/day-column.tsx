@@ -13,7 +13,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const subLabel = (day: Day, today: Day) =>
   day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : MONTHS[parts(day).month - 1]
 
-const DayColumn = ({ view, today, phone }: { view: DayView; today: Day; phone?: boolean }) => {
+const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; order: number; phone?: boolean }) => {
   const actions = useTaskActions()
   const isToday = view.day === today
   const empty = view.open.length === 0 && view.done.length === 0
@@ -40,7 +40,7 @@ const DayColumn = ({ view, today, phone }: { view: DayView; today: Day; phone?: 
       </header>
 
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5', phone ? 'pb-40' : 'pb-1')}>
-        {empty ? <EmptyDay /> : <TaskList view={view} place={{ day: view.day }} />}
+        {empty ? <EmptyDay /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
       </div>
 
       {!phone && (

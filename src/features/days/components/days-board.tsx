@@ -30,7 +30,7 @@ const DaysBoard = () => {
         className="grid min-h-0 flex-1 gap-3"
         style={{ gridTemplateColumns: days.map((d) => (d === today && daysShown > 1 ? '1.35fr' : '1fr')).join(' ') }}
       >
-        {views?.map((view) => <DayColumn key={view.day} view={view} today={today} />)}
+        {views?.map((view, i) => <DayColumn key={view.day} view={view} today={today} order={i} />)}
       </div>
     </div>
   )
