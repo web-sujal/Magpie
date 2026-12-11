@@ -110,8 +110,81 @@ body {
   color: var(--text-muted);
 }
 
-/* Visible focus in both themes. */
-:focus-visible {
-  outline: 2.5px solid var(--primary);
-  outline-offset: 2px;
+/* Visible focus in both themes; in the base layer so fields with their own focus style win. */
+@layer base {
+  :focus-visible {
+    outline: 2.5px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Phone dock and task toolbar: frosted everywhere, liquid in Chromium (html.lg), solid on request. */
+.glass-bar {
+  background: color-mix(in srgb, var(--surface-high) 62%, transparent);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow:
+    0 12px 32px -10px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+html.lg .glass-bar {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  isolation: isolate;
+}
+html.lg .glass-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface-high) 60%, transparent);
+  backdrop-filter: url(#lg) saturate(1.5);
+  box-shadow:
+    0 14px 34px -12px rgb(0 0 0 / 0.35),
+    inset 1px 1px 0 rgb(255 255 255 / 0.75),
+    inset -1px -1px 0 rgb(255 255 255 / 0.35);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar,
+  html.lg .glass-bar::before {
+    background: var(--surface-high);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Dock: the active item widens to its measured label width; no sideways overshoot. */
+.dock-label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.45s var(--ease-emphasized),
+    margin 0.45s var(--ease-emphasized),
+    opacity 0.12s;
+}
+[aria-current='page'] > .dock-label {
+  max-width: var(--w, 7.5em);
+  margin-left: 8px;
+  opacity: 1;
+  transition:
+    max-width 0.45s var(--ease-emphasized),
+    margin 0.45s var(--ease-emphasized),
+    opacity 0.25s 0.12s;
+}
+[aria-current='page'] > .dock-icon {
+  animation: swing 0.5s var(--ease-emphasized);
+}
+@keyframes swing {
+  30% {
+    transform: rotate(-14deg);
+  }
+  65% {
+    transform: rotate(8deg);
+  }
 }
