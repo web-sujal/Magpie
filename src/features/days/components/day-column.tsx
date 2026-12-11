@@ -28,6 +28,7 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
         'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color,background-color]',
         isToday ? 'bg-today' : 'bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
+        phone && 'flex-1 rounded-b-none',
       )}
     >
       <header className="flex items-center gap-3 px-4.5 pt-4 pb-2">
