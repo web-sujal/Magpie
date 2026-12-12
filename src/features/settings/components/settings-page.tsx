@@ -50,6 +50,32 @@ const Choice = <T extends string>({
   </div>
 )
 
+/** An M3 switch on a hidden checkbox, so it stays a real form control. */
+const Switch = ({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
+  <>
+    <input
+      type="checkbox"
+      role="switch"
+      checked={on}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.checked)}
+      className="peer sr-only"
+    />
+    <span
+      aria-hidden
+      className={cn(
+        'relative h-8 w-13 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary',
+        on ? 'bg-primary' : 'bg-surface-highest',
+        disabled && 'opacity-50',
+      )}
+    >
+      <span
+        className={cn('absolute top-1 size-6 rounded-full bg-bg transition-[left] duration-300 ease-spring', on ? 'left-6' : 'left-1')}
+      />
+    </span>
+  </>
+)
+
 /** A switch row kept on this device: sound and vibration are a matter of where you use it. */
 const DeviceSwitch = ({ kind, label, hint }: { kind: 'sound' | 'haptics'; label: string; hint: string }) => {
   const [on, setOn] = useState(() => feedbackOn(kind))
@@ -59,28 +85,14 @@ const DeviceSwitch = ({ kind, label, hint }: { kind: 'sound' | 'haptics'; label:
         <span className="block text-[15px] font-semibold">{label}</span>
         <span className="block text-[13px] text-text-muted">{hint}</span>
       </span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={on}
-        onChange={(e) => {
-          setOn(e.target.checked)
-          setFeedback(kind, e.target.checked)
-          if (e.target.checked) feedback('done')
+      <Switch
+        on={on}
+        onChange={(next) => {
+          setOn(next)
+          setFeedback(kind, next)
+          if (next) feedback('done')
         }}
-        className="peer sr-only"
       />
-      <span
-        aria-hidden
-        className={cn(
-          'relative h-8 w-13 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary',
-          on ? 'bg-primary' : 'bg-surface-highest',
-        )}
-      >
-        <span
-          className={cn('absolute top-1 size-6 rounded-full bg-bg transition-[left] duration-300 ease-spring', on ? 'left-6' : 'left-1')}
-        />
-      </span>
     </label>
   )
 }
@@ -115,29 +127,7 @@ const SettingsPage = () => {
                 <label key={key} className="flex h-12 items-center gap-3">
                   <Icon className="size-5 text-text-muted" />
                   <span className="flex-1 text-[15px] font-semibold">{label}</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={on}
-                    disabled={fixed}
-                    onChange={(e) => setDock(e.target.checked ? [...dock, key] : dock.filter((d) => d !== key))}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'relative h-8 w-13 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary',
-                      on ? 'bg-primary' : 'bg-surface-highest',
-                      fixed && 'opacity-50',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'absolute top-1 size-6 rounded-full bg-bg transition-[left] duration-300 ease-spring',
-                        on ? 'left-6' : 'left-1',
-                      )}
-                    />
-                  </span>
+                  <Switch on={on} disabled={fixed} onChange={(next) => setDock(next ? [...dock, key] : dock.filter((d) => d !== key))} />
                 </label>
               )
             })}
