@@ -60,7 +60,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
         <button
           type="button"
           onClick={() => set({ start: null })}
-          className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-[border-radius,transform] duration-250 ease-spring active:scale-[0.97] active:rounded-xl active:duration-350"
+          className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-morph active:scale-[0.97] active:rounded-xl active:duration-350"
           title="Today (T)"
         >
           Today
@@ -110,7 +110,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
           <button
             type="button"
             onClick={onNewTask}
-            className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-[border-radius,filter] duration-250 ease-spring hover:brightness-110 active:rounded-xl active:duration-350"
+            className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-morph hover:brightness-110 active:rounded-xl active:duration-350"
             title="New task (N)"
           >
             <Plus className="size-5" /> New task
@@ -121,7 +121,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
             aria-haspopup="menu"
             aria-expanded={menu}
             className={cn(
-              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-[border-radius,filter] duration-250 ease-spring hover:brightness-110 active:rounded-xl active:duration-350',
+              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-morph hover:brightness-110 active:rounded-xl active:duration-350',
               menu ? 'rounded-[22px]' : 'rounded-l-[6px] rounded-r-[22px]',
             )}
             aria-label="More ways to add"
@@ -134,7 +134,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <button
         type="button"
         onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-        className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-[border-radius,transform,background-color] duration-250 ease-spring hover:bg-surface-highest active:scale-[0.97] active:rounded-xl active:duration-350"
+        className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-morph hover:bg-surface-highest active:scale-[0.97] active:rounded-xl active:duration-350"
         aria-label="Command menu (Ctrl K)"
       >
         <Search className="size-5" />
@@ -150,7 +150,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
             aria-pressed={resolved === t}
             onClick={() => setTheme(t)}
             className={cn(
-              'grid size-11 place-items-center transition-[border-radius,background-color] duration-250 ease-spring active:rounded-[14px]! active:duration-350',
+              'grid size-11 place-items-center transition-morph active:rounded-[14px]! active:duration-350',
               i === 0 ? 'rounded-l-[22px] rounded-r-[6px]' : 'rounded-l-[6px] rounded-r-[22px]',
               resolved === t ? 'rounded-[22px]! bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
             )}
@@ -163,7 +163,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <button
         type="button"
         onClick={() => set({ helpOpen: true })}
-        className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-[border-radius,background-color] duration-250 ease-spring hover:bg-surface-highest active:rounded-xl active:duration-350"
+        className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-morph hover:bg-surface-highest active:rounded-xl active:duration-350"
         aria-label="Keyboard shortcuts (?)"
       >
         <CircleHelp className="size-5.5" />

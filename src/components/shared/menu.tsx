@@ -61,7 +61,7 @@ const Menu = ({
                 item.onSelect()
               }}
               className={cn(
-                'flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3.5 text-left text-[14px] font-semibold whitespace-nowrap transition-[border-radius,background-color] duration-300 ease-spring hover:rounded-[22px] hover:bg-primary-container hover:text-on-primary-container focus:rounded-[22px] focus:bg-primary-container focus:text-on-primary-container focus:outline-none',
+                'flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3.5 text-left text-[14px] font-semibold whitespace-nowrap transition-morph hover:rounded-[22px] hover:bg-primary-container hover:text-on-primary-container focus:rounded-[22px] focus:bg-primary-container focus:text-on-primary-container focus:outline-none',
                 item.danger && 'text-primary',
               )}
             >

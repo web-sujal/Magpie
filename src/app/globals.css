@@ -53,6 +53,14 @@
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Buttons that change shape: the shape (and scale) springs, colours ease plainly.
+   A spring on colour overshoots it, which reads as an extra step or a blink. */
+@utility transition-morph {
+  transition-property: border-radius, transform, background-color, color, filter;
+  transition-timing-function: var(--ease-spring), var(--ease-spring), ease-out, ease-out, ease-out;
+  transition-duration: 250ms, 250ms, 150ms, 150ms, 150ms;
+}
+
 html {
   background: var(--bg);
   color: var(--text);
