@@ -1,6 +1,6 @@
 'use client'
 
-import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
+import { addDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/dates/dates'
 import { cn } from '@/lib/cn'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
@@ -13,8 +13,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const subLabel = (day: Day, today: Day) =>
   day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : MONTHS[parts(day).month - 1]
-
-const FULL_WEEKDAY = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 
 const DayColumn = ({
   view,
@@ -57,7 +55,7 @@ const DayColumn = ({
         </span>
         <span className="flex flex-col">
           <span className={cn('text-[13px] font-bold tracking-[0.12em] uppercase', isToday && 'text-primary')}>
-            {phone || wide ? FULL_WEEKDAY[weekdayOf(view.day)] : weekdayOf(view.day)}
+            {phone || wide ? WEEKDAY_NAMES[weekdayOf(view.day)] : weekdayOf(view.day)}
           </span>
           <span className="text-[13px] font-semibold text-text-muted">{subLabel(view.day, today)}</span>
         </span>

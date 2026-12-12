@@ -3,7 +3,7 @@
 import { ArrowRight, CalendarDays, CornerDownLeft, Search } from '@/components/icons'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
+import { addDays, parts, WEEKDAY_NAMES, weekdayOf } from '@/domain/dates/dates'
 import Dialog from '@/components/shared/dialog'
 import { useTheme } from '@/features/settings/hooks/useTheme'
 import { useToday } from '@/features/shell/hooks/useToday'
@@ -14,8 +14,6 @@ import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { useSearch } from '../hooks/useSearch'
 
 type Entry = { id: string; icon: ReactNode; label: string; hint?: string; run: () => void | Promise<unknown> }
-
-const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 
 /** Blurred backdrop. Runs commands, finds tasks, adds what was typed to today, or moves the selected task. */
 const CommandMenu = () => {
@@ -41,7 +39,7 @@ const Menu = ({ close }: { close: () => void }) => {
   const moving = mode === 'move' && selection
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i))
-  const dayLabel = (d: string, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${DAY_NAMES[weekdayOf(d)]} ${parts(d).date}`)
+  const dayLabel = (d: string, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${WEEKDAY_NAMES[weekdayOf(d)]} ${parts(d).date}`)
 
   const entries: Entry[] = moving
     ? [

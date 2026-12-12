@@ -1,12 +1,11 @@
 'use client'
 
-import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
+import { addDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/dates/dates'
 import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { cn } from '@/lib/cn'
 import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import type { DayView } from '../hooks/useDays'
 
-const FULL = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 const rel = (day: Day, today: Day) => (day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : null)
 
 /** With Someday at full size the days shrink to a strip of targets. */
@@ -39,7 +38,7 @@ const Chip = ({ v, today }: { v: DayView; today: Day }) => {
         {parts(v.day).date}
       </span>
       <span className={cn('min-w-0 truncate text-[12.5px] leading-tight font-semibold', !isOver && 'text-text-muted')}>
-        {rel(v.day, today) ?? FULL[weekdayOf(v.day)]}
+        {rel(v.day, today) ?? WEEKDAY_NAMES[weekdayOf(v.day)]}
         <br />
         {v.count > 0 ? `${v.count} to do` : 'Clear'}
       </span>
