@@ -7,6 +7,7 @@ import { HIGHLIGHTS } from '@/domain/tasks/types'
 import { db } from '@/data'
 import { useUI, type SomedaySize } from '@/features/shell/store'
 import { useToday } from '@/features/shell/hooks/useToday'
+import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { find, isTyping, reorderIndex, step } from './nav'
 import { orderedColumns } from './useBoard'
@@ -17,6 +18,7 @@ const GO: Record<string, string> = { d: '/', s: '/someday', ',': '/settings' }
 /** Keyboard-first control (DESIGN.md "Keyboard"). Single keys never fire while typing. */
 export const useShortcuts = () => {
   const router = useRouter()
+  const [somedaySize, setSomedaySize] = useSomedaySize()
   const today = useToday()
   const actions = useTaskActions()
   const pendingG = useRef(false)
@@ -116,7 +118,7 @@ export const useShortcuts = () => {
           ui.set({ daysShown: Number(key) as 1 | 3 | 5 })
           return
         case 's':
-          ui.set({ somedaySize: NEXT_SIZE[ui.somedaySize] })
+          setSomedaySize(NEXT_SIZE[somedaySize])
           return
         case 'n': {
           e.preventDefault()
@@ -174,7 +176,7 @@ export const useShortcuts = () => {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [actions, router, today])
+  }, [actions, router, today, somedaySize, setSomedaySize])
 
   // Keep the selected task in view.
   const selected = useUI((s) => s.selection?.key)

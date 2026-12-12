@@ -1,10 +1,13 @@
 'use client'
 
-import { parts, weekdayOf, type Day } from '@/domain/dates/dates'
-import { useUI } from '@/features/shell/store'
+import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
+import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { cn } from '@/lib/cn'
 import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import type { DayView } from '../hooks/useDays'
+
+const FULL = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
+const rel = (day: Day, today: Day) => (day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : null)
 
 /** With Someday at full size the days shrink to a strip of targets. */
 const DayStrip = ({ views, today }: { views: DayView[]; today: Day }) => (
@@ -16,24 +19,30 @@ const DayStrip = ({ views, today }: { views: DayView[]; today: Day }) => (
 )
 
 const Chip = ({ v, today }: { v: DayView; today: Day }) => {
-  const set = useUI((s) => s.set)
+  const [, setSize] = useSomedaySize()
   const { setNodeRef: dropRef, isOver } = useDropTarget({ day: v.day }, v.open.length)
   return (
     <button
       ref={dropRef}
       type="button"
-      onClick={() => set({ somedaySize: 'half', start: v.day === today ? null : v.day })}
+      onClick={() => setSize('half', { start: v.day === today ? null : v.day })}
       className={cn(
-        'flex flex-1 items-center gap-3 rounded-[20px] px-4 py-2.5 text-left outline-2 -outline-offset-2',
-        v.day === today ? 'bg-today' : 'bg-surface-low hover:bg-surface',
-        isOver ? 'outline-primary' : 'outline-transparent',
+        'flex h-15 min-w-0 flex-1 items-center gap-2.5 rounded-[20px] px-3.5 text-left transition-[border-radius,background-color,transform] duration-350 ease-spring active:rounded-[30px]',
+        isOver
+          ? 'scale-[1.04] rounded-[30px] bg-primary text-on-primary'
+          : v.day === today
+            ? 'bg-today hover:bg-surface-high'
+            : 'bg-surface-low hover:bg-surface-high',
       )}
     >
-      <span className={cn('font-display text-[26px] leading-none font-extrabold', v.day === today && 'text-primary')}>
+      <span className={cn('font-display text-[24px] leading-none font-extrabold', v.day === today && !isOver && 'text-primary')}>
         {parts(v.day).date}
       </span>
-      <span className="text-[12px] font-bold tracking-[0.12em] uppercase">{weekdayOf(v.day)}</span>
-      {v.count > 0 && <span className="ml-auto text-[12px] font-semibold text-text-muted">{v.count}</span>}
+      <span className={cn('min-w-0 truncate text-[12.5px] leading-tight font-semibold', !isOver && 'text-text-muted')}>
+        {rel(v.day, today) ?? FULL[weekdayOf(v.day)]}
+        <br />
+        {v.count > 0 ? `${v.count} to do` : 'Clear'}
+      </span>
     </button>
   )
 }

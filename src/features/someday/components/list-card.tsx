@@ -1,6 +1,6 @@
 'use client'
 
-import { MoreVertical } from 'lucide-react'
+import { MoreVertical } from '@/components/icons'
 import { useState } from 'react'
 import { LIMITS } from '@/domain/tasks/types'
 import Menu from '@/components/shared/menu'
@@ -50,8 +50,8 @@ const ListCard = ({
         setMenu(true)
       }}
       className={cn(
-        'flex flex-col overflow-hidden rounded-list bg-surface outline-2 -outline-offset-2',
-        phone ? 'min-h-0 flex-1' : 'h-full w-72 shrink-0',
+        'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2',
+        phone ? 'min-h-0 flex-1 bg-surface' : 'h-full max-w-[460px] min-w-[270px] flex-[1_0_270px] bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
       )}
     >

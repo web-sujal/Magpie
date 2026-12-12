@@ -19,7 +19,7 @@ const DaysBoard = ({ compact = false }: { compact?: boolean }) => {
     maxDays,
   ) as DaysShown
   const start = useUI((s) => s.start) ?? today
-  const days = daysFrom(start, daysShown)
+  const days = daysFrom(start, compact ? 7 : daysShown)
   const views = useDays(days, today)
 
   const focusAdd = () => {

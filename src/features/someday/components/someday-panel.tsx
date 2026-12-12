@@ -1,6 +1,6 @@
 'use client'
 
-import { Maximize2, Minus, PanelBottom, Plus } from 'lucide-react'
+import { Maximize2, Minus, PanelBottom, Plus } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { LIMITS } from '@/domain/tasks/types'
 import ButtonGroup from '@/components/shared/button-group'
@@ -9,6 +9,7 @@ import { useUI, type SomedaySize } from '@/features/shell/store'
 import { useToast } from '@/features/shell/toast'
 import { cn } from '@/lib/cn'
 import { useSomeday } from '../hooks/useSomeday'
+import { useSomedaySize } from '../hooks/useSomedaySize'
 import { useSomedayActions } from '../hooks/useSomedayActions'
 import ListCard from './list-card'
 import RenameField from './rename-field'
@@ -21,7 +22,7 @@ const SIZES: { key: SomedaySize; title: string; icon: typeof Minus }[] = [
 
 /** Someday: tabs holding lists. Half, full or hidden by button, S, or dragging the top edge. */
 const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => void }) => {
-  const size = useUI((s) => s.somedaySize)
+  const [size, setSize] = useSomedaySize()
   const lastTab = useUI((s) => s.lastTab)
   const set = useUI((s) => s.set)
   const view = useSomeday(lastTab)
@@ -36,6 +37,17 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
     if (view && view.tabs.length === 0) actions.ensureFirst()
   }, [view, actions])
 
+  // The header's "New list" (split menu) asks for one here, where the active tab is known.
+  useEffect(() => {
+    const onNew = async () => {
+      if (!view?.activeTab) return
+      if (size === 'hidden') setSize('half')
+      setNewList(await actions.addList(view.activeTab, 'New list'))
+    }
+    window.addEventListener('magpie:new-list', onNew)
+    return () => window.removeEventListener('magpie:new-list', onNew)
+  }, [view?.activeTab, size, setSize, actions])
+
   const removeTab = async (id: string, name: string) => {
     await actions.deleteTab(id)
     toast({ message: `Deleted “${name}”`, action: { label: 'Undo', run: () => void actions.undo() } })
@@ -44,7 +56,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
   return (
     <section
       aria-label="Someday"
-      className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface-low', size === 'hidden' ? 'flex-none' : 'flex-1')}
+      className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface', size === 'hidden' ? 'flex-none' : 'flex-1')}
     >
       {onDragEdge && (
         <div
@@ -121,9 +133,9 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
             items={SIZES.map(({ key, title, icon: Icon }) => ({
               key,
               title: `${title} (S)`,
-              label: <Icon className="size-4.5" />,
+              label: <Icon className="size-5" fill={size === key} />,
               active: size === key,
-              onClick: () => set({ somedaySize: key }),
+              onClick: () => setSize(key),
             }))}
           />
         </div>
@@ -138,7 +150,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
             <button
               type="button"
               onClick={async () => setNewList(await actions.addList(view.activeTab!, 'New list'))}
-              className="flex h-full w-56 shrink-0 flex-col items-center justify-center gap-2 rounded-list border-2 border-dashed border-outline-faint text-[14px] font-bold text-text-muted hover:bg-surface"
+              className="flex h-full w-[150px] shrink-0 flex-col items-center justify-center gap-2 rounded-list text-[14px] font-semibold text-text-muted transition-[border-radius,background-color] duration-400 ease-spring hover:bg-surface-high hover:text-text active:rounded-[40px]"
             >
               <Plus className="size-5" /> New list
             </button>

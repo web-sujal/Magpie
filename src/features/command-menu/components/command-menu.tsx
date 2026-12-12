@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, CalendarDays, CornerDownLeft, Search } from 'lucide-react'
+import { ArrowRight, CalendarDays, CornerDownLeft, Search } from '@/components/icons'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
@@ -10,6 +10,7 @@ import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
+import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { useSearch } from '../hooks/useSearch'
 
 type Entry = { id: string; icon: ReactNode; label: string; hint?: string; run: () => void | Promise<unknown> }
@@ -32,6 +33,7 @@ const Menu = ({ close }: { close: () => void }) => {
   const mode = useUI((s) => s.commandMode)
   const selection = useUI((s) => s.selection)
   const set = useUI((s) => s.set)
+  const [, setSomedaySize] = useSomedaySize()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const results = useSearch(query)
@@ -82,7 +84,7 @@ const Menu = ({ close }: { close: () => void }) => {
                 start: t.scheduled_on === today ? null : t.scheduled_on,
                 selection: { key: t.id, ref: t.id, place: { day: t.scheduled_on } },
               })
-            else if (t.list_id) set({ selection: { key: t.id, ref: t.id, place: { listId: t.list_id } }, somedaySize: 'half' })
+            else if (t.list_id) setSomedaySize('half', { selection: { key: t.id, ref: t.id, place: { listId: t.list_id } } })
             router.push('/')
           },
         })),
