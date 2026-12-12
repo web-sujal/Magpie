@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import type { RepeatRule } from '@/domain/repeat/rule'
 import { db, undo } from '@/data'
+import { feedback } from '@/lib/feedback'
 import { addLink, addStep, deleteStep, moveStep, removeLink, renameLink, updateStep } from '@/data/commands/details'
 import { renameOccurrence, setRepeat } from '@/data/commands/repeat'
 import type { TaskRef } from '@/data/commands/tasks'
@@ -10,7 +11,10 @@ import type { TaskRef } from '@/data/commands/tasks'
 export const useDetailsActions = () =>
   useMemo(
     () => ({
-      addStep: (ref: TaskRef, text: string) => addStep(db, ref, text, { undo }),
+      addStep: (ref: TaskRef, text: string) => {
+        feedback('add')
+        return addStep(db, ref, text, { undo })
+      },
       updateStep: (id: string, patch: Partial<{ text: string; done: boolean }>) => updateStep(db, id, patch, { undo }),
       moveStep: (id: string, taskId: string, index: number) => moveStep(db, id, taskId, index, { undo }),
       deleteStep: (id: string) => deleteStep(db, id, { undo }),

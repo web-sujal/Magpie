@@ -16,17 +16,32 @@ import {
   type TaskRef,
 } from '@/data/commands/tasks'
 
-/** Task commands bound to the device database and the undo stack. */
+/** Task commands bound to the device database and the undo stack. Each one also plays its sound and vibration, here only. */
 export const useTaskActions = () =>
   useMemo(
     () => ({
-      add: (place: Place, text: string) => (feedback('add'), addTask(db, place, text, { undo })),
+      add: (place: Place, text: string) => {
+        feedback('add')
+        return addTask(db, place, text, { undo })
+      },
       edit: (ref: TaskRef, patch: TaskPatch) => updateTask(db, ref, patch, { undo }),
-      setDone: (ref: TaskRef, done: boolean) => setDone(db, ref, done, { undo }),
-      remove: (ref: TaskRef) => (feedback('delete'), deleteTask(db, ref, { undo })),
+      setDone: (ref: TaskRef, done: boolean) => {
+        feedback(done ? 'done' : 'tap')
+        return setDone(db, ref, done, { undo })
+      },
+      remove: (ref: TaskRef) => {
+        feedback('delete')
+        return deleteTask(db, ref, { undo })
+      },
       fold: (id: string) => toggleFold(db, id, { undo }),
-      move: (ref: TaskRef, to: Place, index: number) => (feedback('drop'), moveTask(db, ref, to, index, { undo })),
-      toDay: (ref: TaskRef, day: string) => (feedback('drop'), sendToDay(db, ref, day, { undo })),
+      move: (ref: TaskRef, to: Place, index: number) => {
+        feedback('drop')
+        return moveTask(db, ref, to, index, { undo })
+      },
+      toDay: (ref: TaskRef, day: string) => {
+        feedback('drop')
+        return sendToDay(db, ref, day, { undo })
+      },
       undo: () => undo.undo(db),
     }),
     [],

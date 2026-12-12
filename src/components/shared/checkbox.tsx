@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Check } from '@/components/icons'
 import { cn } from '@/lib/cn'
-import { feedback } from '@/lib/feedback'
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void; label: string; size?: 'sm' | 'md' | 'lg'; tinted?: boolean }
 
@@ -18,10 +17,7 @@ const Checkbox = ({ checked, onChange, label, size = 'md', tinted }: Props) => {
       aria-label={label}
       onClick={(e) => {
         e.stopPropagation()
-        if (!checked) {
-          setPop(true)
-          feedback('done')
-        } else feedback('tap')
+        if (!checked) setPop(true)
         onChange(!checked)
       }}
       onAnimationEnd={() => setPop(false)}

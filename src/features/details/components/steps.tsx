@@ -1,7 +1,6 @@
 'use client'
 
 import { Check, Plus, X } from '@/components/icons'
-import { feedback } from '@/lib/feedback'
 import { useState } from 'react'
 import type { Step } from '@/domain/tasks/types'
 import { LIMITS } from '@/domain/tasks/types'
@@ -23,7 +22,6 @@ const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
     if (!draft.trim()) return
     onAdd(draft)
     setDraft('')
-    feedback('add')
   }
 
   return (
