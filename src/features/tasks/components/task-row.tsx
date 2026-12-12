@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronDown, ChevronRight, Link2, ListChecks, NotebookText, PanelRight, Repeat2, Trash2 } from '@/components/icons'
+import { useState } from 'react'
 import { weekdayOf } from '@/domain/dates/dates'
 import type { Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
@@ -16,6 +17,11 @@ export const HIGHLIGHT_CLASS: Record<Highlight, string> = {
   teal: 'bg-tertiary-container text-on-tertiary-container',
 }
 
+/** Rows that appear after their list settled are new (added, moved in, undone): they pop in. */
+const useFresh = (listBorn: number) => useState(() => typeof performance !== 'undefined' && performance.now() - listBorn > 700)[0]
+
+const SELECTED = 'z-[1] rounded-[24px] shadow-[0_0_0_2.5px_var(--primary)] animate-select'
+
 const WEEKDAY_LABEL = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 
 type Props = {
@@ -24,6 +30,8 @@ type Props = {
   editing: boolean
   /** Number of tasks under a folded heading. */
   foldedCount?: number
+  /** When the list holding this row mounted (performance.now()). */
+  listBorn: number
   onSelect: () => void
   onEdit: () => void
   onSave: (text: string) => void
@@ -39,6 +47,7 @@ const TaskRow = ({
   selected,
   editing,
   foldedCount,
+  listBorn,
   onSelect,
   onEdit,
   onSave,
@@ -49,6 +58,8 @@ const TaskRow = ({
   onDelete,
 }: Props) => {
   const done = item.done_at !== null
+  const fresh = useFresh(listBorn)
+  const [wasDone] = useState(done)
 
   if (item.kind === 'heading') {
     return (
@@ -56,8 +67,9 @@ const TaskRow = ({
         data-key={item.id}
         onClick={onSelect}
         className={cn(
-          'group relative mt-3 flex items-center gap-1.5 rounded-row px-2.5 py-1.5 outline-2 -outline-offset-2',
-          selected ? 'outline-primary' : 'outline-transparent',
+          'group relative mt-2 flex items-center gap-2.5 rounded-xl py-1 pr-2.5 pl-3 transition-[background-color,border-radius] duration-300',
+          selected ? SELECTED + ' rounded-[20px] bg-surface-highest' : 'hover:bg-current/[0.04]',
+          fresh && !selected && 'animate-enter',
         )}
       >
         {editing ? (
@@ -73,26 +85,21 @@ const TaskRow = ({
             {item.text}
           </span>
         )}
-        <button
-          type="button"
-          aria-label={item.folded ? 'Unfold' : 'Fold'}
-          aria-expanded={!item.folded}
-          onClick={(e) => {
-            e.stopPropagation()
-            onFold()
-          }}
-          className={cn(
-            'grid size-5 place-items-center rounded-md text-text-muted hover:bg-surface-highest',
-            !item.folded && 'opacity-0 group-hover:opacity-100 focus:opacity-100',
-          )}
-        >
-          {item.folded ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
-        </button>
         {item.folded && foldedCount !== undefined && (
-          <span className="rounded-full bg-surface-highest px-2 text-[11.5px] font-bold text-text-muted">{foldedCount}</span>
+          <button
+            type="button"
+            aria-label={`Unfold, ${foldedCount} hidden`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onFold()
+            }}
+            className="h-5 min-w-6 rounded-[10px] bg-secondary-container px-1.75 text-[11.5px] font-bold text-on-secondary-container transition-[border-radius] duration-300 ease-spring hover:rounded-[5px]"
+          >
+            {foldedCount}
+          </button>
         )}
-        <span className="h-px flex-1 bg-outline-faint" />
-        <RowPill onDetails={onDetails} onDelete={onDelete} />
+        <span className="h-0.5 flex-1 rounded-full bg-outline-faint" />
+        <RowPill onDetails={onDetails} onDelete={onDelete} onFold={onFold} folded={item.folded} centred />
       </div>
     )
   }
@@ -105,10 +112,11 @@ const TaskRow = ({
       data-key={item.id}
       onClick={onSelect}
       className={cn(
-        'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row py-2.25 pr-2.5 pl-2 outline-2 -outline-offset-2 transition-colors',
-        tint || 'hover:bg-surface-high/60',
-        selected ? 'outline-primary' : 'outline-transparent',
-        done && 'opacity-60',
+        'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row px-2 py-1.75 transition-[background-color,border-radius] duration-150 [@media(hover:none)]:py-2.75',
+        tint || (selected ? 'bg-surface-highest' : 'hover:bg-current/[0.06]'),
+        selected && SELECTED,
+        fresh && !selected && 'animate-enter',
+        done && !wasDone && 'animate-done',
       )}
     >
       <Checkbox checked={done} onChange={onToggle} label={done ? 'Mark as not done' : 'Mark as done'} tinted={!!item.highlight} />
@@ -123,23 +131,27 @@ const TaskRow = ({
                 onEdit()
               }
             }}
-            className={cn('text-[15px] leading-6 font-medium break-words', done && 'line-through decoration-current/50')}
+            className={cn(
+              'text-[15px] leading-6 font-medium break-words',
+              done && 'line-through decoration-[1.5px]',
+              done && !tint && 'text-text-muted',
+            )}
           >
             <TaskText text={item.text} />
           </p>
         )}
         {meta && !editing && (
-          <div className="mt-0.5 flex items-center gap-2.5 text-[11.5px] font-semibold text-current/70">
+          <div className="mt-0.75 flex h-4.5 items-center gap-2.5 text-[11.5px] font-semibold text-text-muted [[class*=-container]_&]:text-current">
             {item.rolled_from && <span>from {WEEKDAY_LABEL[weekdayOf(item.rolled_from)]}</span>}
-            {item.repeats && <Repeat2 aria-label="Repeats" className="size-3.5" />}
+            {item.repeats && <Repeat2 aria-label="Repeats" className="size-3.75" />}
             {item.steps.total > 0 && (
               <span className="flex items-center gap-1">
-                <ListChecks aria-hidden className="size-3.5" />
+                <ListChecks aria-hidden className="size-3.75" />
                 {item.steps.done}/{item.steps.total}
               </span>
             )}
-            {item.hasNotes && <NotebookText aria-label="Has notes" className="size-3.5" />}
-            {item.hasLinks && <Link2 aria-label="Has links" className="size-3.5" />}
+            {item.hasNotes && <NotebookText aria-label="Has notes" className="size-3.75" />}
+            {item.hasLinks && <Link2 aria-label="Has links" className="size-3.75" />}
           </div>
         )}
       </div>
@@ -148,34 +160,53 @@ const TaskRow = ({
   )
 }
 
-/** Shown on hover: details and delete. The text fades beneath it instead of colliding. */
-const RowPill = ({ onDetails, onDelete }: { onDetails: () => void; onDelete: () => void }) => (
-  <div className="pointer-events-none absolute top-1.5 right-1.5 flex gap-0.5 rounded-full bg-surface-highest p-0.5 opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden">
-    <button
-      type="button"
-      aria-label="Details"
-      title="Details (D)"
-      onClick={(e) => {
-        e.stopPropagation()
-        onDetails()
-      }}
-      className="grid size-7 place-items-center rounded-full hover:bg-surface-high"
+/** Shown on hover: details and delete (and fold, for headings). The text fades beneath it instead of colliding. */
+const RowPill = ({
+  onDetails,
+  onDelete,
+  onFold,
+  folded,
+  centred,
+}: {
+  onDetails: () => void
+  onDelete: () => void
+  onFold?: () => void
+  folded?: boolean
+  centred?: boolean
+}) => {
+  const btn =
+    'grid size-7 place-items-center rounded-[10px] transition-[border-radius,background-color] duration-300 ease-spring hover:rounded-full hover:bg-primary-container hover:text-on-primary-container'
+  const stop = (run: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    run()
+  }
+  return (
+    <div
+      className={cn(
+        'pointer-events-none absolute right-1 flex rounded-xl bg-surface-highest p-0.5 text-text opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden',
+        centred ? 'top-1/2 -translate-y-1/2' : 'top-0.75',
+      )}
     >
-      <PanelRight className="size-4" />
-    </button>
-    <button
-      type="button"
-      aria-label="Delete"
-      title="Delete (Del)"
-      onClick={(e) => {
-        e.stopPropagation()
-        onDelete()
-      }}
-      className="grid size-7 place-items-center rounded-full hover:bg-surface-high"
-    >
-      <Trash2 className="size-4" />
-    </button>
-  </div>
-)
+      {onFold && (
+        <button
+          type="button"
+          aria-label={folded ? 'Unfold' : 'Fold'}
+          aria-expanded={!folded}
+          title="Fold (Space)"
+          onClick={stop(onFold)}
+          className={btn}
+        >
+          {folded ? <ChevronRight className="size-4.5" /> : <ChevronDown className="size-4.5" />}
+        </button>
+      )}
+      <button type="button" aria-label="Details" title="Details (D)" onClick={stop(onDetails)} className={btn}>
+        <PanelRight className="size-4.5" />
+      </button>
+      <button type="button" aria-label="Delete" title="Delete (Del)" onClick={stop(onDelete)} className={btn}>
+        <Trash2 className="size-4.5" />
+      </button>
+    </div>
+  )
+}
 
 export default TaskRow
