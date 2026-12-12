@@ -50,13 +50,13 @@ const Sheet = ({ initial }: { initial: Place }) => {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col justify-end bg-bg/30 backdrop-blur-[2px]"
+      className="fixed inset-0 z-40 flex animate-fade flex-col justify-end bg-bg/30 backdrop-blur-[2px]"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
         role="dialog"
         aria-label="New task"
-        className="rounded-t-dialog bg-surface-low px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl"
+        className="animate-rise rounded-t-dialog bg-surface-low px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl"
       >
         {picking && (
           <div className="mb-3 flex max-h-[40dvh] flex-col gap-1 overflow-y-auto">

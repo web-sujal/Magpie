@@ -30,7 +30,7 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex justify-center bg-bg/40 p-4 backdrop-blur-md',
+        'fixed inset-0 z-50 flex animate-fade justify-center bg-bg/40 p-4 backdrop-blur-md',
         position === 'top' ? 'items-start pt-[12vh]' : 'items-center',
       )}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
@@ -40,7 +40,7 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={cn('w-full rounded-dialog bg-surface-low shadow-2xl', className)}
+        className={cn('w-full animate-pop rounded-dialog bg-surface-low shadow-2xl', className)}
       >
         {children}
       </div>

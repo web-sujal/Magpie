@@ -142,7 +142,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
       </header>
 
       {size !== 'hidden' && view && (
-        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
+        <div className="flex min-h-0 flex-1 animate-rise gap-3 overflow-x-auto px-3 pb-3">
           {view.lists.map((list, i) => (
             <ListCard key={list.id} list={list} order={100 + i} renaming={newList === list.id} onRenamed={() => setNewList(null)} />
           ))}

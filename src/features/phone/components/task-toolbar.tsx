@@ -32,7 +32,7 @@ const TaskToolbar = () => {
         id="toolbar"
         role="toolbar"
         aria-label="Task"
-        className="glass-bar pointer-events-auto relative flex items-center gap-0.5 rounded-full p-1.5"
+        className="glass-bar pointer-events-auto relative flex animate-rise items-center gap-0.5 rounded-full p-1.5"
       >
         <Tool
           label="Done"
