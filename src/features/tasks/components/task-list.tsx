@@ -2,7 +2,7 @@
 
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
 import { useUI } from '@/features/shell/store'
@@ -15,7 +15,7 @@ import { placeKey, type DragData } from '../hooks/drop'
 /** A draggable row. Done tasks stay put. */
 const Sortable = ({ item, place, index, children }: { item: Item; place: Place; index: number; children: ReactNode }) => {
   const data: DragData & { ref: Item['ref']; text: string } = { kind: 'task', place, index, ref: item.ref, text: item.text }
-  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
     id: item.id,
     data,
     disabled: item.done_at !== null,
@@ -25,10 +25,10 @@ const Sortable = ({ item, place, index, children }: { item: Item; place: Place; 
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={isDragging ? 'opacity-30' : undefined}
-      {...attributes}
+      // No dnd-kit attributes: they make the row focusable, which drew a second ring around the selection
+      // and took key presses away from the shortcuts. The keyboard has its own way to move tasks.
       {...listeners}
       role="listitem"
-      tabIndex={-1}
     >
       {children}
     </div>
@@ -41,6 +41,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
   const selection = useUI((s) => s.selection)
   const editing = useUI((s) => s.editing)
   const set = useUI((s) => s.set)
+  const [born] = useState(() => performance.now())
 
   useRegisterColumn(
     {
@@ -77,6 +78,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
               <TaskRow
                 item={item}
                 foldedCount={count}
+                listBorn={born}
                 selected={selection?.key === item.id}
                 editing={editing === item.id}
                 onSelect={select}
