@@ -28,12 +28,13 @@ const DaysBoard = ({ compact = false }: { compact?: boolean }) => {
   // While a new 1/3/5 loads, the query still holds the old days; showing them in the new grid wraps them into a second row.
   const views = useDays(days, today)?.filter((v) => days.includes(v.day))
 
-  // Moving between days slides the columns in from that side.
-  const [prevStart, setPrevStart] = useState(start)
+  // Later days or more of them slide in from the right; earlier days or fewer of them from the left.
+  const [prev, setPrev] = useState({ start, daysShown })
   const [motion, setMotion] = useState<{ key: number; kind: 'slide-l' | 'slide-r' } | null>(null)
-  if (prevStart !== start) {
-    setPrevStart(start)
-    setMotion({ key: (motion?.key ?? 0) + 1, kind: start > prevStart ? 'slide-r' : 'slide-l' })
+  if (prev.start !== start || prev.daysShown !== daysShown) {
+    setPrev({ start, daysShown })
+    const forward = prev.start !== start ? start > prev.start : daysShown > prev.daysShown
+    setMotion({ key: (motion?.key ?? 0) + 1, kind: forward ? 'slide-r' : 'slide-l' })
   }
 
   const focusAdd = () => {
