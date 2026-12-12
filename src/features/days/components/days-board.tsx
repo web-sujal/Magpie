@@ -25,7 +25,8 @@ const DaysBoard = ({ compact = false }: { compact?: boolean }) => {
   ) as DaysShown
   const start = useUI((s) => s.start) ?? today
   const days = daysFrom(start, compact ? 7 : daysShown)
-  const views = useDays(days, today)
+  // While a new 1/3/5 loads, the query still holds the old days; showing them in the new grid wraps them into a second row.
+  const views = useDays(days, today)?.filter((v) => days.includes(v.day))
 
   // Moving between days slides the columns in from that side.
   const [prevStart, setPrevStart] = useState(start)
