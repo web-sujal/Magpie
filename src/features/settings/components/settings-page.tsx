@@ -3,10 +3,11 @@
 import { ChevronLeft } from '@/components/icons'
 import Link from 'next/link'
 import AccountSection from '@/features/account/components/account-section'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { DetailsPosition } from '@/features/details/components/details-panel'
 import { NAV, useNavItems } from '@/features/shell/nav'
 import { cn } from '@/lib/cn'
+import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
 import type { Theme } from '@/lib/theme'
 import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
@@ -39,7 +40,7 @@ const Choice = <T extends string>({
         aria-checked={value === o.key}
         onClick={() => onChange(o.key)}
         className={cn(
-          'h-11 rounded-full px-4.5 text-[14px] font-bold',
+          'h-11 rounded-full px-4.5 text-[14px] font-bold transition-[border-radius,background-color] duration-350 ease-spring active:rounded-[14px]',
           value === o.key ? 'bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
         )}
       >
@@ -48,6 +49,41 @@ const Choice = <T extends string>({
     ))}
   </div>
 )
+
+/** A switch row kept on this device: sound and vibration are a matter of where you use it. */
+const DeviceSwitch = ({ kind, label, hint }: { kind: 'sound' | 'haptics'; label: string; hint: string }) => {
+  const [on, setOn] = useState(() => feedbackOn(kind))
+  return (
+    <label className="flex min-h-12 items-center gap-3">
+      <span className="flex-1">
+        <span className="block text-[15px] font-semibold">{label}</span>
+        <span className="block text-[13px] text-text-muted">{hint}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={on}
+        onChange={(e) => {
+          setOn(e.target.checked)
+          setFeedback(kind, e.target.checked)
+          if (e.target.checked) feedback('done')
+        }}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'relative h-8 w-13 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary',
+          on ? 'bg-primary' : 'bg-surface-highest',
+        )}
+      >
+        <span
+          className={cn('absolute top-1 size-6 rounded-full bg-bg transition-[left] duration-300 ease-spring', on ? 'left-6' : 'left-1')}
+        />
+      </span>
+    </label>
+  )
+}
 
 /** Account, dock items, theme and details position. Plain words; later options go here too. */
 const SettingsPage = () => {
@@ -107,6 +143,13 @@ const SettingsPage = () => {
             })}
           </div>
           <p className="mt-2 text-[13px] text-text-muted">Switching one off only hides it.</p>
+        </Section>
+
+        <Section title="Sound and vibration">
+          <div className="flex flex-col gap-2">
+            <DeviceSwitch kind="sound" label="Sounds" hint="A soft note when you tick, add or delete." />
+            <DeviceSwitch kind="haptics" label="Vibration" hint="A light tap on Android phones." />
+          </div>
         </Section>
 
         <Section title="Theme">
