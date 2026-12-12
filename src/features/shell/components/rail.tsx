@@ -35,7 +35,7 @@ const Rail = ({ initial }: { initial: string }) => {
       <Link
         href="/settings"
         aria-label="Settings"
-        className="mt-auto grid size-11 place-items-center rounded-full bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container transition-[border-radius,transform] duration-400 ease-spring hover:rounded-[15px] active:scale-90"
+        className="mt-auto grid size-11 place-items-center rounded-[22px] bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container transition-[border-radius,transform] duration-400 ease-spring hover:rounded-[15px] active:scale-90"
       >
         {initial}
       </Link>
