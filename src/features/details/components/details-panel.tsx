@@ -96,7 +96,7 @@ const Panel = () => {
 
   return (
     <div
-      className="fixed inset-0 z-40 animate-fade bg-bg/30 backdrop-blur-[3px]"
+      className="fixed inset-0 z-40 animate-fade bg-scrim backdrop-blur-[5px]"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <aside

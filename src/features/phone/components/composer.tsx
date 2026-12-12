@@ -50,7 +50,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex animate-fade flex-col justify-end bg-bg/30 backdrop-blur-[2px]"
+      className="fixed inset-0 z-40 flex animate-fade flex-col justify-end bg-scrim backdrop-blur-[5px]"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div

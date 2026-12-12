@@ -28,6 +28,7 @@
   --today: #fbe3dc;
   /* Red highlight: deeper than today's tint so it still shows on today. */
   --red-container: #ffc6bb;
+  --scrim: color-mix(in srgb, #1a1512 36%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -56,6 +57,7 @@
     --on-amber-container: #ffe08a;
     --today: #33201c;
     --red-container: #8a1c12;
+    --scrim: rgb(0 0 0 / 0.45);
   }
 }
 
@@ -84,4 +86,5 @@
   --on-amber-container: #ffe08a;
   --today: #33201c;
   --red-container: #8a1c12;
+  --scrim: rgb(0 0 0 / 0.45);
 }

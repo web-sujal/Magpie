@@ -30,7 +30,7 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex animate-fade justify-center bg-bg/40 p-4 backdrop-blur-md',
+        'fixed inset-0 z-50 flex animate-fade justify-center bg-scrim p-4 backdrop-blur-[7px]',
         position === 'top' ? 'items-start pt-[12vh]' : 'items-center',
       )}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
