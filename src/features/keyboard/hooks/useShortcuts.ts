@@ -19,6 +19,7 @@ const GO: Record<string, string> = { d: '/', s: '/someday', ',': '/settings' }
 export const useShortcuts = () => {
   const router = useRouter()
   const [somedaySize, setSomedaySize] = useSomedaySize()
+  const highlightQueue = useRef<Promise<unknown>>(Promise.resolve())
   const today = useToday()
   const actions = useTaskActions()
   const pendingG = useRef(false)
@@ -151,9 +152,12 @@ export const useShortcuts = () => {
           ui.set({ commandOpen: true, commandMode: 'move' })
           return
         case 'c': {
-          const current = (await db.tasks.get(sel.key))?.highlight ?? null
-          const next = current === null ? HIGHLIGHTS[0] : (HIGHLIGHTS[HIGHLIGHTS.indexOf(current) + 1] ?? null)
-          await actions.edit(sel.ref, { highlight: next })
+          // One press at a time: a quick second press must see the colour the first one saved.
+          highlightQueue.current = highlightQueue.current.then(async () => {
+            const current = (await db.tasks.get(sel.key))?.highlight ?? null
+            const next = current === null ? HIGHLIGHTS[0] : (HIGHLIGHTS[HIGHLIGHTS.indexOf(current) + 1] ?? null)
+            await actions.edit(sel.ref, { highlight: next })
+          })
           return
         }
         case ' ': {
