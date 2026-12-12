@@ -47,6 +47,9 @@
   --animate-slide-r: slide-r 0.45s var(--ease-spring);
   --animate-fade: fade 0.25s ease-out;
   --animate-wobble: wobble 6s ease-in-out infinite;
+  --animate-in-right: in-right 0.5s var(--ease-spring);
+  --animate-in-left: in-left 0.5s var(--ease-spring);
+  --animate-sheet: sheet 0.5s var(--ease-spring);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -269,4 +272,21 @@ html.lg .glass-bar::before {
 
 .nav-swing {
   animation: swing 0.5s var(--ease-emphasized);
+}
+@keyframes in-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(60%);
+  }
 }

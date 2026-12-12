@@ -16,7 +16,20 @@ const subLabel = (day: Day, today: Day) =>
 
 const FULL_WEEKDAY = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 
-const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; order: number; phone?: boolean }) => {
+const DayColumn = ({
+  view,
+  today,
+  order,
+  phone,
+  wide,
+}: {
+  view: DayView
+  today: Day
+  order: number
+  phone?: boolean
+  /** Fewer, wider columns: spell the weekday out. */
+  wide?: boolean
+}) => {
   const actions = useTaskActions()
   const isToday = view.day === today
   const empty = view.open.length === 0 && view.done.length === 0
@@ -27,7 +40,7 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
       ref={dropRef}
       aria-label={view.day}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color,background-color]',
+        'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color,background-color]',
         isToday ? 'bg-today' : 'bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
         phone && 'flex-1 rounded-b-none',
@@ -44,7 +57,7 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
         </span>
         <span className="flex flex-col">
           <span className={cn('text-[13px] font-bold tracking-[0.12em] uppercase', isToday && 'text-primary')}>
-            {phone ? FULL_WEEKDAY[weekdayOf(view.day)] : weekdayOf(view.day)}
+            {phone || wide ? FULL_WEEKDAY[weekdayOf(view.day)] : weekdayOf(view.day)}
           </span>
           <span className="text-[13px] font-semibold text-text-muted">{subLabel(view.day, today)}</span>
         </span>
