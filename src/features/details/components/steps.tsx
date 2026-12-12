@@ -1,6 +1,7 @@
 'use client'
 
-import { Plus, X } from '@/components/icons'
+import { Check, Plus, X } from '@/components/icons'
+import { feedback } from '@/lib/feedback'
 import { useState } from 'react'
 import type { Step } from '@/domain/tasks/types'
 import { LIMITS } from '@/domain/tasks/types'
@@ -18,6 +19,12 @@ type Props = {
 const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
   const [draft, setDraft] = useState('')
   const full = steps.length >= LIMITS.steps
+  const commit = () => {
+    if (!draft.trim()) return
+    onAdd(draft)
+    setDraft('')
+    feedback('add')
+  }
 
   return (
     <div className="flex flex-col">
@@ -34,12 +41,13 @@ const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
             defaultValue={step.text}
             maxLength={LIMITS.stepText}
             onBlur={(e) => e.target.value.trim() && e.target.value !== step.text && onRename(step.id, e.target.value)}
+            enterKeyHint="done"
             onKeyDown={(e) => {
               e.stopPropagation()
               if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
             }}
             className={cn(
-              'min-w-0 flex-1 bg-transparent text-[14.5px] font-medium outline-none',
+              'min-w-0 flex-1 bg-transparent text-[14.5px] font-medium outline-none [@media(hover:none)]:text-[16px]',
               step.done && 'text-text-muted line-through',
             )}
           />
@@ -54,25 +62,43 @@ const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
         </div>
       ))}
       {!full && (
-        <label className="flex items-center gap-3 rounded-xl py-1.5 text-text-muted">
+        // A form, so the phone keyboard's Enter ("done") always submits; Android keyboards don't always send a key event.
+        <form
+          className="flex items-center gap-3 rounded-xl py-1.5 text-text-muted"
+          onSubmit={(e) => {
+            e.preventDefault()
+            commit()
+          }}
+        >
           <Plus className="size-5" />
           <input
             value={draft}
             maxLength={LIMITS.stepText}
             placeholder="Add a step"
             aria-label="Add a step"
+            enterKeyHint="done"
             onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
             onKeyDown={(e) => {
               e.stopPropagation()
-              if (e.key === 'Enter' && draft.trim()) {
-                onAdd(draft)
+              if (e.key === 'Escape') {
                 setDraft('')
+                e.currentTarget.blur()
               }
-              if (e.key === 'Escape') e.currentTarget.blur()
             }}
-            className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-text-muted"
+            className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-text outline-none placeholder:text-text-muted [@media(hover:none)]:text-[16px]"
           />
-        </label>
+          {draft.trim() && (
+            <button
+              type="submit"
+              aria-label="Add step"
+              onMouseDown={(e) => e.preventDefault()}
+              className="grid size-9 animate-pop place-items-center rounded-full bg-primary text-on-primary transition-[border-radius] duration-300 ease-spring active:rounded-xl"
+            >
+              <Check className="size-5" />
+            </button>
+          )}
+        </form>
       )}
     </div>
   )

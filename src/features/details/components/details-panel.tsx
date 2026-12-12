@@ -95,7 +95,10 @@ const Panel = () => {
   }
 
   return (
-    <div className="fixed inset-0 z-40 bg-bg/30 backdrop-blur-[3px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div
+      className="fixed inset-0 z-40 animate-fade bg-bg/30 backdrop-blur-[3px]"
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
+    >
       <aside
         ref={panel}
         role="dialog"
@@ -103,10 +106,15 @@ const Panel = () => {
         className={cn(
           'absolute flex flex-col bg-bg shadow-2xl',
           phone
-            ? 'inset-x-0 top-[6dvh] bottom-0 rounded-t-dialog'
+            ? 'inset-x-0 top-[6dvh] bottom-0 animate-sheet rounded-t-dialog'
             : cn(
-                'inset-y-4 w-[min(460px,calc(100vw-2rem))] rounded-dialog',
-                position === 'left' ? 'left-4' : position === 'centre' ? 'left-1/2 -translate-x-1/2' : 'right-4',
+                // A card as tall as what it holds (the mock), never taller than the window.
+                'max-h-[calc(100dvh-2rem)] w-[min(460px,calc(100vw-2rem))] rounded-dialog',
+                position === 'left'
+                  ? 'top-4 left-4 animate-in-left'
+                  : position === 'centre'
+                    ? 'top-1/2 left-1/2 w-[min(600px,calc(100vw-3rem))] -translate-1/2 animate-pop'
+                    : 'top-4 right-4 animate-in-right',
               ),
         )}
       >
