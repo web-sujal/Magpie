@@ -24,6 +24,7 @@
   --color-amber-container: var(--amber-container);
   --color-on-amber-container: var(--on-amber-container);
   --color-today: var(--today);
+  --color-red-container: var(--red-container);
 
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-hanken);

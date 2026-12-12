@@ -10,7 +10,7 @@ import InlineInput from './inline-input'
 import TaskText from './task-text'
 
 export const HIGHLIGHT_CLASS: Record<Highlight, string> = {
-  red: 'bg-primary-container text-on-primary-container',
+  red: 'bg-red-container text-on-primary-container',
   amber: 'bg-amber-container text-on-amber-container',
   blue: 'bg-secondary-container text-on-secondary-container',
   teal: 'bg-tertiary-container text-on-tertiary-container',

@@ -26,6 +26,8 @@
   --amber-container: #ffe08a;
   --on-amber-container: #3a2a00;
   --today: #fbe3dc;
+  /* Red highlight: deeper than today's tint so it still shows on today. */
+  --red-container: #ffc6bb;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -53,6 +55,7 @@
     --amber-container: #5e4600;
     --on-amber-container: #ffe08a;
     --today: #33201c;
+    --red-container: #8a1c12;
   }
 }
 
@@ -80,4 +83,5 @@
   --amber-container: #5e4600;
   --on-amber-container: #ffe08a;
   --today: #33201c;
+  --red-container: #8a1c12;
 }
