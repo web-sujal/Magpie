@@ -24,7 +24,8 @@ const Checkbox = ({ checked, onChange, label, size = 'md', tinted }: Props) => (
       checked
         ? 'rounded-full! border-primary bg-primary text-on-primary'
         : tinted
-          ? 'border-[color-mix(in_srgb,currentColor_62%,transparent)] text-transparent'
+          ? // Border follows the row's text colour, so the button itself must keep it; only the tick hides.
+            'border-current/60 [&>svg]:invisible'
           : 'border-outline text-transparent hover:border-primary',
     )}
   >
