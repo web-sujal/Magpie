@@ -71,9 +71,9 @@ const play = (cue: Cue) => {
 export const feedback = (cue: Cue) => {
   if (typeof window === 'undefined') return
   try {
-    // A beat later: in Chrome, vibrating can use up the tap's user activation, and a back-button step
-    // added after that (useBackLayer pushes on a timeout) is skipped by the back button.
-    if (feedbackOn('haptics') && 'vibrate' in navigator) setTimeout(() => navigator.vibrate(VIBRATE[cue]), 24)
+    // After the next frame, so any back-button step the tap opens (useBackLayer, pushed during the commit)
+    // is already in history: in Chrome a vibration can end the tap's user activation.
+    if (feedbackOn('haptics') && 'vibrate' in navigator) requestAnimationFrame(() => navigator.vibrate(VIBRATE[cue]))
     if (feedbackOn('sound')) play(cue)
   } catch {
     // Feedback is a nicety; never let it break an action.
