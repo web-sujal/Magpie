@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { useNavItems } from '@/features/shell/nav'
 import { cn } from '@/lib/cn'
+import { feedback } from '@/lib/feedback'
 
 /** Floating glass dock with a separate `+`. Labels are measured after fonts load, so they are never cut off. */
 const Dock = ({ onAdd }: { onAdd: () => void }) => {
@@ -35,6 +36,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
               href={href}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
+              onClick={() => !active && feedback('nav')}
               className={cn(
                 'flex h-13 items-center rounded-full px-4 text-[15px] font-bold transition-[background-color,padding] duration-300 ease-emphasized active:scale-95',
                 active ? 'bg-primary-container pr-[18px] text-on-primary-container' : 'text-text-muted',
@@ -51,7 +53,10 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
       <button
         type="button"
         aria-label="New task"
-        onClick={onAdd}
+        onClick={() => {
+          feedback('open')
+          onAdd()
+        }}
         className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-[border-radius,transform] duration-400 ease-spring active:scale-[0.94] active:rounded-[31px]"
       >
         <Plus className="size-7" />

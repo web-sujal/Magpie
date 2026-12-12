@@ -1,5 +1,7 @@
 'use client'
 
+import { feedback } from '@/lib/feedback'
+
 import { ArrowRight, Check, PanelBottomOpen, Trash2, X } from '@/components/icons'
 import { addDays } from '@/domain/dates/dates'
 import { useToday } from '@/features/shell/hooks/useToday'
@@ -9,7 +11,10 @@ import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 const Tool = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
   <button
     type="button"
-    onClick={onClick}
+    onClick={() => {
+      feedback('tap')
+      onClick()
+    }}
     className="flex h-13 min-w-13 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-bold active:scale-95"
   >
     {children}
@@ -37,6 +42,7 @@ const TaskToolbar = () => {
         <Tool
           label="Done"
           onClick={() => {
+            feedback('done')
             void actions.setDone(selection.ref, true)
             clear()
           }}
