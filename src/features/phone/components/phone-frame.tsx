@@ -31,7 +31,10 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
           set({ selection: null, editing: null })
       }}
     >
-      {children}
+      {/* Each page fades up as it opens. */}
+      <div key={path} className="flex min-h-0 flex-1 animate-[rise_0.4s_var(--ease-spring)] flex-col">
+        {children}
+      </div>
       {selection ? <TaskToolbar /> : <Dock onAdd={add} />}
       <Composer />
       <LiquidGlass target={selection ? '#toolbar' : '#dock'} />
