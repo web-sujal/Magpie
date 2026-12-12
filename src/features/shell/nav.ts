@@ -1,10 +1,10 @@
 'use client'
 
-import { Archive, CalendarDays, type LucideIcon } from 'lucide-react'
+import { Archive, CalendarDays, type IconComponent } from '@/components/icons'
 import { useSetting } from '@/features/settings/hooks/useSetting'
 
 export type NavKey = 'days' | 'someday'
-export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon }
+export type NavItem = { key: NavKey; href: string; label: string; icon: IconComponent }
 
 /** Habits, People and Movies join here once they are designed. Days is always on. */
 export const NAV: NavItem[] = [

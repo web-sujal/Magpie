@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ChevronDown, ChevronUp, Highlighter, ListTodo, Repeat2, Trash2, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronUp, Highlighter, ListTodo, Repeat2, Trash2, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
 import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'

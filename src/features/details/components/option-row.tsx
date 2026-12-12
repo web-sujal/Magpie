@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { cn } from '@/lib/cn'
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void; label: string; size?: 'sm' | 'md' | 'lg'; tinted?: boolean }

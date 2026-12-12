@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, Plus, Search } from 'lucide-react'
+import { ChevronLeft, Plus, Search } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import ListCard from '@/features/someday/components/list-card'
 import { useSomeday } from '@/features/someday/hooks/useSomeday'

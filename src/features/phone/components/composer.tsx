@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUp, CalendarDays, ListTodo, X } from 'lucide-react'
+import { ArrowUp, CalendarDays, ListTodo, X } from '@/components/icons'
 import { useState } from 'react'
 import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
 import { parseRepeat } from '@/domain/repeat/parse'

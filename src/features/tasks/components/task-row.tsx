@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronRight, Link2, ListChecks, NotebookText, PanelRight, Repeat2, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Link2, ListChecks, NotebookText, PanelRight, Repeat2, Trash2 } from '@/components/icons'
 import { weekdayOf } from '@/domain/dates/dates'
 import type { Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'

@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, X } from 'lucide-react'
+import { Plus, X } from '@/components/icons'
 import { useState } from 'react'
 import type { Step } from '@/domain/tasks/types'
 import { LIMITS } from '@/domain/tasks/types'

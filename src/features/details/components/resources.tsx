@@ -1,6 +1,6 @@
 'use client'
 
-import { Link2, MoreVertical, X } from 'lucide-react'
+import { Link2, MoreVertical, X } from '@/components/icons'
 import { useState } from 'react'
 import { safeUrl, splitLinks } from '@/domain/tasks/links'
 import type { Link } from '@/domain/tasks/types'

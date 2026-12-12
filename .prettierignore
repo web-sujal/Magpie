@@ -4,3 +4,4 @@ mocks/
 docs/
 .next/
 *.md
+src/components/icons/paths.ts

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Check, PanelBottomOpen, Trash2, X } from 'lucide-react'
+import { ArrowRight, Check, PanelBottomOpen, Trash2, X } from '@/components/icons'
 import { addDays } from '@/domain/dates/dates'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'

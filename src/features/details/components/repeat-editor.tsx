@@ -1,6 +1,6 @@
 'use client'
 
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from '@/components/icons'
 import { parts, WEEKDAYS, weekdayOf, type Day, type Weekday } from '@/domain/dates/dates'
 import { describeRule, nextDates, type Freq, type RepeatRule } from '@/domain/repeat/rule'
 import type { Series } from '@/domain/tasks/types'

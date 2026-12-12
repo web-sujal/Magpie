@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/icons'
 import Link from 'next/link'
 import AccountSection from '@/features/account/components/account-section'
 import type { ReactNode } from 'react'
