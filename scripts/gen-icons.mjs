@@ -32,8 +32,6 @@ const ICONS = {
   Plus: 'add',
   Repeat2: 'repeat',
   Search: 'search',
-  Send: 'send',
-  Settings: 'settings',
   Star: 'star',
   Sun: 'light_mode',
   Tomorrow: 'event_upcoming',
