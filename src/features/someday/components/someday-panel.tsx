@@ -37,16 +37,14 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
     if (view && view.tabs.length === 0) actions.ensureFirst()
   }, [view, actions])
 
-  // The header's "New list" (split menu) asks for one here, where the active tab is known.
+  // The header's "New list" asks for one here, where the active tab is known.
+  const newListRequested = useUI((s) => s.newListRequested)
   useEffect(() => {
-    const onNew = async () => {
-      if (!view?.activeTab) return
-      if (size === 'hidden') setSize('half')
-      setNewList(await actions.addList(view.activeTab, 'New list'))
-    }
-    window.addEventListener('magpie:new-list', onNew)
-    return () => window.removeEventListener('magpie:new-list', onNew)
-  }, [view?.activeTab, size, setSize, actions])
+    if (!newListRequested || !view?.activeTab) return
+    set({ newListRequested: false })
+    if (size === 'hidden') setSize('half')
+    void actions.addList(view.activeTab, 'New list').then(setNewList)
+  }, [newListRequested, view?.activeTab, size, setSize, actions, set])
 
   const removeTab = async (id: string, name: string) => {
     await actions.deleteTab(id)
@@ -104,8 +102,10 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
                     setTabMenu(tab.id)
                   }}
                   className={cn(
-                    'flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-bold transition-colors',
-                    view.activeTab === tab.id ? 'bg-primary text-on-primary' : 'hover:bg-surface-high',
+                    'flex h-10 shrink-0 items-center gap-2 px-4 text-[14px] font-bold transition-[border-radius,background-color] duration-250 ease-spring active:rounded-[10px] active:duration-350',
+                    view.activeTab === tab.id
+                      ? 'rounded-[20px] bg-primary text-on-primary'
+                      : 'rounded-[14px] text-text-muted hover:bg-surface-high',
                   )}
                 >
                   {tab.name}
@@ -122,7 +122,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
               set({ lastTab: id })
               setRenamingTab(id)
             }}
-            className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface-high"
+            className="grid size-10 shrink-0 place-items-center rounded-[20px] transition-[border-radius,background-color] duration-250 ease-spring hover:bg-surface-high active:rounded-[12px] active:duration-350"
           >
             <Plus className="size-4.5" />
           </button>

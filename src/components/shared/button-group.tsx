@@ -17,7 +17,7 @@ const ButtonGroup = ({ items, tone = 'neutral' }: { items: GroupItem[]; tone?: '
         aria-pressed={item.active}
         onClick={item.onClick}
         className={cn(
-          'grid h-11 min-w-11 place-items-center px-3 text-[13px] font-bold transition-[border-radius,background-color] duration-350 ease-spring active:rounded-[14px]!',
+          'grid h-11 min-w-11 place-items-center px-3 text-[13px] font-bold transition-[border-radius,background-color] duration-250 ease-spring active:rounded-[14px]! active:duration-350',
           // Real radii, not rounded-full: an infinite radius can't be animated and flashes square on the way.
           i === 0 ? 'rounded-l-[22px]' : 'rounded-l-[6px]',
           i === items.length - 1 ? 'rounded-r-[22px]' : 'rounded-r-[6px]',

@@ -11,6 +11,8 @@ export type SomedaySize = 'hidden' | 'half' | 'full'
 /** A selected task: its key on screen and how to address it in commands. */
 export type Selection = { key: string; ref: TaskRef; place: Place }
 
+export type UIPatch = Partial<Omit<UI, 'set'>>
+
 type UI = {
   daysShown: DaysShown
   /** First day shown. null = follow today. */
@@ -30,7 +32,11 @@ type UI = {
   helpOpen: boolean
   /** The Someday list open full screen on the phone, so `+` adds to it. */
   phoneList: string | null
-  set: (patch: Partial<Omit<UI, 'set'>>) => void
+  /** Text to start an add field with, e.g. "# " from the header's "Section heading". Cleared once used. */
+  prefill: { target: string; text: string } | null
+  /** The header's "New list": Someday adds one to its active tab and opens it for renaming. */
+  newListRequested: boolean
+  set: (patch: UIPatch) => void
 }
 
 export const useUI = create<UI>((set) => ({
@@ -47,5 +53,7 @@ export const useUI = create<UI>((set) => ({
   commandMode: 'run',
   helpOpen: false,
   phoneList: null,
+  prefill: null,
+  newListRequested: false,
   set: (patch) => set(patch),
 }))

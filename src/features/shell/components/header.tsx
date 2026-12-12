@@ -17,7 +17,7 @@ import {
 } from '@/components/icons'
 import { useState } from 'react'
 import Menu from '@/components/shared/menu'
-import { addDays, parts, type Day } from '@/domain/dates/dates'
+import { addDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/dates/dates'
 import ButtonGroup from '@/components/shared/button-group'
 import { useTheme } from '@/features/settings/hooks/useTheme'
 import { cn } from '@/lib/cn'
@@ -52,7 +52,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
           {MONTHS[parts(first).month - 1]} <span className="font-medium text-primary">{parts(first).year}</span>
         </h1>
         <p className="mt-1.5 text-[13px] font-semibold text-text-muted">
-          {days.length > 1 ? `${label(first)} – ${label(days.at(-1)!)}` : label(first)}
+          {days.length > 1 ? `${label(first)} – ${label(days.at(-1)!)}` : `${WEEKDAY_NAMES[weekdayOf(first)]} ${label(first)}`}
         </p>
       </div>
 
@@ -60,7 +60,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
         <button
           type="button"
           onClick={() => set({ start: null })}
-          className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-[border-radius,transform] duration-350 ease-spring active:scale-[0.97] active:rounded-xl"
+          className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-[border-radius,transform] duration-250 ease-spring active:scale-[0.97] active:rounded-xl active:duration-350"
           title="Today (T)"
         >
           Today
@@ -101,19 +101,16 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
           {
             label: 'Section heading',
             icon: <Heading className="size-5" />,
-            onSelect: () =>
-              window.dispatchEvent(
-                new CustomEvent('magpie:prefill', { detail: { target: `add-${days.includes(today) ? today : days[0]}`, text: '# ' } }),
-              ),
+            onSelect: () => set({ prefill: { target: `add-${days.includes(today) ? today : days[0]}`, text: '# ' } }),
           },
-          { label: 'New list', icon: <ListTodo className="size-5" />, onSelect: () => window.dispatchEvent(new Event('magpie:new-list')) },
+          { label: 'New list', icon: <ListTodo className="size-5" />, onSelect: () => set({ newListRequested: true }) },
         ]}
       >
         <div className="flex gap-0.5">
           <button
             type="button"
             onClick={onNewTask}
-            className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-[border-radius,filter] duration-350 ease-spring hover:brightness-110 active:rounded-xl"
+            className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-[border-radius,filter] duration-250 ease-spring hover:brightness-110 active:rounded-xl active:duration-350"
             title="New task (N)"
           >
             <Plus className="size-5" /> New task
@@ -124,12 +121,12 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
             aria-haspopup="menu"
             aria-expanded={menu}
             className={cn(
-              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-[border-radius,filter] duration-350 ease-spring hover:brightness-110 active:rounded-xl',
+              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-[border-radius,filter] duration-250 ease-spring hover:brightness-110 active:rounded-xl active:duration-350',
               menu ? 'rounded-[22px]' : 'rounded-l-[6px] rounded-r-[22px]',
             )}
             aria-label="More ways to add"
           >
-            <ChevronDown className={cn('size-5 transition-transform duration-350 ease-spring', menu && 'rotate-180')} />
+            <ChevronDown className={cn('size-5 transition-transform duration-250 ease-spring', menu && 'rotate-180')} />
           </button>
         </div>
       </Menu>
@@ -137,7 +134,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <button
         type="button"
         onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-        className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-[border-radius,transform,background-color] duration-350 ease-spring hover:bg-surface-highest active:scale-[0.97] active:rounded-xl"
+        className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-[border-radius,transform,background-color] duration-250 ease-spring hover:bg-surface-highest active:scale-[0.97] active:rounded-xl active:duration-350"
         aria-label="Command menu (Ctrl K)"
       >
         <Search className="size-5" />
@@ -153,7 +150,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
             aria-pressed={resolved === t}
             onClick={() => setTheme(t)}
             className={cn(
-              'grid size-11 place-items-center transition-[border-radius,background-color] duration-400 ease-spring active:rounded-[14px]!',
+              'grid size-11 place-items-center transition-[border-radius,background-color] duration-250 ease-spring active:rounded-[14px]! active:duration-350',
               i === 0 ? 'rounded-l-[22px] rounded-r-[6px]' : 'rounded-l-[6px] rounded-r-[22px]',
               resolved === t ? 'rounded-[22px]! bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
             )}
@@ -166,7 +163,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <button
         type="button"
         onClick={() => set({ helpOpen: true })}
-        className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-[border-radius,background-color] duration-350 ease-spring hover:bg-surface-highest active:rounded-xl"
+        className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-[border-radius,background-color] duration-250 ease-spring hover:bg-surface-highest active:rounded-xl active:duration-350"
         aria-label="Keyboard shortcuts (?)"
       >
         <CircleHelp className="size-5.5" />

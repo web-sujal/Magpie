@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback } from 'react'
-import { useUI, type SomedaySize } from '@/features/shell/store'
+import { useUI, type SomedaySize, type UIPatch } from '@/features/shell/store'
 
 /**
  * Full size is the /someday page (the rail's Someday), so it survives settings loading and reloads.
@@ -15,7 +15,7 @@ export const useSomedaySize = () => {
   const size: SomedaySize = path === '/someday' ? 'full' : stored === 'full' ? 'half' : stored
 
   const setSize = useCallback(
-    (next: SomedaySize, patch: Parameters<ReturnType<typeof useUI.getState>['set']>[0] = {}) => {
+    (next: SomedaySize, patch: UIPatch = {}) => {
       if (next === 'full') {
         useUI.getState().set(patch)
         if (path !== '/someday') router.push('/someday')
