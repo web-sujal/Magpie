@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { Plus } from '@/components/icons'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
@@ -40,7 +40,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
                 active ? 'bg-primary-container pr-[18px] text-on-primary-container' : 'text-text-muted',
               )}
             >
-              <Icon className="dock-icon size-6.5" />
+              <Icon className="dock-icon size-6.5" fill={active} />
               <span className="dock-label">
                 <span className="inline-block">{label}</span>
               </span>
@@ -52,7 +52,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
         type="button"
         aria-label="New task"
         onClick={onAdd}
-        className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-transform active:scale-95"
+        className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-[border-radius,transform] duration-400 ease-spring active:scale-[0.94] active:rounded-[31px]"
       >
         <Plus className="size-7" />
       </button>

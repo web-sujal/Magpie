@@ -1,6 +1,22 @@
 'use client'
 
-import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, CircleHelp, Moon, Plus, Search, Sun } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Heading,
+  ListTodo,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+  Tomorrow,
+} from '@/components/icons'
+import { useState } from 'react'
+import Menu from '@/components/shared/menu'
 import { addDays, parts, type Day } from '@/domain/dates/dates'
 import ButtonGroup from '@/components/shared/button-group'
 import { useTheme } from '@/features/settings/hooks/useTheme'
@@ -20,6 +36,7 @@ type Props = {
 }
 
 const Header = ({ days, today, maxDays, onNewTask }: Props) => {
+  const [menu, setMenu] = useState(false)
   const { resolved, setTheme } = useTheme()
   const daysShown = useUI((s) => s.daysShown)
   const start = useUI((s) => s.start) ?? today
@@ -31,8 +48,8 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-4">
       <div className="mr-auto">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-tight">
-          {MONTHS[parts(first).month - 1]} <span className="text-primary">{parts(first).year}</span>
+        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap">
+          {MONTHS[parts(first).month - 1]} <span className="font-medium text-primary">{parts(first).year}</span>
         </h1>
         <p className="mt-1.5 text-[13px] font-semibold text-text-muted">
           {days.length > 1 ? `${label(first)} – ${label(days.at(-1)!)}` : label(first)}
@@ -43,7 +60,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
         <button
           type="button"
           onClick={() => set({ start: null })}
-          className="h-11 rounded-full bg-primary-container px-4 text-[13px] font-bold text-on-primary-container"
+          className="h-11 animate-pop rounded-full bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-[border-radius,transform] duration-350 ease-spring active:scale-[0.97] active:rounded-xl"
           title="Today (T)"
         >
           Today
@@ -52,10 +69,10 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
 
       <ButtonGroup
         items={[
-          { key: 'pp', label: <ChevronFirst className="size-4.5" />, title: `Back ${daysShown} days`, onClick: () => go(-daysShown) },
-          { key: 'p', label: <ChevronLeft className="size-4.5" />, title: 'Previous day', onClick: () => go(-1) },
-          { key: 'n', label: <ChevronRight className="size-4.5" />, title: 'Next day', onClick: () => go(1) },
-          { key: 'nn', label: <ChevronLast className="size-4.5" />, title: `Forward ${daysShown} days`, onClick: () => go(daysShown) },
+          { key: 'pp', label: <ChevronFirst className="size-5" />, title: `Back ${daysShown} days`, onClick: () => go(-daysShown) },
+          { key: 'p', label: <ChevronLeft className="size-5" />, title: 'Previous day', onClick: () => go(-1) },
+          { key: 'n', label: <ChevronRight className="size-5" />, title: 'Next day', onClick: () => go(1) },
+          { key: 'nn', label: <ChevronLast className="size-5" />, title: `Forward ${daysShown} days`, onClick: () => go(daysShown) },
         ]}
       />
 
@@ -64,39 +81,66 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
           .filter((n) => n <= maxDays)
           .map((n) => ({
             key: String(n),
-            label: n,
+            label: <span className="font-display text-[15px]">{n}</span>,
             title: `Show ${n} day${n > 1 ? 's' : ''} (${n})`,
             active: daysShown === n,
             onClick: () => set({ daysShown: n }),
           }))}
       />
 
-      <div className="flex gap-0.5">
-        <button
-          type="button"
-          onClick={onNewTask}
-          className="flex h-11 items-center gap-2 rounded-l-full rounded-r-md bg-primary pr-4 pl-4.5 text-[14px] font-bold text-on-primary hover:brightness-110"
-          title="New task (N)"
-        >
-          <Plus className="size-4.5" strokeWidth={2.75} /> New task
-        </button>
-        <button
-          type="button"
-          onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-          className="grid h-11 w-11 place-items-center rounded-l-md rounded-r-full bg-primary text-on-primary hover:brightness-110"
-          aria-label="More ways to add"
-        >
-          <ChevronDown className="size-4.5" />
-        </button>
-      </div>
+      <Menu
+        open={menu}
+        onClose={() => setMenu(false)}
+        align="end"
+        items={[
+          {
+            label: 'Task for tomorrow',
+            icon: <Tomorrow className="size-5" />,
+            onSelect: () => document.getElementById(`add-${addDays(today, 1)}`)?.focus(),
+          },
+          {
+            label: 'Section heading',
+            icon: <Heading className="size-5" />,
+            onSelect: () =>
+              window.dispatchEvent(
+                new CustomEvent('magpie:prefill', { detail: { target: `add-${days.includes(today) ? today : days[0]}`, text: '# ' } }),
+              ),
+          },
+          { label: 'New list', icon: <ListTodo className="size-5" />, onSelect: () => window.dispatchEvent(new Event('magpie:new-list')) },
+        ]}
+      >
+        <div className="flex gap-0.5">
+          <button
+            type="button"
+            onClick={onNewTask}
+            className="flex h-11 items-center gap-2 rounded-l-full rounded-r-md bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-[border-radius,filter] duration-350 ease-spring hover:brightness-110 active:rounded-xl"
+            title="New task (N)"
+          >
+            <Plus className="size-5" /> New task
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenu((m) => !m)}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            className={cn(
+              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-[border-radius,filter] duration-350 ease-spring hover:brightness-110 active:rounded-xl',
+              menu ? 'rounded-full' : 'rounded-l-md rounded-r-full',
+            )}
+            aria-label="More ways to add"
+          >
+            <ChevronDown className={cn('size-5 transition-transform duration-350 ease-spring', menu && 'rotate-180')} />
+          </button>
+        </div>
+      </Menu>
 
       <button
         type="button"
         onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-        className="flex h-11 items-center gap-3 rounded-full bg-surface-high pr-3 pl-4 text-text-muted hover:bg-surface-highest"
+        className="flex h-11 items-center gap-3 rounded-full bg-surface-high pr-3 pl-4 text-text transition-[border-radius,transform,background-color] duration-350 ease-spring hover:bg-surface-highest active:scale-[0.97] active:rounded-xl"
         aria-label="Command menu (Ctrl K)"
       >
-        <Search className="size-4.5" />
+        <Search className="size-5" />
         <kbd className="rounded-md bg-surface-highest px-1.5 py-0.5 font-sans text-[11px] font-bold">Ctrl K</kbd>
       </button>
 
@@ -109,12 +153,12 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
             aria-pressed={resolved === t}
             onClick={() => setTheme(t)}
             className={cn(
-              'grid size-11 place-items-center transition-[border-radius,background-color] duration-400 ease-spring',
+              'grid size-11 place-items-center transition-[border-radius,background-color] duration-400 ease-spring active:rounded-[14px]!',
               i === 0 ? 'rounded-l-full rounded-r-md' : 'rounded-l-md rounded-r-full',
               resolved === t ? 'rounded-full! bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
             )}
           >
-            {t === 'light' ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+            {t === 'light' ? <Sun className="size-5" fill={resolved === t} /> : <Moon className="size-5" fill={resolved === t} />}
           </button>
         ))}
       </div>
@@ -122,10 +166,10 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
       <button
         type="button"
         onClick={() => set({ helpOpen: true })}
-        className="grid size-11 place-items-center rounded-full bg-surface-high hover:bg-surface-highest"
+        className="grid size-11 place-items-center rounded-full bg-surface-high transition-[border-radius,background-color] duration-350 ease-spring hover:bg-surface-highest active:rounded-xl"
         aria-label="Keyboard shortcuts (?)"
       >
-        <CircleHelp className="size-5" />
+        <CircleHelp className="size-5.5" />
       </button>
     </header>
   )

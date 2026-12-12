@@ -17,7 +17,7 @@ const ButtonGroup = ({ items, tone = 'neutral' }: { items: GroupItem[]; tone?: '
         aria-pressed={item.active}
         onClick={item.onClick}
         className={cn(
-          'grid h-11 min-w-11 place-items-center px-3 text-[13px] font-bold transition-[border-radius,background-color] duration-400 ease-spring',
+          'grid h-11 min-w-11 place-items-center px-3 text-[13px] font-bold transition-[border-radius,background-color] duration-350 ease-spring active:rounded-[14px]!',
           i === 0 ? 'rounded-l-full' : 'rounded-l-md',
           i === items.length - 1 ? 'rounded-r-full' : 'rounded-r-md',
           item.active && 'rounded-full!',

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-export type MenuItem = { label: string; onSelect: () => void; danger?: boolean }
+export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; icon?: ReactNode }
 
 /** A small floating menu (frosted glass). Escape or a click outside closes it. */
 const Menu = ({
@@ -46,7 +46,8 @@ const Menu = ({
         <div
           role="menu"
           className={cn(
-            'glass-menu absolute top-full z-40 mt-1 min-w-40 rounded-[18px] p-1.5 shadow-xl',
+            'glass-menu absolute top-full z-40 mt-1.5 min-w-40 animate-pop rounded-[20px] p-1.5 shadow-xl',
+            align === 'end' ? 'origin-top-right' : 'origin-top-left',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
@@ -60,10 +61,11 @@ const Menu = ({
                 item.onSelect()
               }}
               className={cn(
-                'block w-full rounded-xl px-3 py-2 text-left text-[14px] font-semibold hover:bg-surface-highest focus:bg-surface-highest focus:outline-none',
+                'flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3.5 text-left text-[14px] font-semibold whitespace-nowrap transition-[border-radius,background-color] duration-300 ease-spring hover:rounded-[22px] hover:bg-primary-container hover:text-on-primary-container focus:rounded-[22px] focus:bg-primary-container focus:text-on-primary-container focus:outline-none',
                 item.danger && 'text-primary',
               )}
             >
+              {item.icon}
               {item.label}
             </button>
           ))}

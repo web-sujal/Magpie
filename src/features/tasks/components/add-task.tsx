@@ -1,7 +1,7 @@
 'use client'
 
-import { Plus } from 'lucide-react'
-import { forwardRef, useState } from 'react'
+import { Plus } from '@/components/icons'
+import { forwardRef, useEffect, useState } from 'react'
 import { describeRule } from '@/domain/repeat/rule'
 import { parseQuickAdd } from '@/domain/tasks/quick-add'
 import { LIMITS } from '@/domain/tasks/types'
@@ -12,6 +12,17 @@ type Props = { onAdd: (text: string) => void; allowRepeat: boolean; className?: 
 /** Plain text until hover or focus. Enter adds and stays ready for the next. */
 const AddTask = forwardRef<HTMLInputElement, Props>(({ onAdd, allowRepeat, className, id }, ref) => {
   const [value, setValue] = useState('')
+  // Start this field with some text, e.g. "# " for the header's "Section heading".
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const { target, text } = (e as CustomEvent<{ target: string; text: string }>).detail
+      if (target !== id) return
+      setValue(text)
+      requestAnimationFrame(() => document.getElementById(target)?.focus())
+    }
+    window.addEventListener('magpie:prefill', onPrefill)
+    return () => window.removeEventListener('magpie:prefill', onPrefill)
+  }, [id])
   const parsed = parseQuickAdd(value, { allowRepeat })
   const hint = parsed?.kind === 'task' && parsed.repeat ? describeRule(parsed.repeat) : parsed?.kind === 'heading' ? 'Heading' : null
 
