@@ -14,6 +14,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const subLabel = (day: Day, today: Day) =>
   day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : MONTHS[parts(day).month - 1]
 
+const FULL_WEEKDAY = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
+
 const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; order: number; phone?: boolean }) => {
   const actions = useTaskActions()
   const isToday = view.day === today
@@ -41,7 +43,9 @@ const DayColumn = ({ view, today, order, phone }: { view: DayView; today: Day; o
           {parts(view.day).date}
         </span>
         <span className="flex flex-col">
-          <span className={cn('text-[13px] font-bold tracking-[0.12em] uppercase', isToday && 'text-primary')}>{weekdayOf(view.day)}</span>
+          <span className={cn('text-[13px] font-bold tracking-[0.12em] uppercase', isToday && 'text-primary')}>
+            {phone ? FULL_WEEKDAY[weekdayOf(view.day)] : weekdayOf(view.day)}
+          </span>
           <span className="text-[13px] font-semibold text-text-muted">{subLabel(view.day, today)}</span>
         </span>
         {view.count > 0 && <span className="ml-auto text-[12px] font-semibold text-text-muted">{view.count} to do</span>}
