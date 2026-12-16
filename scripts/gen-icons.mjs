@@ -27,6 +27,7 @@ const ICONS = {
   Moon: 'dark_mode',
   MoreVertical: 'more_vert',
   NotebookText: 'notes',
+  Palette: 'palette',
   PanelBottom: 'bottom_panel_open',
   PanelBottomOpen: 'bottom_panel_close',
   Pencil: 'edit',

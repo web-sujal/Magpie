@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ChevronDown, ChevronUp, Highlighter, ListTodo, Repeat2, Trash2, X } from '@/components/icons'
+import { CalendarDays, ChevronDown, ChevronUp, ListTodo, Palette, Repeat2, Trash2, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
 import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'
@@ -150,7 +150,7 @@ const Panel = () => {
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 pt-3 pb-6">
           <div className="flex items-start gap-4">
             {task.kind === 'task' && (
-              <span className="pt-1.5">
+              <span className="pt-0.5">
                 <Checkbox
                   size="lg"
                   checked={task.done_at !== null}
@@ -250,7 +250,7 @@ const Panel = () => {
               </OptionRow>
             )}
             <OptionRow
-              icon={<Highlighter className="size-4.5" />}
+              icon={<Palette fill className="size-4.5" />}
               iconClass="bg-amber-container text-on-amber-container"
               label="Highlight"
               value={
@@ -294,7 +294,7 @@ const Panel = () => {
           </div>
         </div>
 
-        <footer className="flex items-center gap-2 border-t border-outline-faint px-7 py-4 text-[12.5px] font-semibold text-text-muted">
+        <footer className="flex items-center gap-2 px-7 pt-2.5 pb-4 text-[12.5px] font-semibold text-text-muted">
           {!phone && (
             <>
               <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">J</kbd>
@@ -309,9 +309,9 @@ const Panel = () => {
               set({ selection: null })
               void tasks.remove(ref)
             }}
-            className="ml-auto flex h-9 items-center gap-2 rounded-full px-3 font-bold text-text hover:bg-surface-high"
+            className="ml-auto flex h-9 items-center gap-2 rounded-[18px] bg-surface-low px-3.5 font-bold text-text transition-morph hover:bg-surface-high active:scale-95 active:rounded-[12px]"
           >
-            <Trash2 className="size-4" /> Delete
+            <Trash2 fill className="size-4.5" /> Delete
           </button>
         </footer>
       </aside>
