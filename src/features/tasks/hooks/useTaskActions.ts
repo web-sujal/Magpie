@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { feedback } from '@/lib/feedback'
 import { db, undo } from '@/data'
+import { useToast } from '@/features/shell/toast'
 import type { Place } from '@/data/commands/queries'
 import {
   addTask,
@@ -29,9 +30,10 @@ export const useTaskActions = () =>
         feedback(done ? 'done' : 'tap')
         return setDone(db, ref, done, { undo })
       },
-      remove: (ref: TaskRef) => {
+      remove: async (ref: TaskRef) => {
         feedback('delete')
-        return deleteTask(db, ref, { undo })
+        await deleteTask(db, ref, { undo })
+        useToast.getState().show({ message: 'Task deleted', action: { label: 'Undo', run: () => void undo.undo(db) } })
       },
       fold: (id: string) => toggleFold(db, id, { undo }),
       move: (ref: TaskRef, to: Place, index: number) => {
