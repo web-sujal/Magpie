@@ -1,8 +1,21 @@
 'use client'
 
-import { ArrowRight, CalendarDays, CornerDownLeft, Search } from '@/components/icons'
+import {
+  Archive,
+  ArrowRight,
+  CalendarDays,
+  CalendarToday,
+  CornerDownLeft,
+  Keyboard,
+  Moon,
+  Search,
+  Settings,
+  Star,
+  Sun,
+  Undo,
+} from '@/components/icons'
 import { useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { addDays, parts, WEEKDAY_NAMES, weekdayOf } from '@/domain/dates/dates'
 import Dialog from '@/components/shared/dialog'
 import { useTheme } from '@/features/settings/hooks/useTheme'
@@ -88,24 +101,25 @@ const Menu = ({ close }: { close: () => void }) => {
         })),
         ...(
           [
-            { id: 'go-days', label: 'Go to Days', hint: 'G D', run: () => router.push('/') },
-            { id: 'go-someday', label: 'Go to Someday', hint: 'G S', run: () => router.push('/someday') },
-            { id: 'go-settings', label: 'Settings', hint: 'G ,', run: () => router.push('/settings') },
-            { id: 'today', label: 'Jump to today', hint: 'T', run: () => set({ start: null }) },
-            { id: 'd1', label: 'Show 1 day', hint: '1', run: () => set({ daysShown: 1 }) },
-            { id: 'd3', label: 'Show 3 days', hint: '3', run: () => set({ daysShown: 3 }) },
-            { id: 'd5', label: 'Show 5 days', hint: '5', run: () => set({ daysShown: 5 }) },
+            { id: 'go-days', Icon: CalendarDays, label: 'Go to Days', hint: 'G D', run: () => router.push('/') },
+            { id: 'go-someday', Icon: Archive, label: 'Go to Someday', hint: 'G S', run: () => router.push('/someday') },
+            { id: 'go-settings', Icon: Settings, label: 'Settings', hint: 'G ,', run: () => router.push('/settings') },
+            { id: 'today', Icon: Star, label: 'Jump to today', hint: 'T', run: () => set({ start: null }) },
+            { id: 'd1', Icon: CalendarToday, label: 'Show 1 day', hint: '1', run: () => set({ daysShown: 1 }) },
+            { id: 'd3', Icon: CalendarDays, label: 'Show 3 days', hint: '3', run: () => set({ daysShown: 3 }) },
+            { id: 'd5', Icon: CalendarDays, label: 'Show 5 days', hint: '5', run: () => set({ daysShown: 5 }) },
             {
               id: 'theme',
+              Icon: resolved === 'dark' ? Sun : Moon,
               label: resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
               run: () => setTheme(resolved === 'dark' ? 'light' : 'dark'),
             },
-            { id: 'undo', label: 'Undo', hint: 'Ctrl Z', run: () => actions.undo() },
-            { id: 'help', label: 'Keyboard shortcuts', hint: '?', run: () => set({ helpOpen: true }) },
-          ] as Omit<Entry, 'icon'>[]
+            { id: 'undo', Icon: Undo, label: 'Undo', hint: 'Ctrl Z', run: () => actions.undo() },
+            { id: 'help', Icon: Keyboard, label: 'Keyboard shortcuts', hint: '?', run: () => set({ helpOpen: true }) },
+          ] as (Omit<Entry, 'icon'> & { Icon: ComponentType<{ className?: string }> })[]
         )
           .filter((c) => !q || c.label.toLowerCase().includes(q))
-          .map((c) => ({ ...c, icon: <ArrowRight className="size-4.5" /> })),
+          .map(({ Icon, ...c }) => ({ ...c, icon: <Icon className="size-4.5" /> })),
       ]
 
   const index = Math.min(active, Math.max(0, entries.length - 1))
@@ -140,7 +154,7 @@ const Menu = ({ close }: { close: () => void }) => {
           }}
           placeholder={moving ? 'Move to… a day or a list' : 'Type a command, find a task, or add one'}
           aria-label="Command"
-          className="h-15 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-text-muted"
+          className="h-16 flex-1 bg-transparent text-[19px] font-semibold outline-none placeholder:text-text-muted"
         />
       </div>
       <ul role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
@@ -152,7 +166,7 @@ const Menu = ({ close }: { close: () => void }) => {
               onClick={() => void run(entry)}
               className={cn(
                 'flex w-full items-center gap-3 rounded-row px-3 py-2.5 text-left text-[14px] font-medium',
-                i === index && 'bg-secondary-container text-on-secondary-container',
+                i === index && 'bg-primary-container text-on-primary-container',
               )}
             >
               <span className="text-current/70">{entry.icon}</span>
@@ -163,6 +177,18 @@ const Menu = ({ close }: { close: () => void }) => {
         ))}
         {entries.length === 0 && <li className="px-3 py-6 text-center text-[14px] text-text-muted">Nothing matches.</li>}
       </ul>
+      <footer className="flex gap-4 border-t border-outline-faint px-5 py-2.5 text-[12px] font-medium text-text-muted">
+        {[
+          ['↑ ↓', 'move'],
+          ['Enter', 'run'],
+          ['Esc', 'close'],
+        ].map(([key, what]) => (
+          <span key={key} className="flex items-center gap-1.5">
+            <kbd className="rounded-md bg-surface-high px-1.5 py-0.5 font-sans text-[11px] font-bold text-text">{key}</kbd>
+            {what}
+          </span>
+        ))}
+      </footer>
     </Dialog>
   )
 }

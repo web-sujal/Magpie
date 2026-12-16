@@ -7,6 +7,7 @@ const ICONS = {
   ArrowRight: 'arrow_forward',
   ArrowUp: 'arrow_upward',
   CalendarDays: 'calendar_month',
+  CalendarToday: 'today',
   Check: 'check',
   ChevronDown: 'keyboard_arrow_down',
   ChevronFirst: 'first_page',
@@ -20,6 +21,7 @@ const ICONS = {
   Heading: 'title',
   Highlighter: 'ink_highlighter',
   Link2: 'link',
+  Keyboard: 'keyboard',
   ListChecks: 'checklist',
   ListTodo: 'format_list_bulleted',
   Maximize2: 'open_in_full',
@@ -34,10 +36,12 @@ const ICONS = {
   Plus: 'add',
   Repeat2: 'repeat',
   Search: 'search',
+  Settings: 'settings',
   Star: 'star',
   Sun: 'light_mode',
   Tomorrow: 'event_upcoming',
   Trash2: 'delete',
+  Undo: 'undo',
   X: 'close',
 }
 
