@@ -1,5 +1,51 @@
-<div style="font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#1d1b20">
-  <p style="margin:0 0 8px">Hi again. Here is your code for Magpie:</p>
-  <p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:16px 0">{{ .Token }}</p>
-  <p style="margin:0;color:#625b71;font-size:14px">It works for 10 minutes. If you did not ask for it, you can ignore this email.</p>
-</div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Your Magpie code</title>
+  </head>
+  <body style="margin:0;padding:0;background:#fbf8f3">
+    <!-- Preview line in the inbox. The code stays out of it, so it never shows on a lock screen. -->
+    <div style="display:none;max-height:0;overflow:hidden">Your code is inside. It works for 10 minutes.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf8f3">
+      <tr>
+        <td align="center" style="padding:32px 16px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;font-family:'Google Sans',Roboto,'Segoe UI',system-ui,-apple-system,sans-serif;color:#1c1b18">
+            <!-- Rose top: a big soft shape, like the app's today column -->
+            <tr>
+              <td style="background:#c4281c;border-radius:36px 36px 12px 12px;padding:30px 30px 34px">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="background:#ffdad3;border-radius:18px;width:52px;height:52px;text-align:center;font-size:28px;line-height:52px">&#127775;</td>
+                    <td style="padding-left:14px;font-size:15px;font-weight:700;color:#ffdad3;letter-spacing:0.3px">Magpie</td>
+                  </tr>
+                </table>
+                <p style="margin:22px 0 0;font-size:30px;line-height:36px;font-weight:800;color:#ffffff">Hello, you.<br />Here’s your way in.</p>
+              </td>
+            </tr>
+            <tr><td style="height:6px;line-height:6px;font-size:0">&nbsp;</td></tr>
+            <!-- The code: one big, selectable line, so a long press or Gmail's Copy code picks it up whole -->
+            <tr>
+              <td style="background:#ffdad3;border-radius:12px 12px 36px 36px;padding:30px 24px 32px;text-align:center">
+                <p style="margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#4a0a04">Your sign-in code</p>
+                <p style="margin:0 auto;display:inline-block;background:#ffffff;border-radius:28px;padding:16px 26px 16px 36px;font-family:'Google Sans Mono','Roboto Mono',ui-monospace,Menlo,Consolas,monospace;font-size:42px;line-height:48px;font-weight:800;letter-spacing:10px;color:#c4281c">{{ .Token }}</p>
+                <p style="margin:16px 0 0;font-size:14px;line-height:20px;color:#4a0a04">Type it into Magpie. It works for <b>10 minutes</b>.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:26px 12px 0;font-size:15px;line-height:23px;color:#5a5649">
+                <p style="margin:0 0 12px">Once you’re in, your days and Someday lists follow you between your phone and your laptop. Whatever you jot down on one shows up on the other.</p>
+                <p style="margin:0">Didn’t ask for this? No worries: nobody can get in without the code, so you can let this email be.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 12px 0;font-size:13px;color:#8a8577">With care, from Magpie &#183; a small planner made by one person</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
