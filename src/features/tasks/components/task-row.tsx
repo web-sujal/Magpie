@@ -68,7 +68,7 @@ const TaskRow = ({
         onClick={onSelect}
         className={cn(
           'group relative mt-2 flex items-center gap-2.5 rounded-xl py-1 pr-2.5 pl-3 transition-[background-color,border-radius] duration-300',
-          selected ? SELECTED + ' rounded-[20px] bg-surface-highest' : 'hover:bg-current/[0.04]',
+          selected ? SELECTED + ' rounded-[20px]' : 'hover:bg-current/[0.04]',
           fresh && !selected && 'animate-enter',
         )}
       >
@@ -113,7 +113,7 @@ const TaskRow = ({
       onClick={onSelect}
       className={cn(
         'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row px-2 py-1.75 transition-[background-color,border-radius] duration-150 [@media(hover:none)]:py-2.75',
-        tint || (selected ? 'bg-surface-highest' : 'hover:bg-current/[0.06]'),
+        tint || (!selected && 'hover:bg-current/[0.06]'),
         selected && SELECTED,
         fresh && !selected && 'animate-enter',
         done && !wasDone && 'animate-done',
