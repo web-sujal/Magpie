@@ -88,14 +88,17 @@ export const addLink = async (db: MagpieDB, ref: TaskRef, url: string, label?: s
   return added ? id : null
 }
 
-export const renameLink = (db: MagpieDB, id: string, label: string, ctx: Ctx = {}) =>
+/** Change a link's label, address or both. A blank label or an unsafe address leaves that part as it was. */
+export const updateLink = (db: MagpieDB, id: string, patch: { label?: string; url?: string }, ctx: Ctx = {}) =>
   run(
     db,
     async () => {
-      const value = label.trim().slice(0, LIMITS.listName)
-      return value ? [{ table: 'links', id, fields: { label: value } }] : []
+      const label = patch.label?.trim().slice(0, LIMITS.listName)
+      const url = patch.url === undefined ? null : safeUrl(patch.url)
+      const fields = { ...(label ? { label } : {}), ...(url ? { url } : {}) }
+      return Object.keys(fields).length ? [{ table: 'links', id, fields }] : []
     },
-    { ...ctx, label: 'Rename link' },
+    { ...ctx, label: 'Edit link' },
   )
 
 export const removeLink = (db: MagpieDB, id: string, ctx: Ctx = {}) =>

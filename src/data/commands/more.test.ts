@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, project } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
-import { addLink, addStep, updateStep } from './details'
+import { addLink, addStep, updateLink, updateStep } from './details'
 import { tasksInList, tasksOnDay } from './queries'
 import { renameOccurrence, setRepeat } from './repeat'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from './rollover'
@@ -168,6 +168,16 @@ describe('Someday and details', () => {
     expect(await addLink(db, id!, 'javascript:alert(1)', undefined, { now: at() })).toBeNull()
     const link = await addLink(db, id!, 'https://www.example.com/post', undefined, { now: at() })
     expect((await db.links.get(link!))?.label).toBe('example.com')
+  })
+
+  it('edits a link label and address, keeping the address when the new one is unsafe', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day: sat }, 'Read', { now: at() })
+    const link = await addLink(db, id!, 'https://example.com/a', undefined, { now: at() })
+    await updateLink(db, link!, { label: 'Notes', url: 'https://example.org/b' }, { now: at(1) })
+    expect(await db.links.get(link!)).toMatchObject({ label: 'Notes', url: 'https://example.org/b' })
+    await updateLink(db, link!, { label: ' ', url: 'javascript:alert(1)' }, { now: at(2) })
+    expect(await db.links.get(link!)).toMatchObject({ label: 'Notes', url: 'https://example.org/b' })
   })
 
   it('steps tick independently of the task', async () => {

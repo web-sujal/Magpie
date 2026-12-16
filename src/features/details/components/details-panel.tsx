@@ -231,7 +231,7 @@ const Panel = () => {
               links={links}
               taskText={task.text}
               onAdd={(url) => actions.addLink(ref, url)}
-              onRename={(id, label) => void actions.renameLink(id, label)}
+              onEdit={(id, patch) => void actions.updateLink(id, patch)}
               onRemove={(id) => void actions.removeLink(id)}
             />
           </div>
