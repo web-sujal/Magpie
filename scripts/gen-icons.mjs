@@ -16,6 +16,7 @@ const ICONS = {
   ChevronUp: 'keyboard_arrow_up',
   CircleHelp: 'help',
   CornerDownLeft: 'keyboard_return',
+  EditNote: 'edit_note',
   Heading: 'title',
   Highlighter: 'ink_highlighter',
   Link2: 'link',

@@ -26,6 +26,8 @@
   --amber-container: #ffe08a;
   --on-amber-container: #3a2a00;
   --today: #fbe3dc;
+  /* Hover tools on a task row: deep pink under light icons. */
+  --row-tools: color-mix(in srgb, var(--primary) 55%, var(--today));
   /* Red highlight: deeper than today's tint so it still shows on today. */
   --red-container: #ffc6bb;
   --scrim: color-mix(in srgb, #1a1512 36%, transparent);
@@ -56,6 +58,7 @@
     --amber-container: #5e4600;
     --on-amber-container: #ffe08a;
     --today: #33201c;
+    --row-tools: var(--primary-container);
     --red-container: #8a1c12;
     --scrim: rgb(0 0 0 / 0.45);
   }
@@ -85,6 +88,7 @@
   --amber-container: #5e4600;
   --on-amber-container: #ffe08a;
   --today: #33201c;
+  --row-tools: var(--primary-container);
   --red-container: #8a1c12;
   --scrim: rgb(0 0 0 / 0.45);
 }

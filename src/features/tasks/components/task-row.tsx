@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronRight, Link2, ListChecks, NotebookText, PanelRight, Repeat2, Trash2 } from '@/components/icons'
+import { ChevronDown, ChevronRight, EditNote, Link2, ListChecks, NotebookText, Repeat2, Trash2 } from '@/components/icons'
 import { useState } from 'react'
 import { weekdayOf } from '@/domain/dates/dates'
 import type { Highlight } from '@/domain/tasks/types'
@@ -174,8 +174,7 @@ const RowPill = ({
   folded?: boolean
   centred?: boolean
 }) => {
-  const btn =
-    'grid size-7 place-items-center rounded-[10px] transition-[border-radius,background-color] duration-300 ease-spring hover:rounded-full hover:bg-primary-container hover:text-on-primary-container'
+  const btn = 'grid size-7 place-items-center rounded-[10px] transition-morph hover:rounded-[14px] hover:bg-white/15 hover:text-white'
   const stop = (run: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
     run()
@@ -183,7 +182,7 @@ const RowPill = ({
   return (
     <div
       className={cn(
-        'pointer-events-none absolute right-1 flex rounded-xl bg-surface-highest p-0.5 text-text opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden',
+        'pointer-events-none absolute right-1 flex rounded-xl bg-row-tools p-0.5 text-white/85 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden',
         centred ? 'top-1/2 -translate-y-1/2' : 'top-0.75',
       )}
     >
@@ -200,7 +199,7 @@ const RowPill = ({
         </button>
       )}
       <button type="button" aria-label="Details" title="Details (D)" onClick={stop(onDetails)} className={btn}>
-        <PanelRight className="size-4.5" />
+        <EditNote className="size-4.5" />
       </button>
       <button type="button" aria-label="Delete" title="Delete (Del)" onClick={stop(onDelete)} className={btn}>
         <Trash2 className="size-4.5" />
