@@ -12,7 +12,7 @@ import PhoneHeader from './phone-header'
 import WeekStrip from './week-strip'
 
 /** One day at a time: swipe sideways to change it. The day runs behind the dock. */
-const PhoneDays = ({ initial }: { initial: string }) => {
+const PhoneDays = () => {
   const today = useToday()
   const day = useUI((s) => s.start) ?? today
   const set = useUI((s) => s.set)
@@ -32,7 +32,7 @@ const PhoneDays = ({ initial }: { initial: string }) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PhoneHeader day={day} away={day !== today} onToday={() => go(today)} initial={initial} />
+      <PhoneHeader day={day} away={day !== today} onToday={() => go(today)} />
       {views && <WeekStrip views={views} day={day} today={today} onPick={go} />}
       <div
         className="flex min-h-0 flex-1 [touch-action:pan-y] flex-col px-2.5"

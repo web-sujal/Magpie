@@ -32,7 +32,7 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
         <PhoneFrame>{children}</PhoneFrame>
       ) : (
         <div className="flex h-dvh overflow-hidden">
-          <Rail initial="M" />
+          <Rail />
           <main className="flex min-w-0 flex-1 flex-col gap-3 py-5 pr-5">{children}</main>
           <TaskToolbar />
           <LiquidGlass target="#task-toolbar" />

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/cn'
+import CodeSlots from './code-slots'
+import Profile from './profile'
 import { useAccount, useAccountActions } from '../hooks/useAccount'
 import { syncEngine, useSyncStatus } from '../hooks/useSync'
 
@@ -27,7 +29,7 @@ const Button = ({ primary, className, ...props }: React.ButtonHTMLAttributes<HTM
     type="button"
     {...props}
     className={cn(
-      'h-11 rounded-full px-5 text-[14px] font-bold disabled:opacity-50',
+      'h-11 shrink-0 rounded-[22px] px-5 text-[14px] font-bold whitespace-nowrap transition-morph active:rounded-[14px] disabled:opacity-50',
       primary ? 'bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
       className,
     )}
@@ -110,18 +112,11 @@ const SignIn = ({ again }: { again: boolean }) => {
           <p className="text-[14.5px]">
             We sent a 6-digit code to <b>{email}</b>. It works for 10 minutes.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              className={cn(input, 'tracking-[0.4em] tabular-nums')}
-              autoFocus
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
-              aria-label="Code"
-              maxLength={6}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <CodeSlots
               value={code}
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, 6)
+              disabled={busy}
+              onChange={(v) => {
                 setCode(v)
                 if (v.length === 6) void verify(v)
               }}
@@ -173,10 +168,17 @@ const AccountSection = () => {
   const [leaving, setLeaving] = useState<'idle' | 'busy' | 'unsent'>('idle')
 
   if (account === undefined) return null
-  if (!account || status.state === 'signed-out') return <SignIn again={!!account} />
+  if (!account || status.state === 'signed-out')
+    return (
+      <div className="flex flex-col gap-5">
+        <Profile />
+        <SignIn again={!!account} />
+      </div>
+    )
 
   return (
     <div className="flex flex-col gap-3">
+      <Profile />
       <div>
         <p className="text-[15px] font-semibold">{account.email}</p>
         <p className="text-[13.5px] text-text-muted" aria-live="polite">

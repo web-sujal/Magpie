@@ -33,6 +33,7 @@ const ICONS = {
   PanelBottom: 'bottom_panel_open',
   PanelBottomOpen: 'bottom_panel_close',
   Pencil: 'edit',
+  Person: 'person',
   Plus: 'add',
   Repeat2: 'repeat',
   Search: 'search',

@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { parts, type Day } from '@/domain/dates/dates'
+import Avatar from '@/features/account/components/avatar'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** One row: month and year, Today only when away, avatar for Settings. */
-const PhoneHeader = ({ day, away, onToday, initial }: { day: Day; away: boolean; onToday: () => void; initial: string }) => {
+const PhoneHeader = ({ day, away, onToday }: { day: Day; away: boolean; onToday: () => void }) => {
   const { year, month } = parts(day)
   return (
     <header className="flex items-center gap-2 px-4.5 pt-[max(12px,env(safe-area-inset-top))] pb-2">
@@ -22,12 +23,8 @@ const PhoneHeader = ({ day, away, onToday, initial }: { day: Day; away: boolean;
           Today
         </button>
       )}
-      <Link
-        href="/settings"
-        aria-label="Settings"
-        className={`${away ? '' : 'ml-auto'} grid size-11 place-items-center rounded-full bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container`}
-      >
-        {initial}
+      <Link href="/settings" aria-label="Settings" className={away ? '' : 'ml-auto'}>
+        <Avatar className="size-11 rounded-full text-[17px]" />
       </Link>
     </header>
   )

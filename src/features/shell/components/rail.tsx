@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Avatar from '@/features/account/components/avatar'
 import { cn } from '@/lib/cn'
 import { useNavItems } from '../nav'
 
 /** Slim left rail: icon and small label, avatar at the bottom for Settings. */
-const Rail = ({ initial }: { initial: string }) => {
+const Rail = () => {
   const path = usePathname()
   const { items } = useNavItems()
   return (
@@ -32,12 +33,8 @@ const Rail = ({ initial }: { initial: string }) => {
           </Link>
         )
       })}
-      <Link
-        href="/settings"
-        aria-label="Settings"
-        className="mt-auto grid size-11 place-items-center rounded-[22px] bg-tertiary-container font-display text-[17px] font-extrabold text-on-tertiary-container transition-morph hover:rounded-[15px] active:scale-90"
-      >
-        {initial}
+      <Link href="/settings" aria-label="Settings" className="group mt-auto active:scale-90">
+        <Avatar className="size-11 rounded-[22px] text-[17px] transition-morph group-hover:rounded-[15px]" />
       </Link>
     </nav>
   )

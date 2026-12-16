@@ -7,7 +7,7 @@ import PhoneDays from '@/features/phone/components/phone-days'
 
 const DaysPage = () => {
   const phone = usePhone()
-  return <AppFrame>{phone ? <PhoneDays initial="M" /> : <Planner />}</AppFrame>
+  return <AppFrame>{phone ? <PhoneDays /> : <Planner />}</AppFrame>
 }
 
 export default DaysPage
