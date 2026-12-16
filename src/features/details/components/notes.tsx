@@ -6,12 +6,15 @@ import { safeUrl } from '@/domain/tasks/links'
 import { LIMITS } from '@/domain/tasks/types'
 import { cn } from '@/lib/cn'
 
+// One box for reading and editing, so the text never jumps; editing only deepens the background.
+const BOX = '-ml-2.5 block w-[calc(100%+10px)] rounded-[12px] px-2.5 py-1.5 text-[15px] leading-6'
+
 type Props = { value: string; onChange: (value: string) => void }
 
 /**
  * Markdown notes, shown formatted until clicked. Raw HTML is never rendered and
- * only http(s) links survive. Long notes show about four lines; the first click
- * shows all, the next one edits. Saved while typing.
+ * only http(s) links survive. Long notes show about four lines fading out, with
+ * "Show all" and "Show less" to switch; a click on shown notes edits. Saved while typing.
  */
 const Notes = ({ value, onChange }: Props) => {
   const [editing, setEditing] = useState(false)
@@ -71,49 +74,69 @@ const Notes = ({ value, onChange }: Props) => {
             requestAnimationFrame(() => el.setSelectionRange(a + 2, b + 2))
           }
         }}
-        className="w-full resize-none rounded-xl bg-surface-high/60 px-3 py-2 text-[15px] leading-6 outline-none"
+        className={cn(BOX, 'resize-none bg-surface outline-none')}
       />
     )
   }
 
   if (!value.trim()) {
     return (
-      <button type="button" onClick={startEditing} className="text-left text-[15px] font-medium text-text-muted hover:text-text">
+      <button
+        type="button"
+        onClick={startEditing}
+        className={cn(BOX, 'text-left font-medium text-text-muted transition-colors duration-150 hover:bg-surface-low hover:text-text')}
+      >
         Add notes
       </button>
     )
   }
 
+  const cut = long && !expanded
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label="Edit notes"
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest('a')) return
-        if (long && !expanded) setExpanded(true)
-        else startEditing()
-      }}
-      onKeyDown={(e) => e.key === 'Enter' && startEditing()}
-      className={cn('markdown cursor-text text-[15px] leading-6', long && !expanded && 'line-clamp-4')}
-    >
-      <Markdown
-        skipHtml
-        urlTransform={(url) => safeUrl(url) ?? ''}
-        components={{
-          a: ({ href, children }) =>
-            href ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ) : (
-              <span>{children}</span>
-            ),
+    <>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Edit notes"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a')) return
+          if (long && !expanded) setExpanded(true)
+          else startEditing()
         }}
+        onKeyDown={(e) => e.key === 'Enter' && startEditing()}
+        className={cn(
+          BOX,
+          'markdown cursor-text transition-colors duration-150 hover:bg-surface-low',
+          cut && 'max-h-[calc(1.5rem*4+10px)] cursor-pointer overflow-hidden mask-[linear-gradient(#000_55%,transparent)]',
+        )}
       >
-        {value}
-      </Markdown>
-    </div>
+        <Markdown
+          skipHtml
+          urlTransform={(url) => safeUrl(url) ?? ''}
+          components={{
+            a: ({ href, children }) =>
+              href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {children}
+                </a>
+              ) : (
+                <span>{children}</span>
+              ),
+          }}
+        >
+          {value}
+        </Markdown>
+      </div>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="-ml-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-bold text-primary transition-colors hover:bg-current/[0.05]"
+        >
+          {expanded ? 'Show less' : 'Show all'}
+        </button>
+      )}
+    </>
   )
 }
 
