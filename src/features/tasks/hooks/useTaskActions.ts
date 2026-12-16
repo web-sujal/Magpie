@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { feedback } from '@/lib/feedback'
 import { db, undo } from '@/data'
 import { useToast } from '@/features/shell/toast'
+import { HIGHLIGHTS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
 import {
   addTask,
@@ -16,6 +17,9 @@ import {
   type TaskPatch,
   type TaskRef,
 } from '@/data/commands/tasks'
+
+// One highlight change at a time: a quick second press must see the colour the first one saved.
+let highlightQueue: Promise<unknown> = Promise.resolve()
 
 /** Task commands bound to the device database and the undo stack. Each one also plays its sound and vibration, here only. */
 export const useTaskActions = () =>
@@ -34,6 +38,14 @@ export const useTaskActions = () =>
         feedback('delete')
         await deleteTask(db, ref, { undo })
         useToast.getState().show({ message: 'Task deleted', action: { label: 'Undo', run: () => void undo.undo(db) } })
+      },
+      cycleHighlight: (ref: TaskRef, id: string) => {
+        highlightQueue = highlightQueue.then(async () => {
+          const current = (await db.tasks.get(id))?.highlight ?? null
+          const next = current === null ? HIGHLIGHTS[0] : (HIGHLIGHTS[HIGHLIGHTS.indexOf(current) + 1] ?? null)
+          await updateTask(db, ref, { highlight: next }, { undo })
+        })
+        return highlightQueue
       },
       fold: (id: string) => toggleFold(db, id, { undo }),
       move: (ref: TaskRef, to: Place, index: number) => {
