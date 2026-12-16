@@ -26,7 +26,7 @@ const Chip = ({ v, today }: { v: DayView; today: Day }) => {
       type="button"
       onClick={() => setSize('half', { start: v.day === today ? null : v.day })}
       className={cn(
-        'flex h-15 min-w-0 flex-1 items-center gap-2.5 rounded-[20px] px-3.5 text-left transition-[border-radius,background-color,transform] duration-350 ease-spring active:rounded-[30px]',
+        'flex h-15 min-w-0 flex-1 items-center gap-2.5 rounded-[20px] px-3.5 text-left transition-morph active:rounded-[30px]',
         isOver
           ? 'scale-[1.04] rounded-[30px] bg-primary text-on-primary'
           : v.day === today

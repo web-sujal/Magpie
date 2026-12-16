@@ -57,7 +57,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
           feedback('open')
           onAdd()
         }}
-        className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-[border-radius,transform] duration-400 ease-spring active:scale-[0.94] active:rounded-[31px]"
+        className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-morph active:scale-[0.94] active:rounded-[31px]"
       >
         <Plus className="size-7" />
       </button>

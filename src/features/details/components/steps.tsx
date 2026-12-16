@@ -91,7 +91,7 @@ const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
               type="submit"
               aria-label="Add step"
               onMouseDown={(e) => e.preventDefault()}
-              className="grid size-9 animate-pop place-items-center rounded-full bg-primary text-on-primary transition-[border-radius] duration-300 ease-spring active:rounded-xl"
+              className="grid size-9 animate-pop place-items-center rounded-[18px] bg-primary text-on-primary transition-morph active:rounded-xl"
             >
               <Check className="size-5" />
             </button>

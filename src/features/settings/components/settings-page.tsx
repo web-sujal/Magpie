@@ -40,7 +40,7 @@ const Choice = <T extends string>({
         aria-checked={value === o.key}
         onClick={() => onChange(o.key)}
         className={cn(
-          'h-11 rounded-full px-4.5 text-[14px] font-bold transition-[border-radius,background-color] duration-350 ease-spring active:rounded-[14px]',
+          'h-11 rounded-[22px] px-4.5 text-[14px] font-bold transition-morph active:rounded-[14px]',
           value === o.key ? 'bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
         )}
       >

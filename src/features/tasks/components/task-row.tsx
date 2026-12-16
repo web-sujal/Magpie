@@ -93,7 +93,7 @@ const TaskRow = ({
               e.stopPropagation()
               onFold()
             }}
-            className="h-5 min-w-6 rounded-[10px] bg-secondary-container px-1.75 text-[11.5px] font-bold text-on-secondary-container transition-[border-radius] duration-300 ease-spring hover:rounded-[5px]"
+            className="h-5 min-w-6 rounded-[10px] bg-secondary-container px-1.75 text-[11.5px] font-bold text-on-secondary-container transition-morph hover:rounded-[5px]"
           >
             {foldedCount}
           </button>

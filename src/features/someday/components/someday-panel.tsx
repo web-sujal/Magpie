@@ -102,7 +102,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
                     setTabMenu(tab.id)
                   }}
                   className={cn(
-                    'flex h-10 shrink-0 items-center gap-2 px-4 text-[14px] font-bold transition-[border-radius,background-color] duration-250 ease-spring active:rounded-[10px] active:duration-350',
+                    'flex h-10 shrink-0 items-center gap-2 px-4 text-[14px] font-bold transition-morph active:rounded-[10px]',
                     view.activeTab === tab.id
                       ? 'rounded-[20px] bg-primary text-on-primary'
                       : 'rounded-[14px] text-text-muted hover:bg-surface-high',
@@ -122,7 +122,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
               set({ lastTab: id })
               setRenamingTab(id)
             }}
-            className="grid size-10 shrink-0 place-items-center rounded-[20px] transition-[border-radius,background-color] duration-250 ease-spring hover:bg-surface-high active:rounded-[12px] active:duration-350"
+            className="grid size-10 shrink-0 place-items-center rounded-[20px] transition-morph hover:bg-surface-high active:rounded-[12px] active:duration-350"
           >
             <Plus className="size-4.5" />
           </button>
@@ -150,7 +150,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
             <button
               type="button"
               onClick={async () => setNewList(await actions.addList(view.activeTab!, 'New list'))}
-              className="flex h-full w-[150px] shrink-0 flex-col items-center justify-center gap-2 rounded-list text-[14px] font-semibold text-text-muted transition-[border-radius,background-color] duration-400 ease-spring hover:bg-surface-high hover:text-text active:rounded-[40px]"
+              className="flex h-full w-[150px] shrink-0 flex-col items-center justify-center gap-2 rounded-list text-[14px] font-semibold text-text-muted transition-morph hover:bg-surface-high hover:text-text active:rounded-[40px]"
             >
               <Plus className="size-5" /> New list
             </button>
