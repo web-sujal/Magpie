@@ -7,8 +7,10 @@ import { useRollover } from '@/features/rollover/hooks/useRollover'
 import DetailsPanel from '@/features/details/components/details-panel'
 import CommandMenu from '@/features/command-menu/components/command-menu'
 import ShortcutsDialog from '@/features/keyboard/components/shortcuts-dialog'
+import TaskToolbar from '@/features/keyboard/components/task-toolbar'
 import { useShortcuts } from '@/features/keyboard/hooks/useShortcuts'
 import { pullFirst, useSync } from '@/features/account/hooks/useSync'
+import LiquidGlass from '@/components/shared/liquid-glass'
 import { useServiceWorker } from '@/lib/service-worker'
 import { usePersistedUI } from '../hooks/usePersistedUI'
 import { useToday } from '../hooks/useToday'
@@ -32,6 +34,8 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
         <div className="flex h-dvh overflow-hidden">
           <Rail initial="M" />
           <main className="flex min-w-0 flex-1 flex-col gap-3 py-5 pr-5">{children}</main>
+          <TaskToolbar />
+          <LiquidGlass target="#task-toolbar" />
         </div>
       )}
       <DetailsPanel />

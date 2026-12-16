@@ -29,7 +29,7 @@ const ICONS = {
   NotebookText: 'notes',
   PanelBottom: 'bottom_panel_open',
   PanelBottomOpen: 'bottom_panel_close',
-  PanelRight: 'right_panel_open',
+  Pencil: 'edit',
   Plus: 'add',
   Repeat2: 'repeat',
   Search: 'search',
