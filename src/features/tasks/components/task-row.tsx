@@ -132,8 +132,8 @@ const TaskRow = ({
               }
             }}
             className={cn(
-              'text-[15px] leading-6 font-medium break-words',
-              done && 'line-through decoration-[1.5px]',
+              'text-[15px] leading-6 font-medium break-words transition-colors duration-150',
+              done && 'line-through decoration-current/45 decoration-[1.25px]',
               done && !tint && 'text-text-muted',
             )}
           >
@@ -141,7 +141,7 @@ const TaskRow = ({
           </p>
         )}
         {meta && !editing && (
-          <div className="mt-0.75 flex h-4.5 items-center gap-2.5 text-[11.5px] font-semibold text-text-muted [[class*=-container]_&]:text-current">
+          <div className="mt-0.75 flex h-4.5 items-center gap-2.5 text-[11.5px] font-medium text-text-muted/80 tabular-nums [[class*=-container]_&]:text-current/80">
             {item.rolled_from && <span>from {WEEKDAY_LABEL[weekdayOf(item.rolled_from)]}</span>}
             {item.repeats && <Repeat2 aria-label="Repeats" className="size-3.75" />}
             {item.steps.total > 0 && (

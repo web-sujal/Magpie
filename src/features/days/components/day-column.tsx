@@ -47,7 +47,7 @@ const DayColumn = ({
       <header className="flex items-center gap-3 px-4.5 pt-4 pb-2">
         <span
           className={cn(
-            'grid h-13.5 min-w-13.5 place-items-center font-display text-[40px] leading-none font-extrabold tracking-tight',
+            'grid h-13.5 min-w-13.5 place-items-center font-display tabular-nums text-[40px] leading-none font-extrabold tracking-tight',
             isToday && 'rounded-[20px_20px_20px_6px] bg-primary px-1.5 text-on-primary',
           )}
         >
@@ -59,7 +59,7 @@ const DayColumn = ({
           </span>
           <span className="text-[13px] leading-[1.1] font-medium text-text-muted">{subLabel(view.day, today)}</span>
         </span>
-        {view.count > 0 && <span className="ml-auto text-[12px] font-semibold text-text-muted">{view.count} to do</span>}
+        {view.count > 0 && <span className="ml-auto text-[12px] font-semibold text-text-muted tabular-nums">{view.count} to do</span>}
       </header>
 
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-1', phone ? 'pb-40' : 'pb-1')}>
