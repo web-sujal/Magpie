@@ -31,7 +31,7 @@ const Checkbox = ({ checked, onChange, label, size = 'md', tinted }: Props) => {
         // A bigger touch target than the box itself.
         'before:absolute before:-inset-2.5 before:content-[""]',
         SIZES[size],
-        pop && 'animate-[tick_0.55s_var(--ease-spring)]',
+        pop && 'animate-[tick_0.3s_var(--ease-spring)] [&>svg]:animate-[draw_0.18s_0.04s_ease-out_backwards]',
         checked
           ? cn(DONE_RADIUS[size], 'border-primary bg-primary text-on-primary')
           : cn(

@@ -40,19 +40,19 @@
   /* The mock's spring: overshoots a little, settles fast. */
   --ease-spring: linear(0, 0.38 6%, 0.86 13%, 1.09 21%, 1.12 27%, 1.04 38%, 0.98 50%, 1.005 68%, 1);
 
-  --animate-pop: pop 0.4s var(--ease-spring);
-  --animate-rise: rise 0.5s var(--ease-spring);
+  --animate-pop: pop 0.22s var(--ease-spring);
+  --animate-rise: rise 0.3s var(--ease-spring);
   --animate-dock-in: dock-in 0.4s var(--ease-emphasized);
-  --animate-select: select 0.5s var(--ease-spring);
-  --animate-enter: enter 0.5s var(--ease-spring);
-  --animate-done: done-row 0.6s ease-out;
-  --animate-slide-l: slide-l 0.45s var(--ease-spring);
-  --animate-slide-r: slide-r 0.45s var(--ease-spring);
-  --animate-fade: fade 0.25s ease-out;
+  --animate-select: select 0.28s var(--ease-spring);
+  --animate-enter: enter 0.26s var(--ease-spring);
+  --animate-done: done-row 0.45s ease-out;
+  --animate-slide-l: slide-l 0.28s var(--ease-spring);
+  --animate-slide-r: slide-r 0.28s var(--ease-spring);
+  --animate-fade: fade 0.15s ease-out;
   --animate-wobble: wobble 6s ease-in-out infinite;
-  --animate-in-right: in-right 0.5s var(--ease-spring);
-  --animate-in-left: in-left 0.5s var(--ease-spring);
-  --animate-sheet: sheet 0.5s var(--ease-spring);
+  --animate-in-right: in-right 0.3s var(--ease-spring);
+  --animate-in-left: in-left 0.3s var(--ease-spring);
+  --animate-sheet: sheet 0.36s var(--ease-spring);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -275,6 +275,12 @@ html.lg .glass-bar::before {
     transform: rotate(8deg);
   }
 }
+/* Checkbox tick wipes in left to right, like a pen stroke. */
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
 @keyframes tick {
   from {
     transform: scale(0.5);
@@ -285,7 +291,7 @@ html.lg .glass-bar::before {
 .icon-swap {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tick 0.45s var(--ease-spring);
+  animation: tick 0.3s var(--ease-spring);
 }
 
 .nav-swing {
