@@ -1,16 +1,13 @@
-import { byPosition, keyAfterLastOpen, placeAt } from '@/domain/order/order'
+import { keyAfterLastOpen, placeAt } from '@/domain/order/order'
 import { safeUrl, suggestLabel } from '@/domain/tasks/links'
 import { LIMITS } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
 import { newId } from '../ids'
 import { run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
+import { liveLinks, liveSteps } from './queries'
 import { ensureStored, type TaskRef } from './tasks'
 
-const liveSteps = async (db: MagpieDB, taskId: string) =>
-  (await db.steps.where('task_id').equals(taskId).toArray()).filter((s) => !s.deleted_at).sort(byPosition)
-const liveLinks = async (db: MagpieDB, taskId: string) =>
-  (await db.links.where('task_id').equals(taskId).toArray()).filter((l) => !l.deleted_at).sort(byPosition)
 const endKey = (rows: { id: string; position: string }[]) => keyAfterLastOpen(rows.map((r) => ({ ...r, done_at: null })))
 
 export const addStep = async (db: MagpieDB, ref: TaskRef, text: string, ctx: Ctx = {}) => {
@@ -34,7 +31,8 @@ export const addStep = async (db: MagpieDB, ref: TaskRef, text: string, ctx: Ctx
   return added ? id : null
 }
 
-export const updateStep = (db: MagpieDB, id: string, patch: Partial<{ text: string; done: boolean }>, ctx: Ctx = {}) =>
+/** `ref` is the step's task: a day of a repeat nobody has touched yet is stored first, with its steps. */
+export const updateStep = (db: MagpieDB, ref: TaskRef, id: string, patch: Partial<{ text: string; done: boolean }>, ctx: Ctx = {}) =>
   run(
     db,
     async () => {
@@ -43,7 +41,8 @@ export const updateStep = (db: MagpieDB, id: string, patch: Partial<{ text: stri
         fields.text = patch.text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.stepText)
         if (!fields.text) return []
       }
-      return [{ table: 'steps', id, fields }]
+      const { edits } = await ensureStored(db, ref)
+      return [...edits, { table: 'steps', id, fields }]
     },
     { ...ctx, label: 'Edit step' },
   )
@@ -62,8 +61,11 @@ export const moveStep = (db: MagpieDB, id: string, taskId: string, index: number
     { ...ctx, label: 'Move step' },
   )
 
-export const deleteStep = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
-  run(db, async () => [{ table: 'steps', id, fields: { deleted_at: isoAt(ctx) } }], { ...ctx, label: 'Delete step' })
+export const deleteStep = (db: MagpieDB, ref: TaskRef, id: string, ctx: Ctx = {}) =>
+  run(db, async () => [...(await ensureStored(db, ref)).edits, { table: 'steps', id, fields: { deleted_at: isoAt(ctx) } }], {
+    ...ctx,
+    label: 'Delete step',
+  })
 
 /** Only http and https links are kept. Returns null when the link is refused. */
 export const addLink = async (db: MagpieDB, ref: TaskRef, url: string, label?: string, ctx: Ctx = {}) => {
@@ -89,17 +91,20 @@ export const addLink = async (db: MagpieDB, ref: TaskRef, url: string, label?: s
 }
 
 /** Change a link's label, address or both. A blank label or an unsafe address leaves that part as it was. */
-export const updateLink = (db: MagpieDB, id: string, patch: { label?: string; url?: string }, ctx: Ctx = {}) =>
+export const updateLink = (db: MagpieDB, ref: TaskRef, id: string, patch: { label?: string; url?: string }, ctx: Ctx = {}) =>
   run(
     db,
     async () => {
       const label = patch.label?.trim().slice(0, LIMITS.listName)
       const url = patch.url === undefined ? null : safeUrl(patch.url)
       const fields = { ...(label ? { label } : {}), ...(url ? { url } : {}) }
-      return Object.keys(fields).length ? [{ table: 'links', id, fields }] : []
+      return Object.keys(fields).length ? [...(await ensureStored(db, ref)).edits, { table: 'links', id, fields }] : []
     },
     { ...ctx, label: 'Edit link' },
   )
 
-export const removeLink = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
-  run(db, async () => [{ table: 'links', id, fields: { deleted_at: isoAt(ctx) } }], { ...ctx, label: 'Remove link' })
+export const removeLink = (db: MagpieDB, ref: TaskRef, id: string, ctx: Ctx = {}) =>
+  run(db, async () => [...(await ensureStored(db, ref)).edits, { table: 'links', id, fields: { deleted_at: isoAt(ctx) } }], {
+    ...ctx,
+    label: 'Remove link',
+  })

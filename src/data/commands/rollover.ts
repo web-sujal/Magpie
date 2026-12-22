@@ -1,7 +1,8 @@
 import type { Day } from '@/domain/dates/dates'
 import { missedToKeep, takenKey } from '@/domain/repeat/occurrences'
-import { beenAway, leftBehind, planMoveToSomeday, planRollover } from '@/domain/rollover/rollover'
-import type { Task } from '@/domain/tasks/types'
+import { beenAway, leftBehind, planMoveToSomeday, planRollover, type Move } from '@/domain/rollover/rollover'
+import { occurrenceRows } from '@/domain/repeat/template'
+import { DEFAULTS, type Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
 import { run, type Edit } from '../write'
 import type { Ctx } from './context'
@@ -20,22 +21,14 @@ const missedRows = async (db: MagpieDB, today: Day): Promise<{ rows: Task[]; edi
   const edits: Edit[] = []
   for (const p of keep) {
     const s = series.find((x) => x.id === p.series_id)!
-    const fields = {
-      kind: 'task' as const,
-      text: s.text,
-      highlight: s.highlight,
-      notes: s.notes,
-      scheduled_on: p.occurrence_on,
-      list_id: null,
-      position: 'a0',
-      series_id: s.id,
-      occurrence_on: p.occurrence_on,
-    }
-    rows.push({ ...fields, id: p.id, done_at: null, deleted_at: null, rolled_from: null, folded: false } as Task)
-    edits.push({ table: 'tasks', id: p.id, fields })
+    const day = occurrenceRows(s, p.id, p.occurrence_on, 'a0').map((row): Edit => ({ ...row, storing: true }))
+    rows.push({ ...DEFAULTS.tasks, ...day[0].fields, id: p.id } as Task)
+    edits.push(...day)
   }
   return { rows, edits }
 }
+
+const asEdit = ({ id, ...fields }: Move): Edit => ({ table: 'tasks', id, fields })
 
 const pastOpen = async (db: MagpieDB, today: Day) =>
   (await db.tasks.where('scheduled_on').below(today).toArray()).filter((t) => !t.deleted_at && !t.done_at)
@@ -61,14 +54,7 @@ export const rollover = async (db: MagpieDB, today: Day, ctx: Ctx = {}) => {
       const todayRows = (await db.tasks.where('scheduled_on').equals(today).toArray()).filter((t) => !t.deleted_at)
       const moves = planRollover([...(await pastOpen(db, today)), ...missed.rows, ...todayRows], today)
       moved = moves.length
-      const created = new Map(missed.edits.map((e) => [e.id, e]))
-      return [
-        ...moves.map((m): Edit => {
-          const base = created.get(m.id)
-          const { id: _, ...move } = m
-          return { table: 'tasks', id: m.id, fields: base ? { ...base.fields, ...move } : move }
-        }),
-      ]
+      return [...missed.edits, ...moves.map(asEdit)]
     },
     { now: ctx.now },
   )
@@ -83,12 +69,7 @@ export const moveLeftBehindToSomeday = async (db: MagpieDB, today: Day, listId: 
     async () => {
       const missed = await missedRows(db, today)
       const moves = planMoveToSomeday([...(await pastOpen(db, today)), ...missed.rows], today, listId, await tasksInList(db, listId))
-      const created = new Map(missed.edits.map((e) => [e.id, e]))
-      return moves.map((m): Edit => {
-        const { id: _, ...move } = m
-        const base = created.get(m.id)
-        return { table: 'tasks', id: m.id, fields: base ? { ...base.fields, ...move } : move }
-      })
+      return [...missed.edits, ...moves.map(asEdit)]
     },
     { ...ctx, label: 'Move to Someday' },
   )

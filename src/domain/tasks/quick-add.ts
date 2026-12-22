@@ -1,6 +1,6 @@
 import { addDays, dayName, type Day } from '../dates/dates'
 import { DAY_NAME, findDates, lastPhrase, MONTH, type Phrase } from '../dates/parse'
-import { findTimes, timeLabel, type Time } from '../dates/time'
+import { findSoon, findTimes, momentOf, timeLabel, type Time, type TimePhrase } from '../dates/time'
 import { findRepeats } from '../repeat/parse'
 import { describeRule, firstDate, type RepeatRule } from '../repeat/rule'
 import { LIMITS } from './types'
@@ -15,6 +15,8 @@ export type QuickAdd = {
   day: Day | null
   /** When to be reminded, if a time was typed. */
   time: Time | null
+  /** Further times, as in "8am and 8pm". Each one becomes a task of its own. */
+  also: Time[]
   repeat: { rule: RepeatRule; ends_on: Day | null } | null
   marks: Mark[]
 }
@@ -27,6 +29,8 @@ type Options = {
   now?: Time
   /** Editing a task that is on a day: a time typed alone changes only its time. */
   stays?: boolean
+  /** Editing one task, which has one time: "8am and 8pm" stays text. */
+  editing?: boolean
   /** Phrases turned back into plain text with Backspace. */
   dismissed?: readonly string[]
 }
@@ -44,6 +48,27 @@ const NOT_AFTER = new RegExp(`^\\s*(?:to|or|and|through|till|until|-|–)\\s*(?:
 
 /** "5pm to 6pm" is a length of time, not a moment to be reminded at. */
 const RANGE_AFTER = /^\s*(?:to|till|until|-|–)\s*\d/i
+
+/** "8am, 2pm and 8pm" is all of them; "8am or 8pm" is not decided yet, so it is none. */
+const AND = /^\s*(?:,\s*(?:and\s+)?|and\s+|&\s*|\/\s*)$/i
+const OR = /^\s*,?\s*or\s+$/i
+
+type TimesPhrase = Phrase & { times: Time[] }
+
+/** Times written as one list become one phrase. */
+const groupTimes = (text: string, found: TimePhrase[], editing: boolean): TimesPhrase[] => {
+  const groups: (TimesPhrase & { unsure: boolean })[] = []
+  for (const { time, ...at } of found) {
+    const last = groups.at(-1)
+    const between = last ? text.slice(last.end, at.start) : ''
+    if (last && (AND.test(between) || OR.test(between))) {
+      last.end = at.end
+      last.unsure ||= OR.test(between)
+      if (!last.times.includes(time)) last.times.push(time)
+    } else groups.push({ ...at, times: [time], unsure: false })
+  }
+  return groups.filter((g) => !g.unsure && !(editing && g.times.length > 1)).map(({ unsure: _, ...g }) => ({ ...g, times: g.times.sort() }))
+}
 
 /** "mon, wed, fri" without "every" could mean anything, so it stays text instead of losing its last day. */
 const DAY_LIST = { before: new RegExp(`(?<![^\\s(])${DAY_NAME}\\s*[,&/]?\\s*$`, 'i'), day: new RegExp(`^${DAY_NAME}$`, 'i') }
@@ -82,25 +107,31 @@ const without = (text: string, phrases: Phrase[]) => {
  * "# Errands" → heading. "Call the bank tomorrow" → a task for tomorrow.
  * "Gym every mon, thu" → a repeat whose first one is on the next Monday or Thursday.
  */
-export const parseQuickAdd = (input: string, { today, day, now, stays = false, dismissed = [] }: Options): QuickAdd | null => {
+export const parseQuickAdd = (
+  input: string,
+  { today, day, now, stays = false, editing = false, dismissed = [] }: Options,
+): QuickAdd | null => {
   const plain = tidy(input)
   if (!plain) return null
   const heading = /^#\s+(.+)$/.exec(plain)
-  if (heading) return { kind: 'heading', text: heading[1].trim(), day, time: null, repeat: null, marks: [] }
+  if (heading) return { kind: 'heading', text: heading[1].trim(), day, time: null, also: [], repeat: null, marks: [] }
 
   const ignored = rangesOf(input, dismissed)
   const free = (p: Mark) => !ignored.some((r) => overlaps(r, p))
   const repeats = findRepeats(input).filter(free)
   const dates = findDates(input, today)
-  const asTyped: QuickAdd = { kind: 'task', text: plain, day, time: null, repeat: null, marks: [] }
-  const time = lastPhrase(
-    findTimes(input).filter((t) => free(t) && !NOT_BEFORE.test(input.slice(0, t.start)) && !RANGE_AFTER.test(input.slice(t.end))),
+  const asTyped: QuickAdd = { kind: 'task', text: plain, day, time: null, also: [], repeat: null, marks: [] }
+  const when = lastPhrase(
+    groupTimes(input, findTimes(input), editing).filter(
+      (t) => free(t) && !NOT_BEFORE.test(input.slice(0, t.start)) && !RANGE_AFTER.test(input.slice(t.end)),
+    ),
   )
   const result = (found: Phrase[], fields: Partial<QuickAdd>): QuickAdd => {
-    const used = time ? [...found, time] : found
+    const used = when ? [...found, when] : found
+    const [time = null, ...also] = when?.times ?? []
     const text = without(input, used)
     // "Tomorrow" alone is a task called Tomorrow, not an empty one.
-    return text ? { ...asTyped, ...fields, time: time?.time ?? null, text, marks: used.map(({ start, end }) => ({ start, end })) } : asTyped
+    return text ? { ...asTyped, time, also, ...fields, text, marks: used.map(({ start, end }) => ({ start, end })) } : asTyped
   }
 
   const repeat = lastPhrase(repeats)
@@ -134,9 +165,16 @@ export const parseQuickAdd = (input: string, { today, day, now, stays = false, d
     }),
   )
   if (date) return result([date], { day: date.day })
-  if (!time) return asTyped
-  // A time alone means its next one: today, or tomorrow once it has passed.
-  const next = now && time.time <= now ? addDays(today, 1) : today
+  if (!when) {
+    const soon = lastPhrase(
+      findSoon(input, momentOf(today, now ?? '00:00')).filter(
+        (s) => free(s) && !NOT_BEFORE.test(input.slice(0, s.start)) && !repeats.some((r) => overlaps(r, s)),
+      ),
+    )
+    return soon && !repeat ? result([soon], { day: soon.day, time: soon.time }) : asTyped
+  }
+  // A time alone means its next one: today, or tomorrow once it has passed. Several stay together while one is still ahead.
+  const next = now && when.times.at(-1)! <= now ? addDays(today, 1) : today
   return result([], { day: stays || (day && day !== today) ? day : next })
 }
 
@@ -153,18 +191,25 @@ export const allPhrases = (input: string, options: Omit<Options, 'dismissed'>): 
   }
 }
 
+const describe = (parsed: QuickAdd, at: string, today: Day, here: Day | null): string | null => {
+  const { day } = parsed
+  if (!day || (day === here && !parsed.repeat && at)) return at || null
+  const first = `${dayName(day, today)}${at && `, ${at}`}`
+  if (!parsed.repeat) return first
+  const { rule, ends_on } = parsed.repeat
+  const starts = day !== here
+  const every = `${describeRule(rule, day)}${at && !starts ? ` at ${at}` : ''}${ends_on ? `, until ${dayName(ends_on, today).replace(/^To/, 'to')}` : ''}`
+  // The first day leads: a narrow column cuts off the end.
+  return starts ? `${first}, then ${every.replace(/^E/, 'e')}` : every
+}
+
 /** Short words for what will happen, shown before saving. Null when it is just a task for here. */
 export const describeQuickAdd = (parsed: QuickAdd | null, today: Day, here: Day | null): string | null => {
   if (!parsed) return null
   if (parsed.kind === 'heading') return 'Heading'
   if (parsed.marks.length === 0) return null
-  const at = parsed.time ? timeLabel(parsed.time) : ''
-  if (!parsed.day || (parsed.day === here && !parsed.repeat && at)) return at || null
-  const first = `${dayName(parsed.day, today)}${at && `, ${at}`}`
-  if (!parsed.repeat) return first
-  const { rule, ends_on } = parsed.repeat
-  const starts = parsed.day !== here
-  const every = `${describeRule(rule, parsed.day)}${at && !starts ? ` at ${at}` : ''}${ends_on ? `, until ${dayName(ends_on, today).replace(/^To/, 'to')}` : ''}`
-  // The first day leads: a narrow column cuts off the end.
-  return starts ? `${first}, then ${every.replace(/^E/, 'e')}` : every
+  const times = parsed.time ? [parsed.time, ...parsed.also].map(timeLabel) : []
+  const at = times.join(', ').replace(/, (?=[^,]*$)/, ' and ')
+  const words = describe(parsed, at, today, here)
+  return words && times.length > 1 ? `${words}: ${times.length} tasks` : words
 }

@@ -1,6 +1,7 @@
 import type { Day } from '../dates/dates'
 import type { Time } from '../dates/time'
 import type { RepeatRule } from '../repeat/rule'
+import type { TemplateLink, TemplateStep } from '../repeat/template'
 
 export const HIGHLIGHTS = ['red', 'amber', 'blue', 'teal'] as const
 export type Highlight = (typeof HIGHLIGHTS)[number]
@@ -43,6 +44,9 @@ export type Series = SyncColumns & {
   highlight: Highlight | null
   notes: string
   at_time?: Time | null
+  /** What each day starts with. Rows saved before repeats remembered these have none. */
+  steps?: TemplateStep[] | null
+  links?: TemplateLink[] | null
 }
 export type Setting = SyncColumns & { key: string; value: unknown }
 
@@ -83,7 +87,7 @@ export const DEFAULTS: { [T in TableName]: Partial<Editable<T>> } = {
   links: { label: '', position: 'a0', deleted_at: null },
   tabs: { name: '', position: 'a0', deleted_at: null },
   lists: { name: '', position: 'a0', deleted_at: null },
-  series: { ends_on: null, text: '', highlight: null, notes: '', at_time: null, deleted_at: null },
+  series: { ends_on: null, text: '', highlight: null, notes: '', at_time: null, steps: null, links: null, deleted_at: null },
   settings: { value: null, deleted_at: null },
 }
 

@@ -115,6 +115,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Changing the repeat rule affects this one and later ones. Completing or deleting affects only this one.
 - **[change]** Moving one to another day moves only that one, and it stays part of the series. The mock detaches it.
 - **[change]** Renaming one asks: "Just this one" or "This and later ones".
+- **[change]** Notes, highlight, steps and links changed on one day are saved for that day only. Details then asks "Saved here. Later ones too?": "Just this one" or "This and later ones". Only what was just changed goes along, step by step, so an extra step for today never follows. Ticking a step asks nothing. Doing nothing means just this one.
+- A change to later ones reaches days that were already opened, except where that day has its own version. Days already ticked, moved or deleted never come a second time.
 - **[change]** Missed repeats do not pile up: only the latest one stays, and finishing it goes to the next future date.
 - Someday tasks cannot repeat until they are put on a day.
 
@@ -125,6 +127,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **Buttons:** Done, and In an hour (it moves the task's time). They work with the app closed.
 - More than three at once become one notification.
 - A reminder that could not be sent on time still comes for up to two hours, then it is let go. A task already done, moved or deleted stays quiet, and so does a time that had passed when it was typed.
+- Times are typed as people say them: `5pm`, `at noon`, `17:00`, `tonight at 8`, `tomorrow morning at 7`, `in 2 hours`, `in half an hour`. "At 5" alone stays text: it could be either half of the day.
+- `8am and 8pm` makes one task for each time, so each can be ticked. The hint says so: "8am and 8pm: 2 tasks". "8am or 8pm" stays text.
 - When an unfinished task rolls over to the next day its time goes, so nothing buzzes about the same task day after day.
 - In details, "Remind me" has a few usual times and an exact one. Exact times use the phone's own clock on the phone, and a time wheel on tablets and desktops; the wheel saves only when "Set 6:55pm" is pressed. On a repeat it changes this one and later ones.
 - The first time a task gets a time while reminders are off, a short message offers to turn them on. Once per device.

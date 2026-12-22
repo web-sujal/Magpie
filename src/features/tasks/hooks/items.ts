@@ -60,9 +60,9 @@ export const projectedItem = (p: Projection, series: Series): Item => ({
   updated_at: '',
   deleted_at: null,
   clocks: {},
-  steps: { done: 0, total: 0 },
+  steps: { done: 0, total: series.steps?.length ?? 0 },
   hasNotes: series.notes.trim().length > 0,
-  hasLinks: false,
+  hasLinks: (series.links?.length ?? 0) > 0,
   repeats: true,
 })
 

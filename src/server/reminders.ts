@@ -2,7 +2,9 @@ import { addMinutes, momentIn, splitMoment } from '@/domain/dates/time'
 import { keyAfterLastOpen } from '@/domain/order/order'
 import { dueNotices, type TaskTarget } from '@/domain/reminders/due'
 import { occurrenceId } from '@/domain/repeat/occurrences'
+import { occurrenceRows } from '@/domain/repeat/template'
 import { formatClock } from '@/domain/sync/clock'
+import type { Change } from '@/domain/sync/merge'
 import type { DevicePort, PushPort, ReminderPort, StorePort } from './ports'
 
 /**
@@ -50,22 +52,14 @@ export const actOnTask = async (
   const { task, series } = await devices.find(userId, target.id, target.series_id)
   if (task?.deleted_at || task?.done_at) return true
   const fields: Record<string, unknown> = {}
+  const rows: Omit<Change, 'clocks'>[] = [{ table: 'tasks', id: target.id, fields }]
 
   if (!task) {
     const day = target.occurrence_on
     if (!series || series.deleted_at || !day || occurrenceId(series.id, day) !== target.id) return false
-    Object.assign(fields, {
-      kind: 'task',
-      text: series.text,
-      highlight: series.highlight,
-      notes: series.notes,
-      at_time: series.at_time ?? null,
-      scheduled_on: day,
-      list_id: null,
-      position: keyAfterLastOpen(await devices.dayOf(userId, day)),
-      series_id: series.id,
-      occurrence_on: day,
-    })
+    const [stored, ...details] = occurrenceRows(series, target.id, day, keyAfterLastOpen(await devices.dayOf(userId, day)))
+    Object.assign(fields, stored.fields)
+    rows.push(...details)
   }
 
   if (action === 'done') fields.done_at = now.toISOString()
@@ -75,7 +69,7 @@ export const actOnTask = async (
   }
 
   const clock = formatClock({ wall: now.getTime(), counter: 0, device: 'notice' })
-  const clocks = Object.fromEntries(Object.keys(fields).map((field) => [field, clock]))
-  const { accepted } = await store.push(userId, [{ table: 'tasks', id: target.id, fields, clocks }])
+  const changes = rows.map((row) => ({ ...row, clocks: Object.fromEntries(Object.keys(row.fields).map((field) => [field, clock])) }))
+  const { accepted } = await store.push(userId, changes)
   return accepted.includes(target.id)
 }
