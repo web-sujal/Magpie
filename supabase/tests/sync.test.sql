@@ -111,7 +111,7 @@ select is((magpie_pull((select a from u), 0, 2) ->> 'more')::boolean, true, 'fir
 select is(jsonb_array_length(magpie_pull((select a from u), 0, 2) -> 'rows'), 2, 'page size is respected');
 select is(
   (select count(*)::int from jsonb_array_elements(magpie_pull((select a from u), 0, 1000) -> 'rows')),
-  (select (select count(*) from tasks) + (select count(*) from steps) + (select count(*) from tabs) + (select count(*) from lists))::int,
+  (select (select count(*) from tasks where user_id = (select a from u)) + (select count(*) from steps where user_id = (select a from u)) + (select count(*) from tabs where user_id = (select a from u)) + (select count(*) from lists where user_id = (select a from u)))::int,
   'a full pull returns every row once');
 
 -- 9. Row-level security: B cannot see or change A's rows
