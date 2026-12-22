@@ -16,12 +16,12 @@ describe('rollover command', () => {
   it('rolls unfinished tasks onto today above today’s tasks and marks the missed day', async () => {
     const { db } = freshDb()
     await addTask(db, { day: '2026-12-10' }, 'Pay rent', { now: at() })
-    await addTask(db, { day: sat }, 'Today thing', { now: at() })
+    await addTask(db, { day: sat }, 'Buy milk', { now: at() })
     expect(await rollover(db, sat, { now: at(1) })).toBe(1)
     const { open } = sortForDisplay(await tasksOnDay(db, sat))
     expect(open.map((t) => [t.text, t.rolled_from])).toEqual([
       ['Pay rent', '2026-12-10'],
-      ['Today thing', null],
+      ['Buy milk', null],
     ])
     expect(await rollover(db, sat, { now: at(2) })).toBe(0)
   })

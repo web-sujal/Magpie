@@ -1,4 +1,4 @@
-import { addDays, type Day } from '@/domain/dates/dates'
+import { addDays, dayOf, type Day } from '@/domain/dates/dates'
 import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, type Projection } from '@/domain/repeat/occurrences'
 import { parseQuickAdd } from '@/domain/tasks/quick-add'
@@ -36,36 +36,70 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
   return { task, edits: [{ table: 'tasks', id: ref.id, fields }] }
 }
 
-/** Add what was typed: a task, a heading ("# "), or a repeating task ("… every weekend"). */
-export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: Ctx = {}): Promise<string | null> => {
-  const parsed = parseQuickAdd(input, { allowRepeat: 'day' in place })
+/** `dismissed`: phrases the user turned back into plain text while typing. */
+export type TypedCtx = Ctx & { dismissed?: readonly string[] }
+
+const parseTyped = (input: string, day: Day | null, ctx: TypedCtx) =>
+  parseQuickAdd(input, { today: dayOf(new Date(ctx.now ?? Date.now())), day, dismissed: ctx.dismissed })
+
+/**
+ * Add what was typed: a task, a heading ("# "), or a repeating task ("… every
+ * weekend"). A typed date wins over the place it was typed in, and a repeat
+ * starts on its first real day.
+ */
+export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: TypedCtx = {}): Promise<string | null> => {
+  const parsed = parseTyped(input, 'day' in place ? place.day : null, ctx)
   if (!parsed) return null
+  const { text, kind, day, repeat } = parsed
+  const to: Place = day ? { day } : place
   let id = newId()
 
   await run(
     db,
     async () => {
-      const position = keyAfterLastOpen(await tasksIn(db, place))
-      const base = { ...placeFields(place), position, text: parsed.text, kind: parsed.kind }
-      if (parsed.kind === 'task' && parsed.repeat && 'day' in place) {
-        const seriesId = newId()
-        id = occurrenceId(seriesId, place.day)
-        return [
-          {
-            table: 'series',
-            id: seriesId,
-            fields: { rule: parsed.repeat, starts_on: place.day, ends_on: null, text: parsed.text, highlight: null, notes: '' },
-          },
-          { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: place.day } },
-        ]
-      }
-      return [{ table: 'tasks', id, fields: base }]
+      const base = { ...placeFields(to), position: keyAfterLastOpen(await tasksIn(db, to)), text, kind }
+      if (!repeat || !day) return [{ table: 'tasks', id, fields: base }]
+      const seriesId = newId()
+      id = occurrenceId(seriesId, day)
+      return [
+        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '' } },
+        { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: day } },
+      ]
     },
     { ...ctx, label: 'Add' },
   )
 
   return id
 }
+
+/**
+ * Save an edited name. A date or repeat typed into it works as it does when
+ * adding. A task that already repeats keeps its repeat, and only this one moves.
+ */
+export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: TypedCtx = {}) =>
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const plain = input.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
+      if (!plain) return []
+      const parsed = task.kind === 'task' ? parseTyped(input, task.series_id ? null : task.scheduled_on, ctx) : null
+      if (parsed?.kind !== 'task') return [...edits, { table: 'tasks', id: task.id, fields: { text: plain } }]
+
+      const { text, day, repeat } = parsed
+      const fields: Record<string, unknown> = { text }
+      if (day && day !== task.scheduled_on)
+        Object.assign(fields, placeFields({ day }), { position: keyAfterLastOpen(await tasksIn(db, { day })), rolled_from: null })
+      if (!repeat || !day) return [...edits, { table: 'tasks', id: task.id, fields }]
+      const seriesId = newId()
+      return [
+        ...edits,
+        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: task.highlight, notes: task.notes } },
+        { table: 'tasks', id: task.id, fields: { ...fields, series_id: seriesId, occurrence_on: day } },
+      ]
+    },
+    { ...ctx, label: 'Edit' },
+  )
 
 export type TaskPatch = Partial<{ text: string; notes: string; highlight: Highlight | null }>
 

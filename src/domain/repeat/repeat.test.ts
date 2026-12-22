@@ -1,33 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { missedToKeep, occurrenceId, project, takenKey } from './occurrences'
-import { parseRepeat } from './parse'
-import { describeRule, latestBefore, nextDates, type SeriesDates } from './rule'
+import { latestBefore, nextDates, type SeriesDates } from './rule'
 
 const s = (rule: SeriesDates['rule'], starts_on: string, ends_on: string | null = null) => ({ rule, starts_on, ends_on })
 const live = (id: string, dates: SeriesDates) => ({ id, deleted_at: null, ...dates })
-
-describe('parsing typed repeats', () => {
-  it.each([
-    ['Stretch every day', { freq: 'day', interval: 1 }, 'Every day'],
-    ['Standup every weekday', { freq: 'week', interval: 1, weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] }, 'Every weekday'],
-    ['Water plants every weekend', { freq: 'week', interval: 1, weekdays: ['sat', 'sun'] }, 'Every weekend'],
-    ['Bins every 2 weeks', { freq: 'week', interval: 2 }, 'Every 2 weeks'],
-    ['Gym every mon, thu', { freq: 'week', interval: 1, weekdays: ['mon', 'thu'] }, 'Every Mon and Thu'],
-    ['Gym every Thursday and Monday', { freq: 'week', interval: 1, weekdays: ['mon', 'thu'] }, 'Every Mon and Thu'],
-    ['Rent every month', { freq: 'month', interval: 1 }, 'Every month'],
-    ['Taxes every year', { freq: 'year', interval: 1 }, 'Every year'],
-  ])('%s', (input, rule, hint) => {
-    const parsed = parseRepeat(input)
-    expect(parsed?.rule).toEqual(rule)
-    expect(parsed?.text).toBe(input.replace(/\s+every .*$/i, ''))
-    expect(describeRule(parsed!.rule)).toBe(hint)
-  })
-
-  it('leaves "every" inside a sentence alone', () => {
-    expect(parseRepeat('Read every chapter of the book')).toBeNull()
-    expect(parseRepeat('every day')).toBeNull() // nothing left to do
-  })
-})
 
 describe('next dates', () => {
   it('monthly on the 31st uses the last day of shorter months', () => {

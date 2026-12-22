@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest'
+import { parseDay } from '../dates/parse'
+import { allPhrases, describeQuickAdd, parseQuickAdd } from './quick-add'
+
+const today = '2026-12-22' // a Tuesday
+const parse = (input: string, day: string | null = today, dismissed: string[] = []) => parseQuickAdd(input, { today, day, dismissed })
+
+describe('typed dates', () => {
+  it.each([
+    ['Call the bank tomorrow', 'Call the bank', '2026-12-23'],
+    ['Call the bank tmrw', 'Call the bank', '2026-12-23'],
+    ['Call the bank 2mrw', 'Call the bank', '2026-12-23'],
+    ['Tomorrow, call the bank', 'call the bank', '2026-12-23'],
+    ['Email Sam tomorrow at 5pm', 'Email Sam at 5pm', '2026-12-23'],
+    ['Run tomorrow morning', 'Run in the morning', '2026-12-23'],
+    ['Dinner tonight', 'Dinner tonight', '2026-12-22'],
+    ['Pack bags day after tomorrow', 'Pack bags', '2026-12-24'],
+    ['Pay rent on 28 dec', 'Pay rent', '2026-12-28'],
+    ['Pay rent 28th December', 'Pay rent', '2026-12-28'],
+    ['Pay rent dec 28', 'Pay rent', '2026-12-28'],
+    ['Pay rent on Monday, 28 Dec', 'Pay rent', '2026-12-28'],
+    ['Pay rent by 5 jan', 'Pay rent', '2027-01-05'],
+    ['Renew passport 5 March 2028', 'Renew passport', '2028-03-05'],
+    ['Pay rent 28/12', 'Pay rent', '2026-12-28'],
+    ['Pay rent 12/28', 'Pay rent', '2026-12-28'],
+    ['Pay rent 05/01/2027', 'Pay rent', '2027-01-05'],
+    ['Pay rent 2027-01-05', 'Pay rent', '2027-01-05'],
+    ['Pay rent on the 5th', 'Pay rent', '2027-01-05'],
+    ['Pay rent on 5th', 'Pay rent', '2027-01-05'],
+    ['Pay rent on the 5th of next month', 'Pay rent', '2027-01-05'],
+    ['Submit report friday', 'Submit report', '2026-12-25'],
+    ['Submit report by fri', 'Submit report', '2026-12-25'],
+    ['Submit report on fri at 3pm', 'Submit report at 3pm', '2026-12-25'],
+    ['Submit report on tuesday', 'Submit report', '2026-12-29'],
+    ['Submit report this friday', 'Submit report', '2026-12-25'],
+    ['Submit report next friday', 'Submit report', '2027-01-01'],
+    ['Submit report monday next week', 'Submit report', '2026-12-28'],
+    ['Plan sprint next week', 'Plan sprint', '2026-12-28'],
+    ['Clean the flat this weekend', 'Clean the flat', '2026-12-26'],
+    ['Clean the flat next weekend', 'Clean the flat', '2027-01-02'],
+    ['Review budget next month', 'Review budget', '2027-01-01'],
+    ['Send invoices end of month', 'Send invoices', '2026-12-31'],
+    ['Follow up in 3 days', 'Follow up', '2026-12-25'],
+    ['Follow up after two weeks', 'Follow up', '2027-01-05'],
+    ['Follow up in a month', 'Follow up', '2027-01-22'],
+    ['Follow up a week from now', 'Follow up', '2026-12-29'],
+    ['Prepare friday slides tomorrow', 'Prepare friday slides', '2026-12-23'],
+    ['Buy cake (tomorrow)', 'Buy cake', '2026-12-23'],
+  ])('%s', (input, text, day) => {
+    expect(parse(input)).toMatchObject({ kind: 'task', text, day, repeat: null })
+    expect(parse(input)!.marks).toHaveLength(1)
+  })
+
+  it.each([
+    'Prepare tomorrow’s lunch',
+    "Read today's paper",
+    'Buy sun cream',
+    'Add 1/2 cup milk',
+    'Get 24/7',
+    'Read the 5th chapter',
+    'Buy a 28th birthday gift',
+    'Read https://example.com/today',
+    'Call Tom',
+    'Finish before friday',
+    'Fix what broke last monday',
+    'Work monday to friday',
+    'Meet monday or tuesday',
+    'Gym mon, wed, fri',
+    'Gym mon wed fri',
+    'Report 2025-01-01',
+    'March for climate',
+    'Tomorrow',
+    'Pay 31 feb',
+  ])('leaves "%s" as it is', (input) => {
+    expect(parse(input)).toMatchObject({ text: input, day: today, repeat: null, marks: [] })
+  })
+
+  it('a date typed in a Someday list puts the task on that day', () => {
+    expect(parse('Call the bank tomorrow', null)).toMatchObject({ text: 'Call the bank', day: '2026-12-23' })
+    expect(parse('Call the bank', null)).toMatchObject({ day: null })
+  })
+
+  it('29 February waits for a leap year', () => {
+    expect(parse('Party 29 feb')!.day).toBe('2028-02-29')
+  })
+})
+
+describe('typed repeats', () => {
+  const week = (...weekdays: string[]) => ({ freq: 'week', interval: 1, weekdays })
+  it.each([
+    ['Stretch every day', 'Stretch', { freq: 'day', interval: 1 }, today, 'Every day'],
+    ['Stretch everyday', 'Stretch', { freq: 'day', interval: 1 }, today, 'Every day'],
+    ['Stretch daily at 7am', 'Stretch at 7am', { freq: 'day', interval: 1 }, today, 'Every day'],
+    ['Stretch every morning', 'Stretch in the morning', { freq: 'day', interval: 1 }, today, 'Every day'],
+    ['Water plants alternate days', 'Water plants', { freq: 'day', interval: 2 }, today, 'Every 2 days'],
+    ['Standup every weekday', 'Standup', week('mon', 'tue', 'wed', 'thu', 'fri'), today, 'Every weekday'],
+    ['Standup every mon to fri', 'Standup', week('mon', 'tue', 'wed', 'thu', 'fri'), today, 'Every weekday'],
+    ['Water plants every weekend', 'Water plants', week('sat', 'sun'), '2026-12-26', 'Sat 26 Dec, then every weekend'],
+    ['Bins every 2 weeks', 'Bins', { freq: 'week', interval: 2 }, today, 'Every 2 weeks on Tue'],
+    ['Gym every mon, thu', 'Gym', week('mon', 'thu'), '2026-12-24', 'Thu 24 Dec, then every Mon and Thu'],
+    ['Gym every Thursday and Monday', 'Gym', week('mon', 'thu'), '2026-12-24', 'Thu 24 Dec, then every Mon and Thu'],
+    ['Gym on mondays', 'Gym', week('mon'), '2026-12-28', 'Mon 28 Dec, then every Mon'],
+    ['Bins every other monday', 'Bins', { ...week('mon'), interval: 2 }, '2026-12-28', 'Mon 28 Dec, then every 2 weeks on Mon'],
+    ['Every monday call mum at 6pm', 'call mum at 6pm', week('mon'), '2026-12-28', 'Mon 28 Dec, then every Mon'],
+    ['Rent every month', 'Rent', { freq: 'month', interval: 1 }, today, 'Every month on the 22nd'],
+    ['Rent every month on the 5th', 'Rent', { freq: 'month', interval: 1 }, '2027-01-05', 'Tue 5 Jan 2027, then every month on the 5th'],
+    ['Rent on the 5th of every month', 'Rent', { freq: 'month', interval: 1 }, '2027-01-05', 'Tue 5 Jan 2027, then every month on the 5th'],
+    ['VAT every quarter', 'VAT', { freq: 'month', interval: 3 }, today, 'Every 3 months on the 22nd'],
+    ['Mum’s birthday every 15 jan', 'Mum’s birthday', { freq: 'year', interval: 1 }, '2027-01-15', 'Fri 15 Jan 2027, then every year'],
+    ['Renew every year on 5 march', 'Renew', { freq: 'year', interval: 1 }, '2027-03-05', 'Fri 5 Mar 2027, then every year'],
+    [
+      'Mum’s birthday on jan 15th every year',
+      'Mum’s birthday',
+      { freq: 'year', interval: 1 },
+      '2027-01-15',
+      'Fri 15 Jan 2027, then every year',
+    ],
+    ['Gym every day starting tomorrow', 'Gym', { freq: 'day', interval: 1 }, '2026-12-23', 'Tomorrow, then every day'],
+  ])('%s', (input, text, rule, day, hint) => {
+    const parsed = parse(input)
+    expect(parsed).toMatchObject({ text, day, repeat: { rule, ends_on: null } })
+    expect(describeQuickAdd(parsed, today, today)).toBe(hint)
+  })
+
+  it('can end', () => {
+    expect(parse('Antibiotics every day until 31 dec')).toMatchObject({
+      text: 'Antibiotics',
+      day: today,
+      repeat: { ends_on: '2026-12-31' },
+    })
+  })
+
+  it.each(['Read every chapter', 'Write weekly report', 'every day'])('leaves "%s" as it is', (input) => {
+    expect(parse(input)).toMatchObject({ text: input, repeat: null, marks: [] })
+  })
+
+  it('Someday tasks cannot repeat, so the phrase stays text there', () => {
+    expect(parse('Gym every mon, thu', null)).toMatchObject({ text: 'Gym every mon, thu', day: null, repeat: null, marks: [] })
+  })
+})
+
+describe('turning a phrase back into text', () => {
+  it('stays off, also for the words inside it', () => {
+    expect(parse('Call the bank tomorrow', today, ['tomorrow'])).toMatchObject({ text: 'Call the bank tomorrow', day: today, marks: [] })
+    expect(parse('Gym every monday', today, ['every monday'])).toMatchObject({ text: 'Gym every monday', repeat: null, marks: [] })
+  })
+
+  it('other phrases still work', () => {
+    expect(parse('Prepare friday slides tomorrow', today, ['tomorrow'])!.day).toBe('2026-12-25')
+  })
+
+  it('finds every phrase in saved text, so an edit does not move it', () => {
+    const saved = 'Prepare friday slides tomorrow'
+    expect(parse(saved, today, allPhrases(saved, { today, day: today }))!.marks).toEqual([])
+  })
+})
+
+it('"# " makes a heading, and blank input nothing', () => {
+  expect(parse('#  Errands ')).toMatchObject({ kind: 'heading', text: 'Errands' })
+  expect(parse('   ')).toBeNull()
+})
+
+it('reads a whole text as one date', () => {
+  expect(parseDay('28 dec', today)).toBe('2026-12-28')
+  expect(parseDay('next fri', today)).toBe('2027-01-01')
+  expect(parseDay('buy milk tomorrow', today)).toBeNull()
+})

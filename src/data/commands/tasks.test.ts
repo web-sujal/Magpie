@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sortForDisplay } from '@/domain/order/order'
 import { occurrenceId } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
-import { addTask, deleteTask, moveTask, sendToDay, setDone, toggleFold, updateTask } from './tasks'
+import { addTask, deleteTask, moveTask, sendToDay, renameTask, setDone, toggleFold, updateTask } from './tasks'
 import { tasksOnDay } from './queries'
 
 const day = '2026-12-12'
@@ -133,5 +133,50 @@ describe('undo', () => {
     await undo.undo(db)
     expect((await db.tasks.get(id!))?.deleted_at).not.toBeNull()
     expect((await db.outbox.get(`tasks:${id}`))?.fields.deleted_at).not.toBeNull()
+  })
+})
+
+describe('typed dates', () => {
+  const now = at() // Saturday 12 December
+  it('wins over the day or list it was typed in', async () => {
+    const { db } = freshDb()
+    const a = await addTask(db, { day }, 'Call the bank tomorrow', { now })
+    const b = await addTask(db, { listId: '6f1c9d2e-4b7a-4c3e-9f5d-8a2b1c0e7d64' }, 'Pay rent on 28 dec', { now })
+    expect(await db.tasks.get(a!)).toMatchObject({ text: 'Call the bank', scheduled_on: '2026-12-13' })
+    expect(await db.tasks.get(b!)).toMatchObject({ text: 'Pay rent', scheduled_on: '2026-12-28', list_id: null })
+  })
+
+  it('stays text once dismissed', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day }, 'Call the bank tomorrow', { now, dismissed: ['tomorrow'] })
+    expect(await db.tasks.get(id!)).toMatchObject({ text: 'Call the bank tomorrow', scheduled_on: day })
+  })
+
+  it('a repeat starts on its first real day, not the day it was typed on', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day }, 'Gym every mon, thu', { now })
+    const task = (await db.tasks.get(id!))!
+    expect(task).toMatchObject({ scheduled_on: '2026-12-14', occurrence_on: '2026-12-14' })
+    expect((await db.series.get(task.series_id!))?.starts_on).toBe('2026-12-14')
+    expect(await db.tasks.count()).toBe(1)
+  })
+
+  it('works when editing a name, as one undo step', async () => {
+    const { db, undo } = freshDb()
+    const id = (await addTask(db, { day }, 'Gym', { now }))!
+    await renameTask(db, id, 'Gym every monday', { now, undo })
+    const task = (await db.tasks.get(id))!
+    expect(task).toMatchObject({ text: 'Gym', scheduled_on: '2026-12-14' })
+    expect(await db.series.get(task.series_id!)).toMatchObject({ starts_on: '2026-12-14', text: 'Gym' })
+    await undo.undo(db)
+    expect(await db.tasks.get(id)).toMatchObject({ text: 'Gym', scheduled_on: day, series_id: null })
+  })
+
+  it('moves only this one when the task already repeats', async () => {
+    const { db } = freshDb()
+    const id = (await addTask(db, { day }, 'Gym every day', { now }))!
+    const { series_id } = (await db.tasks.get(id))!
+    await renameTask(db, id, 'Gym on 20 dec', { now })
+    expect(await db.tasks.get(id)).toMatchObject({ text: 'Gym', scheduled_on: '2026-12-20', occurrence_on: day, series_id })
   })
 })

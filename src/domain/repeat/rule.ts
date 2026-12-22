@@ -1,4 +1,5 @@
-import { addDays, addMonths, diffDays, parts, startOfWeek, WEEKDAYS, weekdayOf, type Day, type Weekday } from '../dates/dates'
+import { nextDateLike } from '../dates/parse'
+import { addDays, addMonths, daysFrom, diffDays, parts, startOfWeek, WEEKDAYS, weekdayOf, type Day, type Weekday } from '../dates/dates'
 
 export type Freq = 'day' | 'week' | 'month' | 'year'
 
@@ -34,6 +35,17 @@ export const occursOn = ({ rule, starts_on, ends_on }: SeriesDates, day: Day): b
       return months % step === 0 && addMonths(starts_on, months) === day
     }
   }
+}
+
+/** The date a typed repeat is pinned to: "the 5th", or "15 Jan". */
+export type Anchor = { date: number; month?: number }
+
+/** The first day a new repeat falls on, on or after `from`. "Every mon, thu" typed on a Tuesday starts on Thursday. */
+export const firstDate = (rule: RepeatRule, from: Day, on?: Anchor): Day | null => {
+  if (on) return nextDateLike(from, on.date, on.month)
+  const weekdays = rule.weekdays
+  if (!weekdays?.length) return from
+  return daysFrom(from, 7).find((d) => weekdays.includes(weekdayOf(d))) ?? null
 }
 
 /** How far to look for the next or previous occurrence before giving up. */

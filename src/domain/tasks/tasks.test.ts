@@ -1,32 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { safeUrl, splitLinks } from './links'
-import { parseQuickAdd } from './quick-add'
-
-describe('quick add', () => {
-  it('"# " makes a heading', () => {
-    expect(parseQuickAdd('#  Errands ')).toEqual({ kind: 'heading', text: 'Errands' })
-  })
-
-  it('a trailing "every …" makes a repeating task', () => {
-    expect(parseQuickAdd('Water plants every weekend')).toEqual({
-      kind: 'task',
-      text: 'Water plants',
-      repeat: { freq: 'week', interval: 1, weekdays: ['sat', 'sun'] },
-    })
-  })
-
-  it('Someday tasks cannot repeat, so the phrase stays text there', () => {
-    expect(parseQuickAdd('Water plants every weekend', { allowRepeat: false })).toEqual({
-      kind: 'task',
-      text: 'Water plants every weekend',
-      repeat: null,
-    })
-  })
-
-  it('blank input creates nothing', () => {
-    expect(parseQuickAdd('   ')).toBeNull()
-  })
-})
 
 describe('links', () => {
   it('only http and https become links', () => {

@@ -73,3 +73,13 @@ export const daysFrom = (start: Day, count: number): Day[] => Array.from({ lengt
 
 export const minDay = (a: Day, b: Day) => (a < b ? a : b)
 export const maxDay = (a: Day, b: Day) => (a > b ? a : b)
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "Today", "Tomorrow", "Mon 28 Dec", or "Fri 1 Jan 2027" in another year. */
+export const dayName = (day: Day, today: Day): string => {
+  if (day === today) return 'Today'
+  if (day === addDays(today, 1)) return 'Tomorrow'
+  const { year, month, date } = parts(day)
+  return `${WEEKDAY_NAMES[weekdayOf(day)].slice(0, 3)} ${date} ${MONTH_SHORT[month - 1]}${year === parts(today).year ? '' : ` ${year}`}`
+}
