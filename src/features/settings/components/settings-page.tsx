@@ -70,7 +70,7 @@ const Switch = ({ on, disabled, onChange }: { on: boolean; disabled?: boolean; o
       )}
     >
       <span
-        className={cn('absolute top-1 size-6 rounded-full bg-bg transition-[left] duration-300 ease-spring', on ? 'left-6' : 'left-1')}
+        className={cn('absolute top-1 left-1 size-6 rounded-full bg-bg transition-transform duration-160 ease-out', on && 'translate-x-5')}
       />
     </span>
   </>

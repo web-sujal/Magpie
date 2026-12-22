@@ -39,7 +39,7 @@ const PhoneDays = () => {
         style={{
           transform: shift ? `translateX(${shift}px)` : undefined,
           opacity: shift ? 1 - Math.min(Math.abs(shift) / 600, 0.35) : undefined,
-          transition: dragging ? 'none' : 'transform 0.45s var(--ease-spring), opacity 0.2s',
+          transition: dragging ? 'none' : 'transform 0.18s var(--ease-out), opacity 0.18s',
         }}
         onTouchStart={(e) => (start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchMove={(e) => {
