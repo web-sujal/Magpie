@@ -3,7 +3,13 @@ import { DEFAULTS, type TableName } from '@/domain/tasks/types'
 import { ALL_STORES, type MagpieDB, type OutboxEntry } from './db'
 
 /** A change a user makes to one row: only the fields that change. */
-export type Edit = { table: TableName; id: string; fields: Record<string, unknown> }
+export type Edit = {
+  table: TableName
+  id: string
+  fields: Record<string, unknown>
+  /** Only stores what was already on screen, a day of a repeat. Undo leaves it stored: deleting it would take that day away. */
+  storing?: true
+}
 
 export const clockState = async (db: MagpieDB): Promise<ClockState> => {
   const saved = await db.getMeta('clock')
@@ -44,7 +50,7 @@ export const applyEdits = async (db: MagpieDB, edits: readonly Edit[], now = Dat
         await store.put({ ...existing, ...edit.fields, clocks: { ...existing.clocks, ...clocks }, updated_at: iso })
       } else {
         // Undoing a create is a delete; the row stays so the delete can sync.
-        inverse.push({ table: edit.table, id: edit.id, fields: { deleted_at: iso } })
+        if (!edit.storing) inverse.push({ table: edit.table, id: edit.id, fields: { deleted_at: iso } })
         await store.put({
           ...DEFAULTS[edit.table],
           ...edit.fields,

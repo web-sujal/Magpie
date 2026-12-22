@@ -1,4 +1,5 @@
 import type { Day } from '@/domain/dates/dates'
+import { byPosition } from '@/domain/order/order'
 import type { Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
 
@@ -6,6 +7,17 @@ const live = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter
 
 export const tasksOnDay = async (db: MagpieDB, day: Day) => live(await db.tasks.where('scheduled_on').equals(day).toArray())
 export const tasksInList = async (db: MagpieDB, listId: string) => live(await db.tasks.where('list_id').equals(listId).toArray())
+
+export const liveSteps = async (db: MagpieDB, taskId: string) =>
+  live(await db.steps.where('task_id').equals(taskId).toArray()).sort(byPosition)
+export const liveLinks = async (db: MagpieDB, taskId: string) =>
+  live(await db.links.where('task_id').equals(taskId).toArray()).sort(byPosition)
+
+/** A task's steps and links as a repeat remembers them: nothing is ticked on a new day. */
+export const templateOf = async (db: MagpieDB, taskId: string) => ({
+  steps: (await liveSteps(db, taskId)).map(({ id, text }) => ({ id, text })),
+  links: (await liveLinks(db, taskId)).map(({ id, url, label }) => ({ id, url, label })),
+})
 
 /** Where a task lives: a day or a Someday list. */
 export type Place = { day: Day } | { listId: string }

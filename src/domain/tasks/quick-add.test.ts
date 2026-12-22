@@ -99,6 +99,48 @@ describe('typed times', () => {
     expect(describeQuickAdd(parsed, today, today)).toBe(hint)
   })
 
+  it.each([
+    ['Call mum tonight at 8', 'Call mum tonight', today, '20:00'],
+    ['Call mum at 8 tonight', 'Call mum tonight', today, '20:00'],
+    ['Call mum tonight at 10:30', 'Call mum tonight', today, '22:30'],
+    ['Run tomorrow morning at 7', 'Run in the morning', '2026-12-23', '07:00'],
+    ['Lunch at 12 in the afternoon', 'Lunch', today, '12:00'],
+    ['Dinner fri at 8 in the evening', 'Dinner', '2026-12-25', '20:00'],
+    ['Call the bank in 2 hours', 'Call the bank', today, '12:00'],
+    ['Call the bank in an hour and a half', 'Call the bank', today, '11:30'],
+    ['Call the bank in 1.5 hours', 'Call the bank', today, '11:30'],
+    ['Call the bank in 1 hour 20 mins', 'Call the bank', today, '11:20'],
+    ['Call the bank in half an hour', 'Call the bank', today, '10:30'],
+    ['Call the bank 45 minutes from now', 'Call the bank', today, '10:45'],
+    ['Call the bank in 15 hours', 'Call the bank', '2026-12-23', '01:00'],
+  ])('%s', (input, text, day, time) => {
+    expect(parseQuickAdd(input, { today, day: today, now: '10:00' })).toMatchObject({ text, day, time, also: [] })
+  })
+
+  it.each(['Party tonight at 2', 'Movie night, meet at 5', 'Meet me at 8 to call the night manager', 'Done within 2 hours'])(
+    'leaves the hour in "%s" alone',
+    (input) => expect(parse(input)!.time).toBeNull(),
+  )
+
+  it('several times are one task each, together on one day', () => {
+    const at = (input: string, now = '10:00') => parseQuickAdd(input, { today, day: today, now })
+    const pills = at('Take pills 8am and 8pm')
+    expect(pills).toMatchObject({ text: 'Take pills', day: today, time: '08:00', also: ['20:00'] })
+    expect(describeQuickAdd(pills, today, today)).toBe('8am and 8pm: 2 tasks')
+    expect(at('Take pills 8am and 8pm', '21:00')!.day).toBe('2026-12-23')
+    const daily = at('Take pills every day at 8am, 2pm and 8pm')
+    expect(daily).toMatchObject({ text: 'Take pills', time: '08:00', also: ['14:00', '20:00'], repeat: { rule: { freq: 'day' } } })
+    expect(describeQuickAdd(daily, today, today)).toBe('Every day at 8am, 2pm and 8pm: 3 tasks')
+  })
+
+  it('leaves times that are not decided, and lists typed into a task that exists', () => {
+    for (const text of ['Take pills 8am or 8pm', 'Shop between 8am and 8pm']) expect(parse(text)).toMatchObject({ text, marks: [] })
+    expect(parseQuickAdd('Take pills 8am and 8pm', { today, day: today, stays: true, editing: true })).toMatchObject({
+      time: null,
+      marks: [],
+    })
+  })
+
   it('a time that has passed today means tomorrow, unless the day was typed', () => {
     const at = (input: string, day: string | null) => parseQuickAdd(input, { today, day, now: '18:00' })!.day
     expect(at('Call the bank 5pm', today)).toBe('2026-12-23')

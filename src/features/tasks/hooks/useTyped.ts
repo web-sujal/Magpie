@@ -17,9 +17,10 @@ type Field = HTMLInputElement | HTMLTextAreaElement
  */
 export const useTyped = (day: Day | null, initial = '', stays = false) => {
   const today = useToday()
+  const editing = initial !== ''
   const [value, setValue] = useState(initial)
-  const [dismissed, setDismissed] = useState<string[]>(() => (initial ? allPhrases(initial, { today, day, stays }) : []))
-  const parsed = parseQuickAdd(value, { today, day, stays, now: timeOf(new Date()), dismissed })
+  const [dismissed, setDismissed] = useState<string[]>(() => (editing ? allPhrases(initial, { today, day, stays, editing }) : []))
+  const parsed = parseQuickAdd(value, { today, day, stays, editing, now: timeOf(new Date()), dismissed })
   const marks = parsed?.marks ?? []
 
   const set = (next: string) => {

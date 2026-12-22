@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { sortForDisplay } from '@/domain/order/order'
-import { occurrenceId, project } from '@/domain/repeat/occurrences'
+import { occurrenceId, project, takenKey } from '@/domain/repeat/occurrences'
+import { stepsFor } from '@/domain/repeat/template'
+import type { MagpieDB } from '@/data/db'
 import { at, freshDb, plain } from '@/test/db'
-import { addLink, addStep, updateLink, updateStep } from './details'
-import { tasksInList, tasksOnDay } from './queries'
-import { renameOccurrence, setRepeat, setTime } from './repeat'
+import { addLink, addStep, deleteStep, updateLink, updateStep } from './details'
+import { tasksInList, tasksOnDay, templateOf } from './queries'
+import { carryForward, renameOccurrence, setRepeat, setTime, type DetailChanges } from './repeat'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from './rollover'
 import { getSetting, setSetting } from './settings'
 import { addList, addTab, deleteTab } from './someday'
-import { addTask, deleteTask, moveTask, setDone } from './tasks'
+import { addTask, deleteTask, moveTask, renameTask, sendToDay, setDone, updateTask } from './tasks'
 
 const sat = '2026-12-12'
 
@@ -174,9 +176,9 @@ describe('Someday and details', () => {
     const { db } = freshDb()
     const id = await addTask(db, { day: sat }, 'Read', { now: at() })
     const link = await addLink(db, id!, 'https://example.com/a', undefined, { now: at() })
-    await updateLink(db, link!, { label: 'Notes', url: 'https://example.org/b' }, { now: at(1) })
+    await updateLink(db, id!, link!, { label: 'Notes', url: 'https://example.org/b' }, { now: at(1) })
     expect(await db.links.get(link!)).toMatchObject({ label: 'Notes', url: 'https://example.org/b' })
-    await updateLink(db, link!, { label: ' ', url: 'javascript:alert(1)' }, { now: at(2) })
+    await updateLink(db, id!, link!, { label: ' ', url: 'javascript:alert(1)' }, { now: at(2) })
     expect(await db.links.get(link!)).toMatchObject({ label: 'Notes', url: 'https://example.org/b' })
   })
 
@@ -184,7 +186,7 @@ describe('Someday and details', () => {
     const { db } = freshDb()
     const id = await addTask(db, { day: sat }, 'Trip', { now: at() })
     const step = await addStep(db, id!, 'Pack', { now: at() })
-    await updateStep(db, step!, { done: true }, { now: at(1) })
+    await updateStep(db, id!, step!, { done: true }, { now: at(1) })
     await setDone(db, id!, false, { now: at(2) })
     expect((await db.steps.get(step!))?.done).toBe(true)
   })
@@ -226,4 +228,148 @@ describe('times', () => {
     await undo.undo(db)
     expect(await db.series.get(first.series_id!)).toMatchObject({ ends_on: null, at_time: '19:00' })
   })
+})
+
+describe('changing a repeat', () => {
+  const none: DetailChanges = { notes: false, highlight: false, steps: [], links: [] }
+  const daily = async () => {
+    const { db, undo } = freshDb()
+    const id = (await addTask(db, { day: sat }, 'Gym every day at 7pm', { now: at() }))!
+    const seriesId = (await db.tasks.get(id))!.series_id!
+    const on = (day: string) => ({ series_id: seriesId, occurrence_on: day, id: occurrenceId(seriesId, day) })
+    return { db, undo, id, on }
+  }
+  /** What a day shows: stored tasks, and the repeats not stored yet. */
+  const shown = async (db: MagpieDB, day: string) => {
+    const taken = new Set((await db.tasks.toArray()).flatMap((t) => (t.series_id ? [takenKey(t.series_id, t.occurrence_on!)] : [])))
+    const series = await db.series.toArray()
+    const made = project(series, [day], sat, taken).map((p) => {
+      const s = series.find((x) => x.id === p.series_id)!
+      return { text: s.text, at: s.at_time, notes: s.notes, done: false, steps: stepsFor(s, p.id).map((x) => x.text) }
+    })
+    const stored = await Promise.all(
+      (await tasksOnDay(db, day)).map(async (t) => ({
+        text: t.text,
+        at: t.at_time,
+        notes: t.notes,
+        done: t.done_at !== null,
+        steps: (await templateOf(db, t.id)).steps.map((x) => x.text),
+      })),
+    )
+    return [...stored, ...made]
+  }
+
+  it.each([
+    ['time', (db: MagpieDB, ref: Parameters<typeof setTime>[1]) => setTime(db, ref, '20:00', { now: at(9) })],
+    ['rule', (db: MagpieDB, ref: Parameters<typeof setTime>[1]) => setRepeat(db, ref, { freq: 'day', interval: 1 }, { now: at(9) })],
+    ['name', (db: MagpieDB, ref: Parameters<typeof setTime>[1]) => renameOccurrence(db, ref, 'Swim', 'later', { now: at(9) })],
+  ])('a new %s does not double a later day already ticked, moved or deleted', async (_, change) => {
+    const { db, on } = await daily()
+    await setDone(db, on('2026-12-15'), true, { now: at(1) })
+    await sendToDay(db, on('2026-12-16'), '2026-12-15', { now: at(2) })
+    await deleteTask(db, on('2026-12-17'), { now: at(3) })
+    await change(db, on('2026-12-14'))
+    expect(await shown(db, '2026-12-15')).toHaveLength(2)
+    expect(await shown(db, '2026-12-16')).toHaveLength(0)
+    expect(await shown(db, '2026-12-17')).toHaveLength(0)
+    expect(await shown(db, '2026-12-18')).toHaveLength(1)
+  })
+
+  it('later days already opened take the change, except where they were changed on their own', async () => {
+    const { db, on } = await daily()
+    await updateTask(db, on('2026-12-15'), { notes: 'Bring towel' }, { now: at(1) })
+    await setTime(db, on('2026-12-14'), '20:00', { now: at(2) })
+    expect(await shown(db, '2026-12-15')).toMatchObject([{ at: '20:00', notes: 'Bring towel' }])
+    await updateTask(db, on('2026-12-14'), { notes: 'Legs' }, { now: at(3) })
+    await carryForward(db, on('2026-12-14').id, { ...none, notes: true }, { now: at(4) })
+    expect(await shown(db, '2026-12-15')).toMatchObject([{ notes: 'Bring towel' }])
+    expect(await shown(db, '2026-12-16')).toMatchObject([{ notes: 'Legs' }])
+    expect(await shown(db, '2026-12-13')).toMatchObject([{ notes: '', at: '19:00' }])
+  })
+
+  it('a step for one day stays there; one for later ones reaches every later day', async () => {
+    const { db, undo, on } = await daily()
+    await updateTask(db, on('2026-12-15'), { highlight: 'red' }, { now: at(1) })
+    await addStep(db, on('2026-12-14'), '20 more pushups', { now: at(2) })
+    const stretch = (await addStep(db, on('2026-12-14'), 'Stretch', { now: at(3) }))!
+    expect(await shown(db, '2026-12-16')).toMatchObject([{ steps: [] }])
+    await carryForward(db, on('2026-12-14'), { ...none, steps: [stretch] }, { now: at(4), undo })
+    expect(await shown(db, '2026-12-14')).toMatchObject([{ steps: ['20 more pushups', 'Stretch'] }])
+    for (const day of ['2026-12-15', '2026-12-16']) expect(await shown(db, day)).toMatchObject([{ steps: ['Stretch'] }])
+    expect(await shown(db, '2026-12-13')).toMatchObject([{ steps: [] }])
+
+    await updateStep(db, on('2026-12-14'), stretch, { text: 'Stretch well' }, { now: at(5) })
+    await carryForward(db, on('2026-12-14'), { ...none, steps: [stretch] }, { now: at(6) })
+    for (const day of ['2026-12-15', '2026-12-16']) expect(await shown(db, day)).toMatchObject([{ steps: ['Stretch well'] }])
+    await deleteStep(db, on('2026-12-14'), stretch, { now: at(7) })
+    await carryForward(db, on('2026-12-14'), { ...none, steps: [stretch] }, { now: at(8) })
+    for (const day of ['2026-12-15', '2026-12-16']) expect(await shown(db, day)).toMatchObject([{ steps: [] }])
+  })
+
+  it('undoing "later ones" puts every day back', async () => {
+    const { db, undo, on } = await daily()
+    await updateTask(db, on('2026-12-15'), { highlight: 'red' }, { now: at(1) })
+    const step = (await addStep(db, on('2026-12-14'), 'Stretch', { now: at(2) }))!
+    await carryForward(db, on('2026-12-14'), { ...none, steps: [step] }, { now: at(3), undo })
+    await undo.undo(db)
+    expect(await shown(db, '2026-12-14')).toMatchObject([{ steps: ['Stretch'] }])
+    for (const day of ['2026-12-15', '2026-12-16']) expect(await shown(db, day)).toMatchObject([{ steps: [] }])
+  })
+
+  it('a task that starts repeating gives its steps and links to every day, unticked', async () => {
+    const { db } = freshDb()
+    const id = (await addTask(db, { day: sat }, 'Gym', { now: at() }))!
+    const step = (await addStep(db, id, 'Warm up', { now: at() }))!
+    await addLink(db, id, 'https://example.com', 'Plan', { now: at() })
+    await updateStep(db, id, step, { done: true }, { now: at() })
+    await renameTask(db, id, 'Gym every day', { now: at(1) })
+    const [series] = await db.series.toArray()
+    const next = { series_id: series.id, occurrence_on: '2026-12-13', id: occurrenceId(series.id, '2026-12-13') }
+    const [mine] = stepsFor(series, next.id)
+    // Ticking a step on a day nobody has opened stores that day whole.
+    await updateStep(db, next, mine.id, { done: true }, { now: at(2) })
+    expect(await db.steps.get(mine.id)).toMatchObject({ task_id: next.id, text: 'Warm up', done: true })
+    expect((await templateOf(db, next.id)).links).toMatchObject([{ url: 'https://example.com/', label: 'Plan' }])
+    expect(await db.tasks.get(next.id)).toMatchObject({ text: 'Gym', scheduled_on: '2026-12-13' })
+  })
+
+  it('undoing a tick on a day nobody had opened leaves the task there', async () => {
+    const { db, undo, on } = await daily()
+    await setDone(db, on('2026-12-14'), true, { now: at(1), undo })
+    await undo.undo(db)
+    expect(await shown(db, '2026-12-14')).toMatchObject([{ text: 'Gym', done: false }])
+  })
+
+  it('stopping a repeat frees later days that were opened, so editing one cannot start it again', async () => {
+    const { db, on } = await daily()
+    await updateTask(db, on('2026-12-16'), { notes: 'Bring towel' }, { now: at(1) })
+    await setRepeat(db, on('2026-12-14'), null, { now: at(2) })
+    expect(await db.tasks.get(on('2026-12-16').id)).toMatchObject({ series_id: null, notes: 'Bring towel' })
+    expect(await shown(db, '2026-12-15')).toHaveLength(0)
+  })
+})
+
+it('"8am and 8pm" adds a task for each, and one undo takes both back', async () => {
+  const now = new Date(2026, 11, 12, 7, 0).getTime()
+  const { db, undo } = freshDb()
+  await addTask(db, { day: sat }, 'Take pills every day 8am and 8pm', { now, undo })
+  const rows = sortForDisplay(await tasksOnDay(db, sat)).open
+  expect(rows.map((t) => [t.text, t.at_time])).toEqual([
+    ['Take pills', '08:00'],
+    ['Take pills', '20:00'],
+  ])
+  expect(await db.series.count()).toBe(2)
+  await undo.undo(db)
+  expect(await tasksOnDay(db, sat)).toHaveLength(0)
+})
+
+it('a task left from an earlier day says so until it is sent to another one', async () => {
+  const { db } = freshDb()
+  const id = (await addTask(db, { day: '2026-12-10' }, 'Pay rent', { now: at() }))!
+  const from = async () => (await db.tasks.get(id))!.rolled_from
+  await rollover(db, sat, { now: at(1) })
+  await moveTask(db, id, { day: sat }, 0, { now: at(2) })
+  expect(await from()).toBe('2026-12-10')
+  await sendToDay(db, id, '2026-12-14', { now: at(3) })
+  expect(await from()).toBeNull()
 })

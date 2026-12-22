@@ -89,9 +89,17 @@ describe('a button on a notification', () => {
       dayOf: async () => [],
     } as unknown as DevicePort
     const ok = await actOnTask({ store, devices }, 'me', { series_id: null, occurrence_on: null, ...target }, action, 'Asia/Calcutta', now)
-    return { ok, change: pushed[0] }
+    return { ok, change: pushed[0], rest: pushed.slice(1) }
   }
-  const series = { id: '5d2f3f6e-1c57-4a53-9f43-0e6f6d1f1c11', text: 'Gym', highlight: null, notes: '', at_time: '22:30', deleted_at: null }
+  const series = {
+    id: '5d2f3f6e-1c57-4a53-9f43-0e6f6d1f1c11',
+    text: 'Gym',
+    highlight: null,
+    notes: '',
+    at_time: '22:30',
+    steps: [{ id: 'warm', text: 'Warm up' }],
+    deleted_at: null,
+  }
 
   it('Done ticks it, and nothing else about it changes', async () => {
     const { change } = await act({ id: 'bank', done_at: null, deleted_at: null }, 'done')
@@ -110,16 +118,19 @@ describe('a button on a notification', () => {
   it('a repeat nobody had opened is stored whole', async () => {
     const day = '2026-12-22'
     const target = { id: occurrenceId(series.id, day), series_id: series.id, occurrence_on: day }
-    const { change } = await act(null, 'done', target)
+    const { change, rest } = await act(null, 'done', target)
     expect(change).toMatchObject({
       id: target.id,
       fields: { text: 'Gym', scheduled_on: day, series_id: series.id, done_at: NOW.toISOString() },
     })
+    expect(rest).toMatchObject([
+      { table: 'steps', fields: { task_id: target.id, text: 'Warm up', done: false }, clocks: { text: expect.any(String) } },
+    ])
     expect((await act(null, 'done', { ...target, id: 'made-up' })).ok).toBe(false)
   })
 
   it('leaves a task that is already done or deleted alone', async () => {
-    expect(await act({ id: 'bank', done_at: 'x', deleted_at: null }, 'later')).toEqual({ ok: true, change: undefined })
-    expect(await act({ id: 'bank', done_at: null, deleted_at: 'x' }, 'done')).toEqual({ ok: true, change: undefined })
+    expect(await act({ id: 'bank', done_at: 'x', deleted_at: null }, 'later')).toEqual({ ok: true, change: undefined, rest: [] })
+    expect(await act({ id: 'bank', done_at: null, deleted_at: 'x' }, 'done')).toEqual({ ok: true, change: undefined, rest: [] })
   })
 })

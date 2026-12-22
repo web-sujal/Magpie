@@ -40,6 +40,19 @@ export const storeContract = (name: string, tenants: () => Promise<[Tenant, Tena
       expect(pulled.rev).toBe(pushed.rev)
     })
 
+    it('a repeat keeps the steps and links it gives to each day, and can go back to none', async () => {
+      const [a] = await tenants()
+      const id = crypto.randomUUID()
+      const steps = [{ id: crypto.randomUUID(), text: 'Warm up' }]
+      const links = [{ id: crypto.randomUUID(), url: 'https://example.com/', label: 'Plan' }]
+      const series = (fields: Record<string, unknown>, minute: number): Change => ({ ...task(id, fields, minute), table: 'series' })
+      const row = async () => (await a.store.pull(a.userId, 0, 1000)).rows.find((r) => r.row.id === id)?.row
+      await a.store.push(a.userId, [series({ rule: { freq: 'day', interval: 1 }, starts_on: '2026-12-12', text: 'Gym', steps, links }, 0)])
+      expect(await row()).toMatchObject({ steps, links })
+      await a.store.push(a.userId, [series({ steps: null }, 1)])
+      expect(await row()).toMatchObject({ steps: null, links })
+    })
+
     it('pushing the same change twice changes nothing the second time', async () => {
       const [a] = await tenants()
       const id = crypto.randomUUID()

@@ -1,14 +1,16 @@
+import { generateNKeysBetween } from 'fractional-indexing'
 import { addDays, dayOf, type Day } from '@/domain/dates/dates'
 import { timeOf } from '@/domain/dates/time'
 import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, type Projection } from '@/domain/repeat/occurrences'
+import { occurrenceRows } from '@/domain/repeat/template'
 import { parseQuickAdd } from '@/domain/tasks/quick-add'
-import { LIMITS, type Highlight, type Task } from '@/domain/tasks/types'
+import { DEFAULTS, LIMITS, type Highlight, type Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
 import { newId } from '../ids'
 import { run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
-import { mustGet, placeFields, placeOf, tasksIn, type Place } from './queries'
+import { mustGet, placeFields, placeOf, tasksIn, templateOf, type Place } from './queries'
 
 /** A stored task, or a repeat occurrence that is only projected so far. */
 export type TaskRef = string | Projection
@@ -22,58 +24,55 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
   const stored = await db.tasks.get(ref.id)
   if (stored) return { task: stored, edits: [] }
   const series = await mustGet(db.series.get(ref.series_id), 'Repeat')
-  const fields = {
-    kind: 'task' as const,
-    text: series.text,
-    highlight: series.highlight,
-    notes: series.notes,
-    at_time: series.at_time ?? null,
-    scheduled_on: ref.occurrence_on,
-    list_id: null,
-    position: keyAfterLastOpen(await tasksIn(db, { day: ref.occurrence_on })),
-    series_id: series.id,
-    occurrence_on: ref.occurrence_on,
-  }
-  const task = { ...fields, id: ref.id, done_at: null, folded: false, rolled_from: null, deleted_at: null } as Task
-  return { task, edits: [{ table: 'tasks', id: ref.id, fields }] }
+  const position = keyAfterLastOpen(await tasksIn(db, { day: ref.occurrence_on }))
+  const edits = occurrenceRows(series, ref.id, ref.occurrence_on, position).map((row): Edit => ({ ...row, storing: true }))
+  const task = { ...DEFAULTS.tasks, ...edits[0].fields, id: ref.id } as Task
+  return { task, edits }
 }
 
 /** `dismissed`: phrases the user turned back into plain text while typing. */
 export type TypedCtx = Ctx & { dismissed?: readonly string[] }
 
-const parseTyped = (input: string, day: Day | null, ctx: TypedCtx, stays = false) => {
+const parseTyped = (input: string, day: Day | null, ctx: TypedCtx, options: { stays?: boolean; editing?: boolean } = {}) => {
   const now = new Date(ctx.now ?? Date.now())
-  return parseQuickAdd(input, { today: dayOf(now), now: timeOf(now), day, stays, dismissed: ctx.dismissed })
+  return parseQuickAdd(input, { today: dayOf(now), now: timeOf(now), day, ...options, dismissed: ctx.dismissed })
 }
 
 /**
  * Add what was typed: a task, a heading ("# "), or a repeating task ("… every
  * weekend"). A typed date wins over the place it was typed in, and a repeat
- * starts on its first real day.
+ * starts on its first real day. "8am and 8pm" makes one task for each time.
+ * Returns the first one's id.
  */
 export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: TypedCtx = {}): Promise<string | null> => {
   const parsed = parseTyped(input, 'day' in place ? place.day : null, ctx)
   if (!parsed) return null
-  const { text, kind, day, time, repeat } = parsed
+  const { text, kind, day, time, also, repeat } = parsed
   const to: Place = day ? { day } : place
-  let id = newId()
+  let first: string | null = null
 
   await run(
     db,
     async () => {
-      const base = { ...placeFields(to), position: keyAfterLastOpen(await tasksIn(db, to)), text, kind, at_time: time }
-      if (!repeat || !day) return [{ table: 'tasks', id, fields: base }]
-      const seriesId = newId()
-      id = occurrenceId(seriesId, day)
-      return [
-        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '', at_time: time } },
-        { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: day } },
-      ]
+      const times = [time, ...also]
+      const last = sortForDisplay(await tasksIn(db, to)).open.at(-1)?.position ?? null
+      const positions = generateNKeysBetween(last, null, times.length)
+      return times.flatMap((at_time, i): Edit[] => {
+        const base = { ...placeFields(to), position: positions[i], text, kind, at_time }
+        const seriesId = repeat && day ? newId() : null
+        const id = seriesId ? occurrenceId(seriesId, day!) : newId()
+        first ??= id
+        if (!seriesId) return [{ table: 'tasks', id, fields: base }]
+        return [
+          { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '', at_time } },
+          { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: day } },
+        ]
+      })
     },
     { ...ctx, label: 'Add' },
   )
 
-  return id
+  return first
 }
 
 /**
@@ -88,7 +87,9 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
       const plain = input.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
       if (!plain) return []
       const parsed =
-        task.kind === 'task' ? parseTyped(input, task.series_id ? null : task.scheduled_on, ctx, task.scheduled_on !== null) : null
+        task.kind === 'task'
+          ? parseTyped(input, task.series_id ? null : task.scheduled_on, ctx, { stays: task.scheduled_on !== null, editing: true })
+          : null
       if (parsed?.kind !== 'task') return [...edits, { table: 'tasks', id: task.id, fields: { text: plain } }]
 
       const { text, day, time, repeat } = parsed
@@ -102,7 +103,15 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
         {
           table: 'series',
           id: seriesId,
-          fields: { ...repeat, starts_on: day, text, highlight: task.highlight, notes: task.notes, at_time: time ?? task.at_time ?? null },
+          fields: {
+            ...repeat,
+            starts_on: day,
+            text,
+            highlight: task.highlight,
+            notes: task.notes,
+            at_time: time ?? task.at_time ?? null,
+            ...(await templateOf(db, task.id)),
+          },
         },
         { table: 'tasks', id: task.id, fields: { ...fields, series_id: seriesId, occurrence_on: day } },
       ]
@@ -162,7 +171,8 @@ export const toggleFold = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
 /**
  * Move a task to `index` among the open tasks of `to` (counted without it).
  * A folded heading moves with its tasks. Moving a repeat keeps it in its series.
- * Moving into a folded group opens it.
+ * Moving into a folded group opens it. On another day or list it was put there
+ * on purpose, so it no longer says which day it was left from.
  */
 export const moveTask = (db: MagpieDB, ref: TaskRef, to: Place, index: number, ctx: Ctx = {}) =>
   run(
@@ -174,13 +184,16 @@ export const moveTask = (db: MagpieDB, ref: TaskRef, to: Place, index: number, c
         task.kind === 'heading' && task.folded
           ? (groupByHeadings(sortForDisplay(fromRows).open).find((g) => g.heading?.id === task.id)?.tasks ?? [])
           : []
+      const left = 'day' in to && to.day === task.scheduled_on ? {} : { rolled_from: null }
       const ids = new Set([task.id, ...moving.map((t) => t.id)])
       const others = sortForDisplay((await tasksIn(db, to)).filter((t) => !ids.has(t.id))).open.sort(byPosition)
       const { positions, rekeyed } = placeManyAt(others, index, ids.size)
 
       const out: Edit[] = [...edits]
       for (const r of rekeyed) out.push({ table: 'tasks', id: r.id, fields: { position: r.position } })
-      ;[task, ...moving].forEach((t, i) => out.push({ table: 'tasks', id: t.id, fields: { ...placeFields(to), position: positions[i] } }))
+      ;[task, ...moving].forEach((t, i) =>
+        out.push({ table: 'tasks', id: t.id, fields: { ...placeFields(to), ...left, position: positions[i] } }),
+      )
 
       // Dropped under a folded heading: open it so the task is not hidden.
       const above = others[index - 1]
@@ -198,7 +211,10 @@ export const sendToDay = (db: MagpieDB, ref: TaskRef, day: Day, ctx: Ctx = {}) =
     async () => {
       const { task, edits } = await ensureStored(db, ref)
       const rows = (await tasksIn(db, { day })).filter((t) => t.id !== task.id)
-      return [...edits, { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), position: keyAfterLastOpen(rows) } }]
+      return [
+        ...edits,
+        { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), rolled_from: null, position: keyAfterLastOpen(rows) } },
+      ]
     },
     { ...ctx, label: 'Move' },
   )

@@ -18,18 +18,22 @@ import { useUI } from '@/features/shell/store'
 import { HIGHLIGHT_CLASS } from '@/features/tasks/components/task-row'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
+import type { DetailChanges } from '@/data/commands/repeat'
 import { useDetails } from '../hooks/useDetails'
 import { useDetailsActions } from '../hooks/useDetailsActions'
 import Notes from './notes'
 import OptionRow from './option-row'
 import RepeatEditor, { repeatLabel } from './repeat-editor'
 import Resources from './resources'
+import ScopeQuestion from './scope-question'
 import Steps from './steps'
 import TimeEditor from './time-editor'
 
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const HIGHLIGHT_NAME: Record<Highlight, string> = { red: 'Red', amber: 'Amber', blue: 'Blue', teal: 'Teal' }
+
+const UNCHANGED: DetailChanges = { notes: false, highlight: false, steps: [], links: [] }
 
 export type DetailsPosition = 'right' | 'left' | 'centre'
 
@@ -50,6 +54,8 @@ const Panel = () => {
   const actions = useDetailsActions()
   const [title, setTitle] = useState<string | null>(null)
   const [askScope, setAskScope] = useState<string | null>(null)
+  // Changed on this day of a repeat, and not yet said whether later ones get it too.
+  const [changed, setChanged] = useState(UNCHANGED)
   const close = () => set({ details: null })
   const phone = usePhone()
   useBackLayer(phone, close)
@@ -86,6 +92,22 @@ const Panel = () => {
       set({ details: next, selection: next })
     }
   }
+
+  const edit = (patch: { notes: string } | { highlight: Highlight | null }) => {
+    void tasks.edit(ref, patch)
+    setChanged((was) => ({ ...was, ...('notes' in patch ? { notes: true } : { highlight: true }) }))
+  }
+  const changedRow = (table: 'steps' | 'links', id: string | null) => {
+    if (id) setChanged((was) => ({ ...was, [table]: [...new Set([...was[table], id])] }))
+  }
+  // Putting a note or colour back to what the repeat has leaves nothing to ask.
+  const askLater =
+    task.repeats &&
+    series !== null &&
+    ((changed.notes && task.notes !== series.notes) ||
+      (changed.highlight && task.highlight !== series.highlight) ||
+      changed.steps.length > 0 ||
+      changed.links.length > 0)
 
   const where = task.scheduled_on
     ? `${task.scheduled_on === today ? 'Today' : task.scheduled_on === addDays(today, 1) ? 'Tomorrow' : DAY[weekdayOf(task.scheduled_on)]}, ${DAY[weekdayOf(task.scheduled_on)]} ${parts(task.scheduled_on).date} ${MONTHS[parts(task.scheduled_on).month - 1]}`
@@ -200,43 +222,37 @@ const Panel = () => {
           </div>
 
           {askScope && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-secondary-container p-3 text-on-secondary-container">
-              <span className="flex-1 text-[14px] font-semibold">Rename which ones?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  void actions.renameOccurrence(ref, askScope, 'one')
-                  setAskScope(null)
-                }}
-                className="h-9 rounded-full bg-bg px-3.5 text-[13px] font-bold text-text"
-              >
-                Just this one
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void actions.renameOccurrence(ref, askScope, 'later')
-                  setAskScope(null)
-                }}
-                className="h-9 rounded-full bg-secondary px-3.5 text-[13px] font-bold text-on-secondary"
-              >
-                This and later ones
-              </button>
-            </div>
+            <ScopeQuestion
+              question="Rename which ones?"
+              onOne={() => {
+                void actions.renameOccurrence(ref, askScope, 'one')
+                setAskScope(null)
+              }}
+              onLater={() => {
+                void actions.renameOccurrence(ref, askScope, 'later')
+                setAskScope(null)
+              }}
+            />
           )}
 
           <div className="pl-11">
-            <Notes value={task.notes} onChange={(notes) => void tasks.edit(ref, { notes })} />
+            <Notes value={task.notes} onChange={(notes) => edit({ notes })} />
           </div>
 
           {task.kind === 'task' && (
             <div className="pl-10">
               <Steps
                 steps={steps}
-                onAdd={(text) => void actions.addStep(ref, text)}
-                onToggle={(id, done) => void actions.updateStep(id, { done })}
-                onRename={(id, text) => void actions.updateStep(id, { text })}
-                onDelete={(id) => void actions.deleteStep(id)}
+                onAdd={async (text) => changedRow('steps', await actions.addStep(ref, text))}
+                onToggle={(id, done) => void actions.updateStep(ref, id, { done })}
+                onRename={(id, text) => {
+                  void actions.updateStep(ref, id, { text })
+                  changedRow('steps', id)
+                }}
+                onDelete={(id) => {
+                  void actions.deleteStep(ref, id)
+                  changedRow('steps', id)
+                }}
               />
             </div>
           )}
@@ -246,9 +262,19 @@ const Panel = () => {
             <Resources
               links={links}
               taskText={task.text}
-              onAdd={(url) => actions.addLink(ref, url)}
-              onEdit={(id, patch) => void actions.updateLink(id, patch)}
-              onRemove={(id) => void actions.removeLink(id)}
+              onAdd={async (url) => {
+                const id = await actions.addLink(ref, url)
+                changedRow('links', id)
+                return id
+              }}
+              onEdit={(id, patch) => {
+                void actions.updateLink(ref, id, patch)
+                changedRow('links', id)
+              }}
+              onRemove={(id) => {
+                void actions.removeLink(ref, id)
+                changedRow('links', id)
+              }}
             />
           </div>
 
@@ -303,7 +329,7 @@ const Panel = () => {
                 <button
                   type="button"
                   aria-pressed={!task.highlight}
-                  onClick={() => void tasks.edit(ref, { highlight: null })}
+                  onClick={() => edit({ highlight: null })}
                   className={cn('h-9 rounded-full px-3.5 text-[13px] font-bold', !task.highlight ? 'bg-text text-bg' : 'bg-surface-high')}
                 >
                   None
@@ -313,7 +339,7 @@ const Panel = () => {
                     key={h}
                     type="button"
                     aria-pressed={task.highlight === h}
-                    onClick={() => void tasks.edit(ref, { highlight: h })}
+                    onClick={() => edit({ highlight: h })}
                     className={cn(
                       'h-9 rounded-full px-3.5 text-[13px] font-bold outline-2 outline-offset-1',
                       HIGHLIGHT_CLASS[h],
@@ -327,6 +353,18 @@ const Panel = () => {
             </OptionRow>
           </div>
         </div>
+
+        {askLater && (
+          <ScopeQuestion
+            question="Saved here. Later ones too?"
+            className="mx-5 animate-pop"
+            onOne={() => setChanged(UNCHANGED)}
+            onLater={() => {
+              void actions.carryForward(ref, changed)
+              setChanged(UNCHANGED)
+            }}
+          />
+        )}
 
         <footer className="flex items-center gap-2 px-7 pt-2.5 pb-4 text-[12.5px] font-semibold text-text-muted">
           {!phone && (

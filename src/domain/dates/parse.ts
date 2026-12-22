@@ -63,7 +63,8 @@ const exact = (year: number, month: number, date: number) => {
 const dayFirst = (a: number, b: number) => (b > 12 && a <= 12 ? { date: b, month: a } : { date: a, month: b })
 
 /** At the end of the text, or with only a time after it. */
-export const atEnd = (after: string) => /^[\s.,!?)]*($|(at\s+)?\d{1,2}(:\d\d|\s?[ap]m)|at\s+(noon|midnight))/i.test(after)
+export const atEnd = (after: string) =>
+  /^[\s.,!?)]*($|(at\s+)?\d{1,2}(:\d\d|\s?[ap]m)|at\s+(noon|midnight|\d{1,2}\s+(in\s+the|at\s+night)))/i.test(after)
 const afterPreposition = (before: string) => /(^|\s)(on|by|due|for|starting|from|until|till)\s+(the\s+)?$/i.test(before)
 
 type Match = { g: Record<string, string | undefined>; today: Day; before: string; after: string }

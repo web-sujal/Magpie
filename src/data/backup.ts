@@ -30,11 +30,27 @@ const rule: Check = (v) => {
   )
 }
 
+const each =
+  (check: (entry: Record<string, unknown>) => boolean): Check =>
+  (v) =>
+    Array.isArray(v) && v.every((entry) => typeof entry === 'object' && entry !== null && uuid(entry.id) && check(entry))
+const link: Check = (v) => typeof v === 'string' && safeUrl(v) !== null
+
 /** The fields kept from each table. Anything else in the file, such as whose it was, is left out. */
 const SHAPE: Record<TableName, Record<string, Check>> = {
   tabs: { name: text, position: text },
   lists: { tab_id: uuid, name: text, position: text },
-  series: { rule, starts_on: day, ends_on: orNull(day), text, highlight, notes: text, at_time: orNull(isTime) },
+  series: {
+    rule,
+    starts_on: day,
+    ends_on: orNull(day),
+    text,
+    highlight,
+    notes: text,
+    at_time: orNull(isTime),
+    steps: orNull(each((s) => text(s.text))),
+    links: orNull(each((l) => link(l.url) && text(l.label))),
+  },
   tasks: {
     kind: (v) => v === 'task' || v === 'heading',
     text,
@@ -51,9 +67,11 @@ const SHAPE: Record<TableName, Record<string, Check>> = {
     at_time: orNull(isTime),
   },
   steps: { task_id: uuid, text, done: flag, position: text },
-  links: { task_id: uuid, url: (v) => typeof v === 'string' && safeUrl(v) !== null, label: text, position: text },
+  links: { task_id: uuid, url: link, label: text, position: text },
   settings: { key: text, value: () => true },
 }
+
+const LATER_FIELDS = new Set(['at_time', 'steps', 'links'])
 
 const readRow = (table: TableName, raw: unknown): BackupRow | null => {
   if (typeof raw !== 'object' || raw === null) return null
@@ -61,8 +79,8 @@ const readRow = (table: TableName, raw: unknown): BackupRow | null => {
   if (!uuid(row.id)) return null
   const fields: Record<string, unknown> = {}
   for (const [name, check] of Object.entries(SHAPE[table])) {
-    // Files made before reminders existed have no times.
-    const value = name === 'at_time' ? (row[name] ?? null) : row[name]
+    // Older files have no times, and no steps or links on their repeats.
+    const value = LATER_FIELDS.has(name) ? (row[name] ?? null) : row[name]
     if (!check(value)) return null
     fields[name] = value
   }
