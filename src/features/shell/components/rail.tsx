@@ -2,16 +2,18 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Logo from '@/components/shared/logo'
 import Avatar from '@/features/account/components/avatar'
 import { cn } from '@/lib/cn'
 import { useNavItems } from '../nav'
 
-/** Slim left rail: icon and small label, avatar at the bottom for Settings. */
+/** Slim left rail: the logo, icon and small label, avatar at the bottom for Settings. */
 const Rail = () => {
   const path = usePathname()
   const { items } = useNavItems()
   return (
     <nav aria-label="Main" className="flex w-24 shrink-0 flex-col items-center gap-2 py-6">
+      <Logo className="mb-4 w-11 text-secondary" />
       {items.map(({ href, label, icon: Icon }) => {
         const active = path === href
         return (
