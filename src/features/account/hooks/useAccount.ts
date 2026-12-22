@@ -7,6 +7,7 @@ import { db } from '@/data'
 import { ALL_STORES } from '@/data/db'
 import { pushAll } from '@/sync/engine'
 import { fetchTransport } from '@/sync/transport'
+import { stopReminders } from '@/features/reminders/hooks/useReminders'
 import { syncEngine } from './useSync'
 
 export type Account = { userId: string; email: string } | null
@@ -39,6 +40,8 @@ export const useAccountActions = () =>
         } catch {
           return { ok: false as const, error: 'unsent' as const }
         }
+        // While still signed in, so the server can forget this browser.
+        await stopReminders()
         await signOut()
         const device = await db.getMeta('device')
         await db.transaction('rw', ALL_STORES as unknown as string[], async () => {

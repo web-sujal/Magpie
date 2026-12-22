@@ -1,14 +1,17 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useMemo } from 'react'
 import { feedback } from '@/lib/feedback'
 import { db, undo } from '@/data'
 import { useToast } from '@/features/shell/toast'
 import { dayName, dayOf } from '@/domain/dates/dates'
+import { timeLabel } from '@/domain/dates/time'
 import { onScreen } from '@/features/keyboard/hooks/useBoard'
 import { useUI } from '@/features/shell/store'
 import { HIGHLIGHTS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
+import { pushSupported } from '@/lib/push'
 import { placeKey } from './drop'
 import {
   addTask,
@@ -34,18 +37,34 @@ const sayWhere = async (id: string | null, verb: string) => {
   })
 }
 
+/** The first time a task gets a time while reminders are off here, offer them. Once per browser, never again. */
+const offerReminders = async (id: string | null, openSettings: () => void) => {
+  const time = id && (await db.tasks.get(id))?.at_time
+  if (!time || !pushSupported() || (await db.getMeta('reminders')) || (await db.getMeta('remindersOffered'))) return
+  await db.setMeta('remindersOffered', true)
+  useToast.getState().show({
+    message: `Want a nudge at ${timeLabel(time)}?`,
+    action: { label: 'Turn on', run: openSettings },
+  })
+}
+
 // One highlight change at a time: a quick second press must see the colour the first one saved.
 let highlightQueue: Promise<unknown> = Promise.resolve()
 
 /** Task commands bound to the device database and the undo stack. Each one also plays its sound and vibration, here only. */
-export const useTaskActions = () =>
-  useMemo(
+export const useTaskActions = () => {
+  const router = useRouter()
+  return useMemo(
     () => ({
       /** `dismissed`: phrases turned back into plain text while typing. */
       add: async (place: Place, text: string, dismissed?: readonly string[]) => {
         feedback('add')
         const id = await addTask(db, place, text, { undo, dismissed })
         await sayWhere(id, 'Added to')
+        await offerReminders(id, () => {
+          useUI.getState().set({ adding: null, selection: null })
+          router.push('/settings#reminders')
+        })
         return id
       },
       rename: async (ref: TaskRef, text: string, dismissed?: readonly string[]) => {
@@ -81,5 +100,6 @@ export const useTaskActions = () =>
       },
       undo: () => undo.undo(db),
     }),
-    [],
+    [router],
   )
+}
