@@ -54,7 +54,8 @@ const Panel = () => {
   // Esc leaves a field first, then closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      // The move picker is open on top, and closes itself.
+      if (e.key !== 'Escape' || useUI.getState().commandOpen) return
       e.stopPropagation()
       if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur()
       else close()
@@ -119,8 +120,17 @@ const Panel = () => {
         )}
       >
         <header className="flex items-center gap-2 px-7 pt-6 pb-2 text-[14px] font-semibold text-text-muted">
-          {task.scheduled_on ? <CalendarDays className="size-4.5" /> : <ListTodo className="size-4.5" />}
-          <span className="flex-1">{where}</span>
+          <button
+            type="button"
+            title="Move to…"
+            onClick={() => set({ selection, commandOpen: true, commandMode: 'move' })}
+            className="-ml-3 flex h-9 min-w-0 items-center gap-2 rounded-full px-3 transition-morph hover:bg-surface-high active:rounded-xl active:bg-surface-high"
+          >
+            {task.scheduled_on ? <CalendarDays className="size-4.5" /> : <ListTodo className="size-4.5" />}
+            <span className="truncate">{where}</span>
+            <ChevronDown className="size-4" />
+          </button>
+          <span className="flex-1" />
           <button
             type="button"
             aria-label="Previous task"

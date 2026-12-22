@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Check, PanelBottomOpen, Trash2, X } from '@/components/icons'
+import { ArrowRight, Check, PanelBottomOpen, Tomorrow, Trash2, X } from '@/components/icons'
 import { addDays } from '@/domain/dates/dates'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
@@ -10,7 +10,7 @@ const Tool = ({ label, onClick, children }: { label: string; onClick: () => void
   <button
     type="button"
     onClick={onClick}
-    className="flex h-13 min-w-13 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-bold active:scale-95"
+    className="flex h-13 min-w-13 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] font-bold active:scale-95"
   >
     {children}
     {label}
@@ -50,6 +50,9 @@ const TaskToolbar = () => {
             clear()
           }}
         >
+          <Tomorrow className="size-5" />
+        </Tool>
+        <Tool label="Move" onClick={() => set({ commandOpen: true, commandMode: 'move' })}>
           <ArrowRight className="size-5" />
         </Tool>
         <Tool label="Details" onClick={() => set({ details: selection })}>
@@ -68,7 +71,7 @@ const TaskToolbar = () => {
           type="button"
           aria-label="Close"
           onClick={clear}
-          className="ml-1 grid size-12 place-items-center rounded-full bg-surface-highest active:scale-95"
+          className="ml-0.5 grid size-12 place-items-center rounded-full bg-surface-highest active:scale-95"
         >
           <X className="size-5" />
         </button>

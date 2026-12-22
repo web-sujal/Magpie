@@ -1,48 +1,40 @@
 'use client'
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { parts, weekdayOf } from '@/domain/dates/dates'
+import { useMemo } from 'react'
 import { byPosition } from '@/domain/order/order'
+import { searchTasks } from '@/domain/tasks/search'
 import { db } from '@/data'
 
-export type Found = { id: string; text: string; where: string; scheduled_on: string | null; list_id: string | null }
-export type Destination = { kind: 'list'; id: string; name: string; tab: string }
+export type Destination = { id: string; name: string; tabId: string; tab: string }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const dayLabel = (day: string) => {
-  const w = weekdayOf(day)
-  return `${w[0].toUpperCase()}${w.slice(1)} ${parts(day).date} ${MONTHS[parts(day).month - 1]}`
-}
+const LIMIT = 50
 
-/** Open tasks whose text contains the query, and the Someday lists (for "move to"). */
-export const useSearch = (query: string) =>
-  useLiveQuery(async () => {
-    const q = query.trim().toLowerCase()
-    const [tabs, lists] = await Promise.all([db.tabs.toArray(), db.lists.toArray()])
-    const liveTabs = tabs.filter((t) => !t.deleted_at)
-    const liveLists = lists.filter((l) => !l.deleted_at && liveTabs.some((t) => t.id === l.tab_id))
-    const tabName = (id: string) => liveTabs.find((t) => t.id === id)?.name ?? ''
-    const listName = (id: string | null) => liveLists.find((l) => l.id === id)?.name ?? 'Someday'
-
-    const found: Found[] = q
-      ? (
-          await db.tasks
-            .filter((t) => !t.deleted_at && !t.done_at && t.text.toLowerCase().includes(q))
-            .limit(8)
-            .toArray()
-        ).map((t) => ({
-          id: t.id,
-          text: t.text,
-          where: t.scheduled_on ? dayLabel(t.scheduled_on) : listName(t.list_id),
-          scheduled_on: t.scheduled_on,
-          list_id: t.list_id,
-        }))
-      : []
-
-    const destinations: Destination[] = liveTabs
+/**
+ * Tasks matching the query, and the live Someday lists. Everything is read once
+ * and searched as you type, so Enter never acts on an older query's results.
+ * Undefined while that first read runs.
+ */
+export const useSearch = (query: string) => {
+  const data = useLiveQuery(async () => {
+    const [tabs, lists, tasks, steps, links] = await Promise.all([
+      db.tabs.toArray(),
+      db.lists.toArray(),
+      db.tasks.toArray(),
+      db.steps.toArray(),
+      db.links.toArray(),
+    ])
+    const destinations = tabs
+      .filter((t) => !t.deleted_at)
       .sort(byPosition)
-      .flatMap((t) => liveLists.filter((l) => l.tab_id === t.id).sort(byPosition))
-      .map((l) => ({ kind: 'list', id: l.id, name: l.name, tab: tabName(l.tab_id) }))
+      .flatMap((t) =>
+        lists
+          .filter((l) => l.tab_id === t.id && !l.deleted_at)
+          .sort(byPosition)
+          .map((l): Destination => ({ id: l.id, name: l.name, tabId: t.id, tab: t.name })),
+      )
+    return { tasks, steps, links, destinations }
+  }, [])
 
-    return { found, destinations }
-  }, [query])
+  return useMemo(() => data && { found: searchTasks(data, query, LIMIT), destinations: data.destinations }, [data, query])
+}
