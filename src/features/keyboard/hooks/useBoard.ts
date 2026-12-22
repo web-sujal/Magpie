@@ -23,8 +23,9 @@ export const useBoardStore = create<Board>((set) => ({
 
 export const orderedColumns = () => Object.values(useBoardStore.getState().columns).sort((a, b) => a.order - b.order)
 
-/** Is this day or list on screen now? `id` comes from placeKey. */
-export const onScreen = (id: string) => id in useBoardStore.getState().columns
+/** Is this day or list on screen now? `id` comes from placeKey. An empty day has no column to move through, but it is there. */
+export const onScreen = (id: string) =>
+  id in useBoardStore.getState().columns || document.querySelector(`[data-place="${CSS.escape(id)}"]`) !== null
 
 /** Register a column's visible items for keyboard navigation. */
 export const useRegisterColumn = (column: NavColumn, order: number) => {

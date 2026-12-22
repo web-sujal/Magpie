@@ -4,6 +4,7 @@ import { diffDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/da
 import { cn } from '@/lib/cn'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
+import { placeKey } from '@/features/tasks/hooks/drop'
 import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import type { DayView } from '../hooks/useDays'
@@ -46,6 +47,7 @@ const DayColumn = ({
     <section
       ref={dropRef}
       aria-label={view.day}
+      data-place={placeKey({ day: view.day })}
       className={cn(
         '@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color] duration-120',
         isToday ? 'on-today bg-today' : 'bg-surface-low',
