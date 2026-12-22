@@ -2,9 +2,11 @@
 
 import { ChevronLeft } from '@/components/icons'
 import Link from 'next/link'
+import Switch from '@/components/shared/switch'
 import AccountSection from '@/features/account/components/account-section'
 import { useState, type ReactNode } from 'react'
 import type { DetailsPosition } from '@/features/details/components/details-panel'
+import RemindersSection from '@/features/reminders/components/reminders-section'
 import { NAV, useNavItems } from '@/features/shell/nav'
 import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
@@ -15,8 +17,8 @@ import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
 import { useTheme } from '../hooks/useTheme'
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="rounded-list bg-surface-low p-5">
+const Section = ({ id, title, children }: { id?: string; title: string; children: ReactNode }) => (
+  <section id={id} className="scroll-mt-4 rounded-list bg-surface-low p-5">
     <h2 className="mb-3 font-display text-[18px] font-extrabold">{title}</h2>
     {children}
   </section>
@@ -50,32 +52,6 @@ const Choice = <T extends string>({
       </button>
     ))}
   </div>
-)
-
-/** An M3 switch on a hidden checkbox, so it stays a real form control. */
-const Switch = ({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
-  <>
-    <input
-      type="checkbox"
-      role="switch"
-      checked={on}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
-      className="peer sr-only"
-    />
-    <span
-      aria-hidden
-      className={cn(
-        'relative h-8 w-13 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-primary',
-        on ? 'bg-primary' : 'bg-surface-highest',
-        disabled && 'opacity-50',
-      )}
-    >
-      <span
-        className={cn('absolute top-1 left-1 size-6 rounded-full bg-bg transition-transform duration-160 ease-out', on && 'translate-x-5')}
-      />
-    </span>
-  </>
 )
 
 /** A switch row kept on this device: sound and vibration are a matter of where you use it. */
@@ -118,6 +94,10 @@ const SettingsPage = () => {
 
         <Section title="Account">
           <AccountSection />
+        </Section>
+
+        <Section id="reminders" title="Reminders">
+          <RemindersSection />
         </Section>
 
         <Section title="Dock and rail">
