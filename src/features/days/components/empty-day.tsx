@@ -7,7 +7,7 @@ const EmptyDay = ({ active = false }: { active?: boolean }) => (
     <span
       aria-hidden
       className={cn(
-        'grid size-19 animate-wobble place-items-center rounded-[62%_38%_46%_54%/55%_55%_45%_45%] transition-colors duration-300',
+        'grid size-19 animate-wobble place-items-center rounded-[62%_38%_46%_54%/55%_55%_45%_45%] transition-colors duration-150',
         active ? 'bg-primary-container text-on-primary-container' : 'bg-surface text-outline [animation-play-state:paused]',
       )}
     >

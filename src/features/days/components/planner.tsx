@@ -20,15 +20,21 @@ const Planner = () => {
     if (!el) return
     const rect = el.getBoundingClientRect()
     // Size changes wait for release: full size is another route, and switching mid-drag would remount us.
-    if (size === 'hidden') setSize('half')
     let below = (rect.bottom - e.clientY) / rect.height
+    const follow = () => setDaysShare(Math.min(0.9, Math.max(0.1, 1 - below)))
+    if (size === 'hidden') {
+      setSize('half')
+      follow()
+    }
     const onMove = (ev: PointerEvent) => {
       below = (rect.bottom - ev.clientY) / rect.height
-      setDaysShare(Math.min(0.9, Math.max(0.1, 1 - below)))
+      follow()
     }
     const onUp = () => {
-      setDaysShare(null)
-      setSize(below < 0.18 ? 'hidden' : below > 0.7 ? 'full' : 'half')
+      const next = below < 0.18 ? 'hidden' : below > 0.7 ? 'full' : 'half'
+      // Going full opens another page: hold the edge where it was let go until that page takes over.
+      if (next !== 'full' || size === 'full') setDaysShare(null)
+      setSize(next)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
@@ -45,7 +51,7 @@ const Planner = () => {
         >
           <DaysBoard compact={size === 'full'} />
         </div>
-        <SomedayPanel onDragEdge={drag} />
+        <SomedayPanel onDragEdge={drag} dragging={daysShare !== null} />
       </div>
     </DragLayer>
   )

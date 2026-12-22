@@ -30,7 +30,7 @@ const Chip = ({ v, today }: { v: DayView; today: Day }) => {
         isOver
           ? 'scale-[1.04] rounded-[30px] bg-primary text-on-primary'
           : v.day === today
-            ? 'bg-today hover:bg-surface-high'
+            ? 'on-today bg-today hover:bg-surface-high'
             : 'bg-surface-low hover:bg-surface-high',
       )}
     >
