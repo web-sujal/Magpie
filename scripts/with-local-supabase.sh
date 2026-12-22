@@ -6,4 +6,6 @@ get() { printf '%s\n' "$env_out" | sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\
 export SUPABASE_TEST_URL="$(get API_URL)"
 export SUPABASE_TEST_ANON_KEY="$(get ANON_KEY)"
 export SUPABASE_TEST_SERVICE_KEY="$(get SERVICE_ROLE_KEY)"
+# Matches supabase/seed.sql.
+export SUPABASE_TEST_REMINDER_SECRET="local-reminder-secret"
 exec "$@"
