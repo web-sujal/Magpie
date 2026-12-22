@@ -8,6 +8,7 @@ import Menu from '@/components/shared/menu'
 import { useUI, type SomedaySize } from '@/features/shell/store'
 import { useToast } from '@/features/shell/toast'
 import { cn } from '@/lib/cn'
+import { useDockGlide } from '../hooks/useDockGlide'
 import { useSomeday } from '../hooks/useSomeday'
 import { useSomedaySize } from '../hooks/useSomedaySize'
 import { useSomedayActions } from '../hooks/useSomedayActions'
@@ -21,8 +22,9 @@ const SIZES: { key: SomedaySize; title: string; icon: typeof Minus }[] = [
 ]
 
 /** Someday: tabs holding lists. Half, full or hidden by button, S, or dragging the top edge. */
-const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => void }) => {
+const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React.PointerEvent) => void; dragging?: boolean }) => {
   const [size, setSize] = useSomedaySize()
+  const panel = useDockGlide(size, dragging)
   const lastTab = useUI((s) => s.lastTab)
   const set = useUI((s) => s.set)
   const view = useSomeday(lastTab)
@@ -53,16 +55,22 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
 
   return (
     <section
+      ref={panel}
       aria-label="Someday"
       className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface', size === 'hidden' ? 'flex-none' : 'flex-1')}
     >
       {onDragEdge && (
         <div
           onPointerDown={onDragEdge}
-          className="absolute -top-2 left-1/2 z-10 flex h-4 w-24 -translate-x-1/2 cursor-row-resize items-center justify-center"
+          className="group/edge absolute -top-3 left-1/2 z-10 flex h-6 w-40 -translate-x-1/2 cursor-row-resize touch-none items-center justify-center"
           aria-hidden
         >
-          <span className="h-1 w-11 rounded-full bg-outline-faint" />
+          <span
+            className={cn(
+              'h-1 w-11 rounded-full transition-[background-color,transform] duration-150 ease-out group-hover/edge:scale-x-125 group-hover/edge:bg-outline',
+              dragging ? 'scale-x-125 bg-primary!' : 'bg-outline-faint',
+            )}
+          />
         </div>
       )}
       <header className="flex items-center gap-3 px-5 py-3">
@@ -109,7 +117,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
                   )}
                 >
                   {tab.name}
-                  <span className="text-[12px] font-semibold opacity-75">{tab.count}</span>
+                  {tab.count > 0 && <span className="text-[12px] font-semibold opacity-75">{tab.count}</span>}
                 </button>
               </Menu>
             ),
@@ -122,7 +130,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
               set({ lastTab: id })
               setRenamingTab(id)
             }}
-            className="grid size-10 shrink-0 place-items-center rounded-[20px] transition-morph hover:bg-surface-high active:rounded-[12px] active:duration-350"
+            className="grid size-10 shrink-0 place-items-center rounded-[20px] transition-morph hover:bg-surface-high active:rounded-[12px]"
           >
             <Plus className="size-4.5" />
           </button>
@@ -142,7 +150,7 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
       </header>
 
       {size !== 'hidden' && view && (
-        <div className="flex min-h-0 flex-1 animate-rise gap-3 overflow-x-auto px-3 pb-3">
+        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
           {view.lists.map((list, i) => (
             <ListCard key={list.id} list={list} order={100 + i} renaming={newList === list.id} onRenamed={() => setNewList(null)} />
           ))}
@@ -150,9 +158,9 @@ const SomedayPanel = ({ onDragEdge }: { onDragEdge?: (e: React.PointerEvent) => 
             <button
               type="button"
               onClick={async () => setNewList(await actions.addList(view.activeTab!, 'New list'))}
-              className="flex h-full w-[150px] shrink-0 flex-col items-center justify-center gap-2 rounded-list text-[14px] font-semibold text-text-muted transition-morph hover:bg-surface-high hover:text-text active:rounded-[40px]"
+              className="flex h-full w-[180px] shrink-0 items-start gap-2 rounded-list px-4 pt-3.75 text-[14px] leading-6 font-semibold text-text-muted transition-morph hover:bg-surface-high hover:text-text active:scale-[0.98]"
             >
-              <Plus className="size-5" /> New list
+              <Plus className="mt-0.5 size-5" /> New list
             </button>
           )}
         </div>

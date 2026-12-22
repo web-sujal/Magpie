@@ -1,6 +1,6 @@
 'use client'
 
-import { addDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/dates/dates'
+import { diffDays, parts, WEEKDAY_NAMES, weekdayOf, type Day } from '@/domain/dates/dates'
 import { cn } from '@/lib/cn'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
@@ -11,8 +11,17 @@ import EmptyDay from './empty-day'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-const subLabel = (day: Day, today: Day) =>
-  day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : MONTHS[parts(day).month - 1]
+const NEAR: Record<string, string> = { '0': 'Today', '1': 'Tomorrow', '-1': 'Yesterday' }
+
+/** How far off a day is. Past two weeks a count of days says little, so the month takes over. */
+const subLabel = (day: Day, today: Day) => {
+  const away = diffDays(today, day)
+  if (Math.abs(away) > 14) return MONTHS[parts(day).month - 1]
+  return NEAR[away] ?? (away > 0 ? `In ${away} days` : `${-away} days ago`)
+}
+
+/** The last open task can be ticked at breakfast, so the send-off follows the clock. */
+const restOfDay = () => (new Date().getHours() < 17 ? 'day' : 'evening')
 
 const DayColumn = ({
   view,
@@ -38,8 +47,8 @@ const DayColumn = ({
       ref={dropRef}
       aria-label={view.day}
       className={cn(
-        'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color,background-color]',
-        isToday ? 'bg-today' : 'bg-surface-low',
+        '@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-column outline-2 -outline-offset-2 transition-[outline-color] duration-120',
+        isToday ? 'on-today bg-today' : 'bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
         phone && 'flex-1 rounded-b-none',
       )}
@@ -53,19 +62,29 @@ const DayColumn = ({
         >
           {parts(view.day).date}
         </span>
-        <span className="flex flex-col gap-0.5">
-          <span className={cn('text-[13px] leading-none font-bold tracking-[0.12em] uppercase', isToday && 'text-primary')}>
-            {phone || wide ? WEEKDAY_NAMES[weekdayOf(view.day)] : weekdayOf(view.day)}
+        <span className="flex flex-col gap-1">
+          <span className={cn('text-[13px] leading-none font-bold tracking-[0.1em] uppercase', isToday && 'text-primary')}>
+            {phone || wide ? (
+              <>
+                {/* Spelled out only where the column has room for it beside the count. */}
+                <span className="hidden @min-[250px]:inline">{WEEKDAY_NAMES[weekdayOf(view.day)]}</span>
+                <span className="@min-[250px]:hidden">{weekdayOf(view.day)}</span>
+              </>
+            ) : (
+              weekdayOf(view.day)
+            )}
           </span>
           <span className="text-[13px] leading-[1.1] font-medium text-text-muted">{subLabel(view.day, today)}</span>
         </span>
-        {view.count > 0 && <span className="ml-auto text-[12px] font-semibold text-text-muted">{view.count} to do</span>}
+        {view.count > 0 && <span className="ml-auto shrink-0 text-[12px] font-semibold text-text-muted">{view.count} to do</span>}
       </header>
 
-      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-1', phone ? 'pb-40' : 'pb-1')}>
+      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-1', phone ? 'pb-40' : 'scroll-fade pb-4.5')}>
         {empty ? <EmptyDay active={isOver} /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
         {isToday && view.open.length === 0 && view.done.length > 0 && (
-          <p className="px-3 pt-4 text-[14px] font-semibold text-text-muted">That&apos;s everything. Go enjoy your evening.</p>
+          <p className="animate-rise px-2 pt-5 font-display text-[16px] leading-snug font-bold text-balance">
+            That&apos;s everything. Go enjoy your {restOfDay()}.
+          </p>
         )}
       </div>
 

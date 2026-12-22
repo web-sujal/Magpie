@@ -50,7 +50,7 @@ const ListCard = ({
         setMenu(true)
       }}
       className={cn(
-        'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2',
+        'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2 transition-[outline-color] duration-120',
         phone ? 'min-h-0 flex-1 bg-surface' : 'h-full max-w-[460px] min-w-[270px] flex-[1_0_270px] bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
       )}
@@ -97,7 +97,7 @@ const ListCard = ({
                 menu && 'opacity-0',
               )}
             >
-              {list.view.count}
+              {list.view.count || ''}
             </span>
             <button
               type="button"
@@ -113,7 +113,7 @@ const ListCard = ({
           </span>
         </Menu>
       </header>
-      <div className={cn('min-h-0 flex-1 overflow-y-auto px-2', phone && 'pb-40')}>
+      <div className={cn('min-h-0 flex-1 overflow-y-auto px-2 pt-0.75', phone ? 'pb-40' : 'scroll-fade pb-4.5')}>
         <TaskList view={list.view} place={{ listId: list.id }} order={order} />
       </div>
       {!phone && (
