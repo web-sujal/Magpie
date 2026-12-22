@@ -11,7 +11,9 @@ test('add, tick, reorder, reload: same order', async ({ page }) => {
   }
   await today(page).getByRole('checkbox', { name: /done/i }).first().click()
 
-  // Drag gamma above beta.
+  // Drag gamma above beta, once the ticked row has glided to the bottom (hover waits for the row to be still).
+  await expect.poll(() => texts(page)).toEqual(['beta', 'gamma', 'alpha'])
+  await today(page).locator('[data-key]', { hasText: 'gamma' }).hover()
   const from = await today(page).locator('[data-key]', { hasText: 'gamma' }).boundingBox()
   const to = await today(page).locator('[data-key]', { hasText: 'beta' }).boundingBox()
   await page.mouse.move(from!.x + 40, from!.y + from!.height / 2)
@@ -41,6 +43,39 @@ test('keyboard only', async ({ page }) => {
   await expect(page.locator(`section[aria-label="2026-12-13"] [data-key]`)).toHaveCount(0)
   await page.keyboard.press('x')
   await expect(today(page).getByRole('checkbox', { name: /not done/i })).toHaveCount(1)
+})
+
+test('drag to a slot in another day', async ({ page }) => {
+  const add = async (day: string, text: string) => {
+    const field = page.locator(`section[aria-label="${day}"]`).getByLabel('Add a task')
+    await field.fill(text)
+    await field.press('Enter')
+    await expect(page.locator('[data-key]', { hasText: text })).toBeVisible()
+  }
+  await add(TODAY, 'alpha')
+  await add('2026-12-13', 'beta')
+  await add('2026-12-13', 'gamma')
+
+  const from = await page.locator('[data-key]', { hasText: 'alpha' }).boundingBox()
+  const to = await page.locator('[data-key]', { hasText: 'gamma' }).boundingBox()
+  await page.mouse.move(from!.x + 40, from!.y + 15)
+  await page.mouse.down()
+  await page.mouse.move(from!.x + 50, from!.y + 18, { steps: 4 })
+  await page.mouse.move(to!.x + 40, to!.y + 10, { steps: 10 })
+  // A gap opens where it will land.
+  await expect.poll(async () => (await page.locator('[data-key]', { hasText: 'gamma' }).boundingBox())!.y).toBeGreaterThan(to!.y + 20)
+  await page.mouse.up()
+
+  const tomorrow = page.locator('section[aria-label="2026-12-13"] [data-key] p')
+  await expect.poll(() => tomorrow.allTextContents()).toEqual(['beta', 'alpha', 'gamma'])
+})
+
+test('changing days keeps half-typed text', async ({ page }) => {
+  const field = page.locator('#add-2026-12-13')
+  await field.fill('half a thought')
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(page.locator(`section[aria-label="${TODAY}"]`)).toHaveCount(0)
+  await expect(field).toHaveValue('half a thought')
 })
 
 test('works offline after the first visit', async ({ page, context }) => {

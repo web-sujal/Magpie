@@ -35,7 +35,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 | Today column | `#FBE3DC` | `#33201C` |
 
 - Task highlights: red, amber, blue, teal, using the primary, amber, secondary and tertiary containers.
-- Primary: the year, today, New task, active tab, theme switch, selected chips, selection and ticks. Active view uses the primary container; Someday size and weekdays use secondary.
+- Primary: the year, today, New task, active tab, selected chips, selection and ticks. Active view and theme use the primary container, so New task is the only solid red in the toolbar; Someday size and weekdays use secondary.
+- On today's column, muted text, outlines and quiet fills are mixed with primary (`.on-today`), because the paper greys look muddy on pink.
 - Follow the system theme at first, then remember the user's choice.
 
 ## Type
@@ -48,7 +49,10 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Button groups: outer ends round, inner corners 6px. Pressing or selecting changes the shape.
 - Today's date badge is a squircle with one tight corner: `20px 20px 20px 6px`.
 - Checkbox: rounded square when open, circle when done.
-- Springy easing, about 350 to 500ms, on shape and position only. Typing and moving the selection must feel instant. Respect reduced motion.
+- Fast and purposeful (2026-12-22): everything used many times a day settles within 180ms, with a strong ease-out. Only panels that cross the screen take longer (up to 260ms). Typing, moving the selection and the command menu are instant. Respect reduced motion.
+- Ticking: the box turns round and fills, the tick is drawn, the line runs through the text, and the row glides to the done group while the others close the gap. All at once, as one gesture.
+- Rows, the day board and Someday glide from where they were (`src/lib/motion.ts`); nothing teleports.
+- Dragging lifts the row itself. The target column gets an outline and opens a gap where the task will land.
 
 ## Glass
 - Only for things floating over content: phone dock, phone task toolbar, small menus. Never for columns, cards or sheets.
@@ -65,7 +69,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - The Habits, People and Movies pages are not designed yet.
 
 ## Desktop layout
-- **Header:** left, "December **2026**" with the range below ("10 Dec – 14 Dec"). Right: Today (only when away), date arrows, 1/3/5 view, New task split button, Ctrl K, light/dark switch, help. Same look as design 7.
+- **Header:** left, "December **2026**" with the range below ("10 Dec – 14 Dec"). Right: Today (only when away), date arrows, 1/3/5 view, New task split button, Ctrl K, light/dark switch, help. Up to 1320px wide they tighten to stay on one row: no Ctrl K hint, and one button that switches the theme.
+- **Day header:** date, weekday, and how far off it is (Today, Tomorrow, In 3 days; the month past two weeks).
 - **Days:** 1, 3 or 5 columns. Seven is left out because the columns get too thin.
 - Today's column is 1.35 times as wide as the others.
 - **Empty day:** full-size star blob in neutral colours, only "A quiet day" below. It takes colour only while a task is dragged over it; the whole column accepts the drop and gets an outline.
@@ -84,7 +89,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Completing moves a task to the top of the completed group. Reopening moves it to the bottom of the open ones.
 - Unfinished tasks from past days roll over to today, marked "from Tue".
 - **[change]** After several days away, do not drop the whole pile on today. Say "Good to see you. Want to start fresh?" and offer to keep it on today or move it to Someday. Suggested by Claude; how many days counts as away is decided while building.
-- Repeat, steps, notes and resources share one line of small muted icons. Full content is in details.
+- Repeat, steps, notes and resources are small muted icons at the end of the task's text, never on a line of their own. A link already in the name gets no icon. Full content is in details.
 - Hover shows a small pill with details and delete. Text fades out beneath it instead of colliding.
 - Highlighted tasks use a softened tint of their own text colour for the checkbox.
 - **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Repeat and Highlight are rows with a tonal icon and a coloured value chip. They open independently, both can be open, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
