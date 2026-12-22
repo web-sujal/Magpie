@@ -118,15 +118,20 @@ export const deleteTab = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
     { ...ctx, label: 'Delete tab' },
   )
 
-/** A first tab and list, so Someday is never an empty void on a new device. */
 /** Fixed ids, so two devices that both make the starting tab and list make the same rows, not two of each. */
 const DEFAULTS_NAMESPACE = '6f1c2b7e-93a4-4d0f-8e55-2a9b1c3d4e5f'
 export const DEFAULT_TAB_ID = uuidv5('tab:my-lists', DEFAULTS_NAMESPACE)
 export const DEFAULT_LIST_ID = uuidv5('list:brain-dump', DEFAULTS_NAMESPACE)
 export const LATER_LIST_ID = uuidv5('list:later', DEFAULTS_NAMESPACE)
 
+/** The starting tab and list. `deleted_at` is set too, so they come back if they were deleted before. */
+export const starterSomeday = (): Edit[] => [
+  { table: 'tabs', id: DEFAULT_TAB_ID, fields: { name: 'My lists', position: endKey([]), deleted_at: null } },
+  { table: 'lists', id: DEFAULT_LIST_ID, fields: { tab_id: DEFAULT_TAB_ID, name: 'Brain dump', position: endKey([]), deleted_at: null } },
+]
+
+/** A first tab and list, so Someday is never an empty void on a new device. */
 export const ensureSomeday = async (db: MagpieDB, ctx: Ctx = {}) => {
   if ((await liveTabs(db)).length > 0) return
-  const tabId = await addTab(db, 'My lists', { now: ctx.now, id: DEFAULT_TAB_ID })
-  await addList(db, tabId, 'Brain dump', { now: ctx.now, id: DEFAULT_LIST_ID })
+  await run(db, async () => starterSomeday(), { now: ctx.now })
 }

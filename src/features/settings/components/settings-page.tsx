@@ -9,6 +9,7 @@ import { NAV, useNavItems } from '@/features/shell/nav'
 import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
 import type { Theme } from '@/lib/theme'
+import ResetData from './reset-data'
 import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
 import { useTheme } from '../hooks/useTheme'
@@ -170,13 +171,16 @@ const SettingsPage = () => {
         </Section>
         <Section title="Your data">
           <p className="mb-3 text-[14.5px] text-text-muted">Everything you have written, in one file you can keep. It is yours.</p>
-          <button
-            type="button"
-            onClick={() => void download()}
-            className="h-11 rounded-full bg-surface-high px-5 text-[14px] font-bold hover:bg-surface-highest"
-          >
-            Download everything
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void download()}
+              className="h-11 rounded-full bg-surface-high px-5 text-[14px] font-bold hover:bg-surface-highest"
+            >
+              Download everything
+            </button>
+            <ResetData />
+          </div>
         </Section>
       </div>
     </div>
