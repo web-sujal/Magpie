@@ -63,7 +63,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 ## Navigation
 - **Items:** Days, Someday, Habits, People, Movies. Each can be switched on or off in Settings, except Days. At first only Days and Someday are on. Switching off hides, never deletes.
 - **Phone:** floating dock, with a separate `+` beside it. The active item widens to show its name and its icon swings (from `sh0p-ops`: emphasized easing, label animated to its measured width, no overshoot sideways).
-- **Desktop:** slim left rail with icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D` `S` `H` `P` `M`, or `,` for Settings.
+- **Desktop:** slim left rail with the magpie logo on top, icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D` `S` `H` `P` `M`, or `,` for Settings.
 - **Modules feed today:** Habits and People add one row of small chips at the top of today. Movies never does. No streaks, no badges on the dock.
 - Dock and rail labels must never be cut off, including "Someday" with all five items on. The user saw clipped labels in the mock. Measure after the fonts load, and again when they change.
 - The Habits, People and Movies pages are not designed yet.
@@ -138,6 +138,8 @@ Single keys never fire while typing.
 
 ## Settings
 A page of its own: account and sign-out, dock items, theme (system, light, dark), details position. Later options go here too.
+- **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
+- **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.
 
 ## Phone
 - **Header, one row:** month and year, Today (only when away), avatar for Settings. Week strip below. No theme switch.
