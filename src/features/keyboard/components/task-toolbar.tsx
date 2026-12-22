@@ -35,7 +35,7 @@ const TaskToolbar = () => {
       if (found) return found
     }
   })
-  if (!sel || !item || ui.editing || ui.details || ui.commandOpen || ui.helpOpen) return null
+  if (!sel || !item || ui.editing || ui.details || ui.commandOpen || ui.helpOpen || ui.calendarOpen) return null
   const task = item.kind === 'task'
 
   return (

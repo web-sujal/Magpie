@@ -49,7 +49,17 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
     <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-4 max-[1320px]:gap-x-3">
       <div className="mr-auto">
         <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap max-[1320px]:text-[28px]">
-          {MONTHS[parts(first).month - 1]} <span className="font-medium text-primary max-[1320px]:ml-0.5">{parts(first).year}</span>
+          <button
+            type="button"
+            title="Jump to a date (G C)"
+            aria-haspopup="dialog"
+            onClick={() => set({ calendarOpen: true })}
+            className="group/month -mx-2 -my-1.5 flex items-center rounded-2xl px-2 py-1.5 transition-morph hover:bg-surface-high active:rounded-xl"
+          >
+            {MONTHS[parts(first).month - 1]}
+            <span className="ml-2 font-medium text-primary">{parts(first).year}</span>
+            <ChevronDown className="ml-1 size-6 text-text-muted" />
+          </button>
         </h1>
         <p className="mt-1.5 text-[13px] font-semibold text-text-muted">
           {days.length > 1 ? `${label(first)} – ${label(days.at(-1)!)}` : `${WEEKDAY_NAMES[weekdayOf(first)]} ${label(first)}`}

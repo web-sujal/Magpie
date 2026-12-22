@@ -31,7 +31,7 @@ export const useShortcuts = () => {
         ui.set({ commandOpen: !ui.commandOpen, commandMode: 'run' })
         return
       }
-      if (isTyping(e.target) || ui.commandOpen || ui.helpOpen) return
+      if (isTyping(e.target) || ui.commandOpen || ui.helpOpen || ui.calendarOpen) return
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         await actions.undo()
@@ -41,6 +41,11 @@ export const useShortcuts = () => {
 
       if (pendingG.current) {
         pendingG.current = false
+        if (e.key.toLowerCase() === 'c') {
+          e.preventDefault()
+          ui.set({ calendarOpen: true })
+          return
+        }
         const href = GO[e.key.toLowerCase()]
         if (href) {
           e.preventDefault()
@@ -146,6 +151,8 @@ export const useShortcuts = () => {
           ui.set({ details: sel, detailsRows: { ...ui.detailsRows, repeat: true } })
           return
         case 'm':
+          // Or the letter lands in the field that opens.
+          e.preventDefault()
           ui.set({ commandOpen: true, commandMode: 'move' })
           return
         case 'c':

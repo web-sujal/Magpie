@@ -19,7 +19,10 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
       }
     }
     window.addEventListener('keydown', onKey, true)
-    requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[autofocus],input,button')?.focus())
+    requestAnimationFrame(() => {
+      const box = panel.current
+      ;(box?.querySelector<HTMLElement>('[data-autofocus]') ?? box?.querySelector<HTMLElement>('[autofocus],input,button'))?.focus()
+    })
     return () => {
       window.removeEventListener('keydown', onKey, true)
       before?.focus?.()

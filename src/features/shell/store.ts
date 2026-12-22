@@ -30,6 +30,8 @@ type UI = {
   /** 'move' when opened with M on a selected task. */
   commandMode: 'run' | 'move'
   helpOpen: boolean
+  /** "Jump to a date". */
+  calendarOpen: boolean
   /** The Someday list open full screen on the phone, so `+` adds to it. */
   phoneList: string | null
   /** Text to start an add field with, e.g. "# " from the header's "Section heading". Cleared once used. */
@@ -52,6 +54,7 @@ export const useUI = create<UI>((set) => ({
   commandOpen: false,
   commandMode: 'run',
   helpOpen: false,
+  calendarOpen: false,
   phoneList: null,
   prefill: null,
   newListRequested: false,

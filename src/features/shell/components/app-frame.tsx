@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import ToastHost from '@/components/shared/toast-host'
 import WelcomeBack from '@/features/rollover/components/welcome-back'
 import { useRollover } from '@/features/rollover/hooks/useRollover'
+import JumpToDate from '@/features/days/components/jump-to-date'
 import DetailsPanel from '@/features/details/components/details-panel'
 import CommandMenu from '@/features/command-menu/components/command-menu'
 import ShortcutsDialog from '@/features/keyboard/components/shortcuts-dialog'
@@ -40,6 +41,7 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
       )}
       <DetailsPanel />
       <CommandMenu />
+      <JumpToDate />
       <ShortcutsDialog />
       <ToastHost />
       <WelcomeBack open={welcome.asking} onKeep={() => void welcome.keep()} onFresh={() => void welcome.startFresh()} />
