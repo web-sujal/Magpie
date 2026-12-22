@@ -145,6 +145,31 @@ describe('the daily notes', () => {
     expect(night([task({ done_at: 'x' })]).body).toBe('Everything’s done. Sleep well. Want to give tomorrow a little shape?')
   })
 
+  it('counts a daily task once when yesterday’s was missed, opened or not', () => {
+    const gym = {
+      id: '5d2f3f6e-1c57-4a53-9f43-0e6f6d1f1c11',
+      rule: { freq: 'day' as const, interval: 1 },
+      starts_on: TODAY,
+      ends_on: null,
+      text: 'Gym',
+      at_time: null,
+      clocks: {},
+    }
+    const fresh = at('08:30', { tasks: [], series: [gym] })
+    const running = { ...gym, starts_on: '2026-12-01' }
+    expect(at('08:30', { tasks: [], series: [running] })).toEqual(fresh)
+    const missed = task({
+      id: 'gym',
+      text: 'Gym',
+      scheduled_on: '2026-12-21',
+      at_time: null,
+      series_id: gym.id,
+      occurrence_on: '2026-12-21',
+    })
+    const taken = [{ series_id: gym.id, occurrence_on: '2026-12-21' }]
+    expect(at('08:30', { tasks: [missed], series: [running], taken })).toEqual(fresh)
+  })
+
   it('each comes once a day, and only while switched on', () => {
     expect(at('08:31', { sent: [`remindMorning:${TODAY}`] })).toEqual([])
     expect(at('08:30', { settings: settings(false, false) })).toEqual([])

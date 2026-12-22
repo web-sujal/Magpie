@@ -3,7 +3,7 @@ import { missedToKeep, occurrenceId, project, takenKey } from './occurrences'
 import { latestBefore, nextDates, type SeriesDates } from './rule'
 
 const s = (rule: SeriesDates['rule'], starts_on: string, ends_on: string | null = null) => ({ rule, starts_on, ends_on })
-const live = (id: string, dates: SeriesDates) => ({ id, deleted_at: null, ...dates })
+const live = (id: string, dates: SeriesDates) => ({ id, text: id, deleted_at: null, ...dates })
 
 describe('next dates', () => {
   it('monthly on the 31st uses the last day of shorter months', () => {
