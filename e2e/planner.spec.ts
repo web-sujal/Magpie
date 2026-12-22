@@ -214,6 +214,41 @@ test('a typed time shows on the task, and can be changed in details', async ({ p
   await expect(task).toHaveText('Call the bank')
 })
 
+test('a step on a repeat stays on its day until it is given to later ones', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  await add.fill('Gym every day')
+  await add.press('Enter')
+  await add.press('Escape')
+  const open = async (day: string) => {
+    await page.locator(`section[aria-label="${day}"] [data-key]`).click()
+    await page.keyboard.press('d')
+  }
+  const steps = page.getByRole('textbox', { name: 'Step', exact: true })
+  const question = page.getByRole('group', { name: 'Saved here. Later ones too?' })
+  const addStep = async (text: string) => {
+    await page.getByLabel('Add a step').fill(text)
+    await page.getByLabel('Add a step').press('Enter')
+  }
+  await open('2026-12-13')
+  await addStep('20 more pushups')
+  await question.getByRole('button', { name: 'Just this one' }).click()
+  await expect(question).toHaveCount(0)
+  await addStep('Stretch')
+  await question.getByRole('button', { name: 'This and later ones' }).click()
+  await expect(steps).toHaveCount(2)
+  await page.getByRole('button', { name: 'Close details' }).click()
+
+  await open('2026-12-14')
+  await expect(steps).toHaveCount(1)
+  await expect(steps).toHaveValue('Stretch')
+  // Ticking a step of a day nobody has opened asks nothing, and sticks.
+  await page.getByRole('checkbox', { name: 'Mark step as done' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Mark step as not done' })).toHaveCount(1)
+  await expect(question).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close details' }).click()
+  await expect(today(page).locator('[data-key]')).toHaveText('Gym')
+})
+
 test('a push shows a notification, and opening Magpie from it goes to its day', async ({ page, context, baseURL }) => {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   // This browser does not keep notifications, so note what it is asked to show.
