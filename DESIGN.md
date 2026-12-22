@@ -49,7 +49,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Button groups: outer ends round, inner corners 6px. Pressing or selecting changes the shape.
 - Today's date badge is a squircle with one tight corner: `20px 20px 20px 6px`.
 - Checkbox: rounded square when open, circle when done.
-- Fast and purposeful (2026-12-22): everything used many times a day settles within 180ms, with a strong ease-out. Only panels that cross the screen take longer (up to 260ms). Typing, moving the selection and the command menu are instant. Respect reduced motion.
+- Fast and purposeful (2026-12-22): everything used many times a day settles within 180ms, with a strong ease-out. Only panels that cross the screen take longer (up to 260ms). Typing and moving the selection are instant. The command menu opens with the same short fade and pop as every other dialog. Respect reduced motion.
 - Ticking: the box turns round and fills, the tick is drawn, the line runs through the text, and the row glides to the done group while the others close the gap. All at once, as one gesture.
 - Rows, the day board and Someday glide from where they were (`src/lib/motion.ts`); nothing teleports.
 - Dragging lifts the row itself. The target column gets an outline and opens a gap where the task will land.
