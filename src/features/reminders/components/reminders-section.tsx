@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import Switch from '@/components/shared/switch'
-import { isTime } from '@/domain/dates/time'
+import TimeField from '@/components/shared/time-field'
 import { REMINDER_DEFAULTS, type Daily } from '@/domain/reminders/settings'
 import { useAccount } from '@/features/account/hooks/useAccount'
 import { useSetting } from '@/features/settings/hooks/useSetting'
+import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useReminders } from '../hooks/useReminders'
 
 const PROBLEMS = {
@@ -24,25 +24,20 @@ const Row = ({ label, hint, on, onChange }: { label: string; hint: string; on: b
 )
 
 const DailyRow = ({ label, hint, value, onChange }: { label: string; hint: string; value: Daily; onChange: (v: Daily) => void }) => {
-  // The field is empty while it is half typed; save only whole times.
-  const [draft, setDraft] = useState<string | null>(null)
-  const save = () => {
-    if (draft !== null && isTime(draft) && draft !== value.at) onChange({ ...value, at: draft })
-    setDraft(null)
-  }
+  const phone = usePhone()
   return (
     <div>
       <Row label={label} hint={hint} on={value.on} onChange={(on) => onChange({ ...value, on })} />
       {value.on && (
-        <input
-          type="time"
-          aria-label={`${label}, time`}
-          value={draft ?? value.at}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
-          className="mt-1 h-11 rounded-full bg-surface-high px-4 text-[14px] font-bold outline-none focus:ring-2 focus:ring-primary"
-        />
+        <div className="mt-1 flex flex-wrap">
+          <TimeField
+            label={`${label}, time`}
+            value={value.at}
+            native={phone}
+            onChange={(at) => onChange({ ...value, at })}
+            className="h-11 text-[14px]"
+          />
+        </div>
       )}
     </div>
   )

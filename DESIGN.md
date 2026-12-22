@@ -103,6 +103,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Site icons are bundled for well-known sites, with a coloured first letter for the rest. No request is made to the site or an icon service.
 - Long notes are cut to about four lines. First click shows all, the next one edits.
 - Details opens right (default), left or centre, chosen in Settings. Always a bottom sheet on the phone.
+- **Sheets on the phone** have a small grip and drag down to close, from anywhere that is not itself scrolled. A short drag springs back. Pulling down never refreshes the page while a sheet is open.
 - **[change]** Notes support full Markdown in the real app. The mock only does the basics below.
 - **Notes:** `**bold**` (`Ctrl+B`), `- ` lists and links, shown formatted until clicked. Saved while typing.
 - Left out on purpose: priority, labels, comments, location, deadlines.
@@ -125,7 +126,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - More than three at once become one notification.
 - A reminder that could not be sent on time still comes for up to two hours, then it is let go. A task already done, moved or deleted stays quiet, and so does a time that had passed when it was typed.
 - When an unfinished task rolls over to the next day its time goes, so nothing buzzes about the same task day after day.
-- In details, "Remind me" has a few usual times and an exact one. On a repeat it changes this one and later ones.
+- In details, "Remind me" has a few usual times and an exact one. Exact times use the phone's own clock on the phone, and a time wheel on tablets and desktops; the wheel saves only when "Set 6:55pm" is pressed. On a repeat it changes this one and later ones.
 - The first time a task gets a time while reminders are off, a short message offers to turn them on. Once per device.
 
 ## Undo **[change]**
@@ -166,7 +167,7 @@ A page of its own: account and sign-out, dock items, theme (system, light, dark)
 - **Days:** one day at a time, swipe to change. The day runs to the bottom edge, behind the dock.
 - **Someday:** an index of big list names grouped by tab, with quiet counts. Tap a list to open it full screen; tap its name for its menu. Search is here.
 - **Adding:** `+` opens a composer on top of the keyboard, set to the day or list you are on. A chip changes where it goes. It stays open for the next one.
-- **Selecting a task** swaps the dock for the task toolbar; `✕` or tapping empty space brings the dock back. Tapping the text again edits.
+- **Selecting a task** swaps the dock for the task toolbar; `✕` or tapping empty space brings the dock back. Tapping the task again opens its details, where the name can be changed. With a mouse, clicking the text again edits it in place.
 - **The task toolbar** has Done, Tomorrow, Move, Details, Delete. **Move** opens a sheet: Today, Tomorrow, Next week, the Someday lists, then a calendar.
 - **[change]** Long-press a task to drag it. The Android back button closes the top layer first.
 - Touch targets at least 48px, except dock items on narrow phones with all five on. No keyboard hints.

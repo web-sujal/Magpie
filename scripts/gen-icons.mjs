@@ -7,6 +7,7 @@ const ICONS = {
   ArrowRight: 'arrow_forward',
   ArrowUp: 'arrow_upward',
   Bell: 'notifications',
+  Clock: 'schedule',
   CalendarDays: 'calendar_month',
   CalendarToday: 'today',
   Check: 'check',

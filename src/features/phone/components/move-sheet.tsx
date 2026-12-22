@@ -10,7 +10,9 @@ import { useUI, type Selection } from '@/features/shell/store'
 import { useSomedayActions } from '@/features/someday/hooks/useSomedayActions'
 import { useMoveTo } from '@/features/tasks/hooks/useMoveTo'
 import { useBackLayer } from '../hooks/useBackLayer'
+import { useSheetDrag } from '../hooks/useSheetDrag'
 import { useSomedayIndex } from '../hooks/useSomedayIndex'
+import SheetGrip from './sheet-grip'
 
 /** Where the selected task should go: the days people pick most, any other day, or a Someday list. */
 const MoveSheet = ({ selection, onClose }: { selection: Selection; onClose: () => void }) => {
@@ -20,6 +22,7 @@ const MoveSheet = ({ selection, onClose }: { selection: Selection; onClose: () =
   const set = useUI((s) => s.set)
   const { ensureFirst } = useSomedayActions()
   useBackLayer(true, onClose)
+  const sheet = useSheetDrag(true, onClose)
   // A new phone that never opened Someday still has a list to move to.
   useEffect(() => ensureFirst(), [ensureFirst])
 
@@ -41,10 +44,13 @@ const MoveSheet = ({ selection, onClose }: { selection: Selection; onClose: () =
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={sheet}
+        data-sheet
         role="dialog"
         aria-label="Move to"
-        className="flex max-h-[88dvh] animate-sheet flex-col rounded-t-dialog bg-surface-low shadow-2xl"
+        className="relative flex max-h-[88dvh] animate-sheet flex-col rounded-t-dialog bg-surface-low shadow-2xl"
       >
+        <SheetGrip />
         <header className="flex items-center pt-4 pr-3 pb-2 pl-6">
           <h1 className="flex-1 font-display text-[22px] font-extrabold tracking-tight">Move to</h1>
           <button

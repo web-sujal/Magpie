@@ -79,6 +79,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* While a sheet is open, pulling down moves the sheet and never refreshes the page. */
+html:has([data-sheet]),
+html:has([data-sheet]) body {
+  overscroll-behavior-y: none;
+}
+
 /* The browser's own parts, in Magpie's colours. */
 html {
   caret-color: var(--primary);
