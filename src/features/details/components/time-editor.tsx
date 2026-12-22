@@ -1,23 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import TimeField from '@/components/shared/time-field'
 import type { Day } from '@/domain/dates/dates'
-import { isTime, timeLabel, type Time } from '@/domain/dates/time'
+import { timeLabel, type Time } from '@/domain/dates/time'
 import { cn } from '@/lib/cn'
 
 const QUICK: Time[] = ['09:00', '13:00', '17:00', '20:00']
 
-type Props = { value: Time | null; day: Day | null; repeats: boolean; onChange: (time: Time | null) => void }
+type Props = { value: Time | null; day: Day | null; repeats: boolean; phone: boolean; onChange: (time: Time | null) => void }
 
 /** A few usual times, or any exact one. */
-const TimeEditor = ({ value, day, repeats, onChange }: Props) => {
-  // The time field is empty while it is half typed; save only whole times.
-  const [draft, setDraft] = useState<string | null>(null)
+const TimeEditor = ({ value, day, repeats, phone, onChange }: Props) => {
   if (!day) return <p className="text-[13.5px] text-text-muted">Put it on a day to be reminded.</p>
-  const save = () => {
-    if (draft !== null && isTime(draft) && draft !== value) onChange(draft)
-    setDraft(null)
-  }
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -35,15 +29,7 @@ const TimeEditor = ({ value, day, repeats, onChange }: Props) => {
             {timeLabel(t)}
           </button>
         ))}
-        <input
-          type="time"
-          aria-label="Exact time"
-          value={draft ?? value ?? ''}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
-          className="h-9 rounded-full bg-surface-high px-3.5 text-[13px] font-bold outline-none focus:ring-2 focus:ring-primary"
-        />
+        <TimeField label="Exact time" value={value} native={phone} onChange={onChange} className="h-9 text-[13px]" />
       </div>
       {repeats && <p className="text-[13px] text-text-muted">Changes this one and later ones.</p>}
       {value && (

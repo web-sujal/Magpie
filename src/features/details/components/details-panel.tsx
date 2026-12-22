@@ -1,14 +1,16 @@
 'use client'
 
 import { Bell, CalendarDays, ChevronDown, ChevronUp, ListTodo, Palette, Repeat2, Trash2, X } from '@/components/icons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
 import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
 import { find, isTyping } from '@/features/keyboard/hooks/nav'
 import { orderedColumns } from '@/features/keyboard/hooks/useBoard'
+import SheetGrip from '@/features/phone/components/sheet-grip'
 import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
+import { useSheetDrag } from '@/features/phone/hooks/useSheetDrag'
 import { useSetting } from '@/features/settings/hooks/useSetting'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
@@ -48,10 +50,10 @@ const Panel = () => {
   const actions = useDetailsActions()
   const [title, setTitle] = useState<string | null>(null)
   const [askScope, setAskScope] = useState<string | null>(null)
-  const panel = useRef<HTMLDivElement>(null)
   const close = () => set({ details: null })
   const phone = usePhone()
   useBackLayer(phone, close)
+  const sheet = useSheetDrag(phone, close)
 
   // Esc leaves a field first, then closes.
   useEffect(() => {
@@ -103,7 +105,8 @@ const Panel = () => {
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <aside
-        ref={panel}
+        ref={sheet}
+        data-sheet={phone || undefined}
         role="dialog"
         aria-label="Task details"
         className={cn(
@@ -121,6 +124,7 @@ const Panel = () => {
               ),
         )}
       >
+        {phone && <SheetGrip />}
         <header className="flex items-center gap-2 px-7 pt-6 pb-2 text-[14px] font-semibold text-text-muted">
           <button
             type="button"
@@ -262,6 +266,7 @@ const Panel = () => {
                   value={task.at_time ?? null}
                   day={task.scheduled_on}
                   repeats={task.repeats}
+                  phone={phone}
                   onChange={(time) => void actions.setTime(ref, time)}
                 />
               </OptionRow>
