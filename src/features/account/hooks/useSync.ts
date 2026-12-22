@@ -1,13 +1,14 @@
 'use client'
 
 import { liveQuery } from 'dexie'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { db } from '@/data'
 import { createSyncEngine, type SyncEngine, type SyncStatus } from '@/sync/engine'
 import { fetchTransport } from '@/sync/transport'
 
-export const useSyncStatus = create<SyncStatus>(() => ({ state: 'signed-out', lastSynced: null }))
+export const useSyncStatus = create<SyncStatus>(() => ({ state: 'idle', lastSynced: null }))
 
 let engine: SyncEngine | null = null
 
@@ -21,40 +22,33 @@ export const pullFirst = async () => {
 }
 
 /**
- * Syncs while signed in: on start, shortly after each change, when the network
+ * Syncs while signed in: on start or sign-in, shortly after each change, when the network
  * comes back, when the app comes to the front, and every minute while visible.
  */
 export const useSync = () => {
+  const userId = useLiveQuery(() => db.getMeta('userId'), [])
   useEffect(() => {
-    let stop = () => {}
-    let cancelled = false
-    void db.getMeta('userId').then((userId) => {
-      if (!userId || cancelled) return
-      const e = syncEngine()
-      let debounce: ReturnType<typeof setTimeout> | undefined
-      const soon = () => {
-        clearTimeout(debounce)
-        debounce = setTimeout(() => void e.sync(), 1500)
-      }
-      const now = () => void e.sync()
-      const onVisible = () => document.visibilityState === 'visible' && now()
-      const sub = liveQuery(() => db.outbox.count()).subscribe((n) => n > 0 && soon())
-      const tick = setInterval(() => document.visibilityState === 'visible' && now(), 60_000)
-      window.addEventListener('online', now)
-      document.addEventListener('visibilitychange', onVisible)
-      now()
-      stop = () => {
-        sub.unsubscribe()
-        clearInterval(tick)
-        clearTimeout(debounce)
-        window.removeEventListener('online', now)
-        document.removeEventListener('visibilitychange', onVisible)
-        e.stop()
-      }
-    })
-    return () => {
-      cancelled = true
-      stop()
+    if (!userId) return
+    const e = syncEngine()
+    let debounce: ReturnType<typeof setTimeout> | undefined
+    const soon = () => {
+      clearTimeout(debounce)
+      debounce = setTimeout(() => void e.sync(), 1500)
     }
-  }, [])
+    const now = () => void e.sync()
+    const onVisible = () => document.visibilityState === 'visible' && now()
+    const sub = liveQuery(() => db.outbox.count()).subscribe((n) => n > 0 && soon())
+    const tick = setInterval(() => document.visibilityState === 'visible' && now(), 60_000)
+    window.addEventListener('online', now)
+    document.addEventListener('visibilitychange', onVisible)
+    now()
+    return () => {
+      sub.unsubscribe()
+      clearInterval(tick)
+      clearTimeout(debounce)
+      window.removeEventListener('online', now)
+      document.removeEventListener('visibilitychange', onVisible)
+      e.stop()
+    }
+  }, [userId])
 }

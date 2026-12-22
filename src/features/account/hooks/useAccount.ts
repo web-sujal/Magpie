@@ -29,7 +29,7 @@ export const useAccountActions = () =>
         await db.setMeta('email', result.value.email)
         // Ask the browser not to clear the device copy under storage pressure.
         void navigator.storage?.persist?.()
-        void syncEngine().sync()
+        void syncEngine().signedIn()
         return result
       },
       /** Pushes first, then wipes this device's copy. Everything stays on the server. */

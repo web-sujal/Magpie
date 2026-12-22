@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import CodeSlots from './code-slots'
 import Profile from './profile'
 import { useAccount, useAccountActions } from '../hooks/useAccount'
+import { readPendingCode, savePendingCode } from '../pending-code'
 import { syncEngine, useSyncStatus } from '../hooks/useSync'
 
 const ERRORS = {
@@ -38,14 +39,16 @@ const Button = ({ primary, className, ...props }: React.ButtonHTMLAttributes<HTM
 
 const input = 'h-12 w-full rounded-2xl bg-surface-high px-4 text-[16px] font-medium outline-none focus:ring-2 focus:ring-primary'
 
-const SignIn = ({ again }: { again: boolean }) => {
+/** `again`: the address of an account whose session ended. */
+const SignIn = ({ again }: { again?: string }) => {
   const actions = useAccountActions()
-  const [email, setEmail] = useState('')
+  const [pending] = useState(() => readPendingCode())
+  const [email, setEmail] = useState(pending?.email ?? again ?? '')
   const [code, setCode] = useState('')
-  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [step, setStep] = useState<'email' | 'code'>(pending ? 'code' : 'email')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<keyof typeof ERRORS | null>(null)
-  const [wait, setWait] = useState(0)
+  const [wait, setWait] = useState(() => (pending ? Math.max(0, 60 - Math.floor((Date.now() - pending.sentAt) / 1000)) : 0))
 
   useEffect(() => {
     if (wait <= 0) return
@@ -59,6 +62,8 @@ const SignIn = ({ again }: { again: boolean }) => {
     const r = await actions.sendCode(email).catch(() => ({ ok: false, error: 'failed' }) as const)
     setBusy(false)
     if (!r.ok) return setError(r.error)
+    savePendingCode({ email, sentAt: Date.now() })
+    setCode('')
     setStep('code')
     setWait(60)
   }
@@ -68,13 +73,14 @@ const SignIn = ({ again }: { again: boolean }) => {
     setError(null)
     const r = await actions.verify(email, value).catch(() => ({ ok: false, error: 'failed' }) as const)
     setBusy(false)
-    if (!r.ok) setError(r.error)
+    if (r.ok) savePendingCode(null)
+    else setError(r.error)
   }
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[14.5px] text-text-muted">
-        {again
+        {again !== undefined
           ? 'You were signed out on the server. Sign in again and your waiting changes will go up.'
           : 'Sign in to keep your days on your phone and laptop. No password: we email you a code.'}
       </p>
@@ -132,6 +138,7 @@ const SignIn = ({ again }: { again: boolean }) => {
             <button
               type="button"
               onClick={() => {
+                savePendingCode(null)
                 setStep('email')
                 setCode('')
                 setError(null)
@@ -172,7 +179,7 @@ const AccountSection = () => {
     return (
       <div className="flex flex-col gap-5">
         <Profile />
-        <SignIn again={!!account} />
+        <SignIn again={account?.email} />
       </div>
     )
 

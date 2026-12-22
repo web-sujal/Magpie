@@ -11,6 +11,7 @@ export type PullResult = { rows: PulledRow[]; rev: number; more: boolean }
 export type ExportFile = Record<string, unknown> & { version: number; exported_at: string }
 
 export interface AuthPort {
+  /** null only when there is no valid session; throws when that cannot be checked. */
   currentUser(): Promise<Account | null>
   sendCode(email: string): Promise<void>
   verifyCode(email: string, code: string): Promise<Account>

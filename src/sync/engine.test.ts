@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { addTask, setDone, updateTask } from '@/data/commands/tasks'
 import { at, freshDb } from '@/test/db'
 import { applyPulled, createSyncEngine, pullAll, pushAll, pushOnce } from './engine'
 import { fakeServer } from './fake-server'
+import { SignedOutError } from './types'
 
 const day = '2026-12-12'
 
@@ -125,5 +126,39 @@ describe('sync engine', () => {
     await createSyncEngine(a, server.transport).sync()
     expect((await a.tabs.toArray()).filter((t) => !t.deleted_at)).toHaveLength(1)
     expect((await b.tabs.toArray()).filter((t) => !t.deleted_at)).toHaveLength(1)
+  })
+
+  it('stays signed out while background runs are refused, so the sign-in form is not reset', async () => {
+    const { db } = freshDb()
+    const states: string[] = []
+    const refused = { ...fakeServer().transport, pull: async () => Promise.reject(new SignedOutError()) }
+    const engine = createSyncEngine(db, refused, (s) => states.push(s.state))
+    await engine.sync()
+    await engine.sync()
+    expect(states).toEqual(['syncing', 'signed-out', 'signed-out'])
+  })
+
+  it('a refusal from before the sign-in does not sign the new session out', async () => {
+    const { db } = freshDb()
+    const server = fakeServer()
+    let refuse = () => {}
+    const states: string[] = []
+    let first = true
+    const transport = {
+      ...server.transport,
+      pull: (since: number, limit: number) => {
+        if (!first) return server.transport.pull(since, limit)
+        first = false
+        return new Promise<never>((_, reject) => (refuse = () => reject(new SignedOutError())))
+      },
+    }
+    const engine = createSyncEngine(db, transport, (s) => states.push(s.state))
+    const old = engine.sync()
+    await vi.waitFor(() => expect(first).toBe(false))
+    void engine.signedIn()
+    refuse()
+    await old
+    await vi.waitFor(() => expect(engine.status().state).toBe('idle'))
+    expect(states).not.toContain('signed-out')
   })
 })

@@ -1,11 +1,16 @@
 import 'server-only'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { isAuthApiError, isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js'
 import type { Account, AuthPort } from '../ports'
+
+/** The auth server said no to this session. Anything else (network, rate limit, outage) says nothing about it. */
+const sessionIsGone = (error: unknown) =>
+  isAuthSessionMissingError(error) || (isAuthApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429)
 
 /** Sign-in by a 6-digit code sent by email. No passwords. */
 export const supabaseAuth = (client: SupabaseClient): AuthPort => ({
   currentUser: async () => {
-    const { data } = await client.auth.getUser()
+    const { data, error } = await client.auth.getUser()
+    if (error && !sessionIsGone(error)) throw error
     return data.user ? { id: data.user.id, email: data.user.email ?? '' } : null
   },
   sendCode: async (email) => {
@@ -18,6 +23,7 @@ export const supabaseAuth = (client: SupabaseClient): AuthPort => ({
     return { id: data.user.id, email: data.user.email ?? email } satisfies Account
   },
   signOut: async () => {
-    await client.auth.signOut()
+    // This device only: the default would end the session on every other device too.
+    await client.auth.signOut({ scope: 'local' })
   },
 })

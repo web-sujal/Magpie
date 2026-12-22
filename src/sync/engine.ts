@@ -1,12 +1,18 @@
 import { observe } from '@/domain/sync/clock'
 import { mergePulled, type Change } from '@/domain/sync/merge'
 import { ensureSomeday } from '@/data/commands/someday'
-import { ALL_STORES, type MagpieDB } from '@/data/db'
+import { ALL_STORES, type MagpieDB, type OutboxEntry } from '@/data/db'
 import { clockState } from '@/data/write'
 import { SignedOutError, type PulledRow, type Transport } from './types'
 
 const PUSH_BATCH = 200
 const PULL_PAGE = 500
+
+/**
+ * The server moves live tasks it finds in a deleted list to "Found after sync".
+ * So across batches a list comes back before its tasks, and goes after them.
+ */
+const sendOrder = (e: OutboxEntry) => (e.table !== 'lists' ? 1 : e.fields.deleted_at ? 2 : 0)
 
 /**
  * Send one batch from the outbox. An entry leaves only when the server answered
@@ -15,7 +21,7 @@ const PULL_PAGE = 500
  * block everything behind them. Returns how many were sent.
  */
 export const pushOnce = async (db: MagpieDB, transport: Transport): Promise<number> => {
-  const entries = await db.outbox.limit(PUSH_BATCH).toArray()
+  const entries = (await db.outbox.toArray()).sort((a, b) => sendOrder(a) - sendOrder(b)).slice(0, PUSH_BATCH)
   if (entries.length === 0) return 0
   const changes: Change[] = entries.map(({ table, id, fields, clocks }) => ({ table, id, fields, clocks }))
   const result = await transport.push(changes)
@@ -70,10 +76,13 @@ export type SyncStatus = { state: SyncState; lastSynced: number | null }
 /**
  * Push, then pull, one run at a time. A request during a run queues one more
  * run. Failures retry with backoff (2 s doubling to 5 min, with jitter).
+ * Once signed out it says so until a run succeeds or `signedIn` is called, so
+ * the sign-in form stays put while background runs come and go.
  */
 export const createSyncEngine = (db: MagpieDB, transport: Transport, onStatus: (s: SyncStatus) => void = () => {}) => {
   let running: Promise<void> | null = null
   let again = false
+  let session = 0
   let failures = 0
   let retry: ReturnType<typeof setTimeout> | undefined
   let status: SyncStatus = { state: 'idle', lastSynced: null }
@@ -98,27 +107,45 @@ export const createSyncEngine = (db: MagpieDB, transport: Transport, onStatus: (
       return running
     }
     clearTimeout(retry)
-    set({ state: 'syncing' })
+    const mine = session
+    let stale = false
+    const signedOut = status.state === 'signed-out'
+    if (!signedOut) set({ state: 'syncing' })
     running = once()
       .then(() => {
         failures = 0
         set({ state: 'idle', lastSynced: Date.now() })
       })
       .catch((error: unknown) => {
-        if (error instanceof SignedOutError) return set({ state: 'signed-out' })
+        if (error instanceof SignedOutError) {
+          // An answer to a request from before the sign-in says nothing about the new session.
+          stale = mine !== session
+          if (!stale) set({ state: 'signed-out' })
+          return
+        }
         failures++
-        set({ state: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error' })
+        if (!signedOut || mine !== session) set({ state: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error' })
         const wait = Math.min(2000 * 2 ** (failures - 1), 300_000) * (0.75 + Math.random() * 0.5)
         retry = setTimeout(() => void sync(), wait)
       })
       .finally(() => {
         running = null
+        if (stale) void sync()
       })
     return running
   }
 
+  /** Call after a sign-in: starts over with the new session. */
+  const signedIn = () => {
+    session++
+    failures = 0
+    set({ state: 'syncing' })
+    return sync()
+  }
+
   return {
     sync,
+    signedIn,
     status: () => status,
     stop: () => clearTimeout(retry),
   }
