@@ -11,6 +11,8 @@ type Props = {
   initial: string
   /** The day the task is on; null in a Someday list. */
   day: Day | null
+  /** The task is on a day, so a time typed alone does not move it. */
+  stays?: boolean
   /** Headings are only text: no dates or repeats. */
   plain?: boolean
   onSave: (value: string, dismissed: readonly string[]) => void
@@ -20,8 +22,8 @@ type Props = {
 }
 
 /** Edit in place. Enter saves, Escape cancels (TeuxDeux saved on Escape; we do not), leaving saves. */
-const InlineInput = ({ initial, day, plain, onSave, onCancel, className, label }: Props) => {
-  const typed = useTyped(day, initial)
+const InlineInput = ({ initial, day, stays, plain, onSave, onCancel, className, label }: Props) => {
+  const typed = useTyped(day, initial, stays)
   const { value } = typed
   const done = useRef(false)
   const ref = useRef<HTMLTextAreaElement>(null)

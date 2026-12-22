@@ -4,7 +4,7 @@ import { occurrenceId, project } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
 import { addLink, addStep, updateLink, updateStep } from './details'
 import { tasksInList, tasksOnDay } from './queries'
-import { renameOccurrence, setRepeat } from './repeat'
+import { renameOccurrence, setRepeat, setTime } from './repeat'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from './rollover'
 import { getSetting, setSetting } from './settings'
 import { addList, addTab, deleteTab } from './someday'
@@ -196,5 +196,34 @@ describe('Someday and details', () => {
     await setSetting(db, 'theme', 'light', { now: at(1) })
     expect(await getSetting(db, 'theme', 'system')).toBe('light')
     expect(await db.settings.count()).toBe(2)
+  })
+})
+
+describe('times', () => {
+  // Fixed times are in UTC; read them on this machine's clock like the app does.
+  const now = new Date(2026, 11, 12, 9, 0).getTime()
+
+  it('a typed time is saved on the task, and on the repeat it starts', async () => {
+    const { db } = freshDb()
+    const call = await addTask(db, { day: sat }, 'Call the bank tomorrow 5pm', { now })
+    expect(await db.tasks.get(call!)).toMatchObject({ text: 'Call the bank', scheduled_on: '2026-12-13', at_time: '17:00' })
+    const gym = await addTask(db, { day: sat }, 'Gym every day at 7pm', { now })
+    const row = await db.tasks.get(gym!)
+    expect(row).toMatchObject({ text: 'Gym', at_time: '19:00' })
+    expect(await db.series.get(row!.series_id!)).toMatchObject({ text: 'Gym', at_time: '19:00' })
+  })
+
+  it('changing the time of a repeat changes this one and later ones, and undo puts it back', async () => {
+    const { db, undo } = freshDb()
+    const id = await addTask(db, { day: sat }, 'Gym every day at 7pm', { now })
+    const first = (await db.tasks.get(id!))!
+    const later = { series_id: first.series_id!, occurrence_on: '2026-12-14', id: occurrenceId(first.series_id!, '2026-12-14') }
+    await setTime(db, later, '20:00', { now, undo })
+    const moved = (await db.tasks.get(later.id))!
+    expect(moved.at_time).toBe('20:00')
+    expect(await db.series.get(moved.series_id!)).toMatchObject({ starts_on: '2026-12-14', at_time: '20:00' })
+    expect(await db.series.get(first.series_id!)).toMatchObject({ ends_on: '2026-12-13', at_time: '19:00' })
+    await undo.undo(db)
+    expect(await db.series.get(first.series_id!)).toMatchObject({ ends_on: null, at_time: '19:00' })
   })
 })

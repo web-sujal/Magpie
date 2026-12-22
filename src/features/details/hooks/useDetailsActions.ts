@@ -1,11 +1,12 @@
 'use client'
 
 import { useMemo } from 'react'
+import type { Time } from '@/domain/dates/time'
 import type { RepeatRule } from '@/domain/repeat/rule'
 import { db, undo } from '@/data'
 import { feedback } from '@/lib/feedback'
 import { addLink, addStep, deleteStep, moveStep, removeLink, updateLink, updateStep } from '@/data/commands/details'
-import { renameOccurrence, setRepeat } from '@/data/commands/repeat'
+import { renameOccurrence, setRepeat, setTime } from '@/data/commands/repeat'
 import type { TaskRef } from '@/data/commands/tasks'
 
 export const useDetailsActions = () =>
@@ -22,6 +23,7 @@ export const useDetailsActions = () =>
       updateLink: (id: string, patch: { label?: string; url?: string }) => updateLink(db, id, patch, { undo }),
       removeLink: (id: string) => removeLink(db, id, { undo }),
       setRepeat: (ref: TaskRef, rule: RepeatRule | null) => setRepeat(db, ref, rule, { undo }),
+      setTime: (ref: TaskRef, time: Time | null) => setTime(db, ref, time, { undo }),
       renameOccurrence: (ref: TaskRef, text: string, scope: 'one' | 'later') => renameOccurrence(db, ref, text, scope, { undo }),
     }),
     [],

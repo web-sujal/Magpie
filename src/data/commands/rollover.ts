@@ -65,7 +65,7 @@ export const rollover = async (db: MagpieDB, today: Day, ctx: Ctx = {}) => {
       return [
         ...moves.map((m): Edit => {
           const base = created.get(m.id)
-          const move = { scheduled_on: m.scheduled_on, position: m.position, rolled_from: m.rolled_from }
+          const { id: _, ...move } = m
           return { table: 'tasks', id: m.id, fields: base ? { ...base.fields, ...move } : move }
         }),
       ]
@@ -85,7 +85,7 @@ export const moveLeftBehindToSomeday = async (db: MagpieDB, today: Day, listId: 
       const moves = planMoveToSomeday([...(await pastOpen(db, today)), ...missed.rows], today, listId, await tasksInList(db, listId))
       const created = new Map(missed.edits.map((e) => [e.id, e]))
       return moves.map((m): Edit => {
-        const move = { scheduled_on: null, list_id: m.list_id, position: m.position, rolled_from: null }
+        const { id: _, ...move } = m
         const base = created.get(m.id)
         return { table: 'tasks', id: m.id, fields: base ? { ...base.fields, ...move } : move }
       })

@@ -3,6 +3,7 @@
 import { ArrowUp, CalendarDays, ListTodo, X } from '@/components/icons'
 import { useState } from 'react'
 import { addDays, dayName } from '@/domain/dates/dates'
+import { timeLabel } from '@/domain/dates/time'
 import { describeRule } from '@/domain/repeat/rule'
 import { LIMITS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
@@ -35,11 +36,12 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const lists = index?.flatMap((t) => t.lists) ?? []
   // A typed date wins over the chosen place, and the chip shows it.
   const day = typed.parsed?.day ?? null
-  const label = day
+  const where = day
     ? dayName(day, today)
     : 'day' in place
       ? dayName(place.day, today)
       : (lists.find((l) => l.id === place.listId)?.name ?? 'Someday')
+  const label = typed.parsed?.time ? `${where}, ${timeLabel(typed.parsed.time)}` : where
   const submit = () => {
     if (!typed.value.trim()) return
     void actions.add(place, typed.value, typed.dismissed)

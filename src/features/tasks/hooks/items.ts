@@ -51,6 +51,7 @@ export const projectedItem = (p: Projection, series: Series): Item => ({
   done_at: null,
   highlight: series.highlight,
   notes: series.notes,
+  at_time: series.at_time ?? null,
   folded: false,
   series_id: series.id,
   occurrence_on: p.occurrence_on,

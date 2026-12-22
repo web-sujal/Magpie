@@ -11,7 +11,6 @@ describe('typed dates', () => {
     ['Call the bank tmrw', 'Call the bank', '2026-12-23'],
     ['Call the bank 2mrw', 'Call the bank', '2026-12-23'],
     ['Tomorrow, call the bank', 'call the bank', '2026-12-23'],
-    ['Email Sam tomorrow at 5pm', 'Email Sam at 5pm', '2026-12-23'],
     ['Run tomorrow morning', 'Run in the morning', '2026-12-23'],
     ['Dinner tonight', 'Dinner tonight', '2026-12-22'],
     ['Pack bags day after tomorrow', 'Pack bags', '2026-12-24'],
@@ -30,7 +29,6 @@ describe('typed dates', () => {
     ['Pay rent on the 5th of next month', 'Pay rent', '2027-01-05'],
     ['Submit report friday', 'Submit report', '2026-12-25'],
     ['Submit report by fri', 'Submit report', '2026-12-25'],
-    ['Submit report on fri at 3pm', 'Submit report at 3pm', '2026-12-25'],
     ['Submit report on tuesday', 'Submit report', '2026-12-29'],
     ['Submit report this friday', 'Submit report', '2026-12-25'],
     ['Submit report next friday', 'Submit report', '2027-01-01'],
@@ -85,12 +83,64 @@ describe('typed dates', () => {
   })
 })
 
+describe('typed times', () => {
+  it.each([
+    ['Call the bank tomorrow 5pm', '2026-12-23', '17:00', 'Tomorrow, 5pm'],
+    ['Call the bank tomorrow at 5pm', '2026-12-23', '17:00', 'Tomorrow, 5pm'],
+    ['Call the bank tomorrow at 5 pm', '2026-12-23', '17:00', 'Tomorrow, 5pm'],
+    ['Call the bank at 5.30 p.m. tomorrow', '2026-12-23', '17:30', 'Tomorrow, 5:30pm'],
+    ['Call the bank on fri 17:00', '2026-12-25', '17:00', 'Fri 25 Dec, 5pm'],
+    ['Call the bank 12am friday', '2026-12-25', '00:00', 'Fri 25 Dec, 12am'],
+    ['Call the bank at noon', today, '12:00', '12pm'],
+    ['Call the bank 5pm', today, '17:00', '5pm'],
+  ])('%s', (input, day, time, hint) => {
+    const parsed = parseQuickAdd(input, { today, day: today, now: '10:00' })
+    expect(parsed).toMatchObject({ text: 'Call the bank', day, time })
+    expect(describeQuickAdd(parsed, today, today)).toBe(hint)
+  })
+
+  it('a time that has passed today means tomorrow, unless the day was typed', () => {
+    const at = (input: string, day: string | null) => parseQuickAdd(input, { today, day, now: '18:00' })!.day
+    expect(at('Call the bank 5pm', today)).toBe('2026-12-23')
+    expect(at('Call the bank 5pm', null)).toBe('2026-12-23')
+    expect(at('Call the bank 8pm', null)).toBe(today)
+    expect(at('Call the bank today 5pm', today)).toBe(today)
+    expect(at('Call the bank 5pm', '2026-12-28')).toBe('2026-12-28')
+  })
+
+  it('a time typed into a task that is on a day does not move it', () => {
+    expect(parseQuickAdd('Gym 7am', { today, day: null, now: '18:00', stays: true })).toMatchObject({
+      text: 'Gym',
+      day: null,
+      time: '07:00',
+    })
+  })
+
+  it.each([
+    'Meet at 5',
+    'Read John 3:16',
+    'Meeting 5-6pm',
+    'Meeting 5pm-6pm',
+    'Meeting 5pm to 6pm',
+    'Finish before 5pm',
+    'Buy 5 pmc cells',
+    '5pm',
+    'Run 13pm',
+  ])('leaves "%s" as it is', (input) => {
+    expect(parse(input)).toMatchObject({ text: input, time: null, marks: [] })
+  })
+
+  it('Backspace turns the time back into text and keeps the date', () => {
+    expect(parse('Call the bank tomorrow 5pm', today, ['5pm'])).toMatchObject({ text: 'Call the bank 5pm', day: '2026-12-23', time: null })
+  })
+})
+
 describe('typed repeats', () => {
   const week = (...weekdays: string[]) => ({ freq: 'week', interval: 1, weekdays })
   it.each([
     ['Stretch every day', 'Stretch', { freq: 'day', interval: 1 }, today, 'Every day'],
     ['Stretch everyday', 'Stretch', { freq: 'day', interval: 1 }, today, 'Every day'],
-    ['Stretch daily at 7am', 'Stretch at 7am', { freq: 'day', interval: 1 }, today, 'Every day'],
+    ['Stretch daily at 7am', 'Stretch', { freq: 'day', interval: 1 }, today, 'Every day at 7am'],
     ['Stretch every morning', 'Stretch in the morning', { freq: 'day', interval: 1 }, today, 'Every day'],
     ['Water plants alternate days', 'Water plants', { freq: 'day', interval: 2 }, today, 'Every 2 days'],
     ['Standup every weekday', 'Standup', week('mon', 'tue', 'wed', 'thu', 'fri'), today, 'Every weekday'],
@@ -101,7 +151,7 @@ describe('typed repeats', () => {
     ['Gym every Thursday and Monday', 'Gym', week('mon', 'thu'), '2026-12-24', 'Thu 24 Dec, then every Mon and Thu'],
     ['Gym on mondays', 'Gym', week('mon'), '2026-12-28', 'Mon 28 Dec, then every Mon'],
     ['Bins every other monday', 'Bins', { ...week('mon'), interval: 2 }, '2026-12-28', 'Mon 28 Dec, then every 2 weeks on Mon'],
-    ['Every monday call mum at 6pm', 'call mum at 6pm', week('mon'), '2026-12-28', 'Mon 28 Dec, then every Mon'],
+    ['Every monday call mum at 6pm', 'call mum', week('mon'), '2026-12-28', 'Mon 28 Dec, 6pm, then every Mon'],
     ['Rent every month', 'Rent', { freq: 'month', interval: 1 }, today, 'Every month on the 22nd'],
     ['Rent every month on the 5th', 'Rent', { freq: 'month', interval: 1 }, '2027-01-05', 'Tue 5 Jan 2027, then every month on the 5th'],
     ['Rent on the 5th of every month', 'Rent', { freq: 'month', interval: 1 }, '2027-01-05', 'Tue 5 Jan 2027, then every month on the 5th'],

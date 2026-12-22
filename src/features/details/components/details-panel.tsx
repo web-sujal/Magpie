@@ -1,8 +1,9 @@
 'use client'
 
-import { CalendarDays, ChevronDown, ChevronUp, ListTodo, Palette, Repeat2, Trash2, X } from '@/components/icons'
+import { Bell, CalendarDays, ChevronDown, ChevronUp, ListTodo, Palette, Repeat2, Trash2, X } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
+import { timeLabel } from '@/domain/dates/time'
 import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
 import { find, isTyping } from '@/features/keyboard/hooks/nav'
@@ -22,6 +23,7 @@ import OptionRow from './option-row'
 import RepeatEditor, { repeatLabel } from './repeat-editor'
 import Resources from './resources'
 import Steps from './steps'
+import TimeEditor from './time-editor'
 
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -247,6 +249,23 @@ const Panel = () => {
           </div>
 
           <div className="flex flex-col gap-2 border-t border-outline-faint pt-4">
+            {task.kind === 'task' && (
+              <OptionRow
+                icon={<Bell className="size-4.5" />}
+                iconClass="bg-tertiary-container text-on-tertiary-container"
+                label="Remind me"
+                value={task.scheduled_on && task.at_time ? timeLabel(task.at_time) : 'No time'}
+                open={rows.time}
+                onToggle={() => set({ detailsRows: { ...rows, time: !rows.time } })}
+              >
+                <TimeEditor
+                  value={task.at_time ?? null}
+                  day={task.scheduled_on}
+                  repeats={task.repeats}
+                  onChange={(time) => void actions.setTime(ref, time)}
+                />
+              </OptionRow>
+            )}
             {task.kind === 'task' && (
               <OptionRow
                 icon={<Repeat2 className="size-4.5" />}

@@ -1,4 +1,5 @@
 import { addDays } from '@/domain/dates/dates'
+import type { Time } from '@/domain/dates/time'
 import type { RepeatRule } from '@/domain/repeat/rule'
 import type { Series, Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
@@ -12,7 +13,11 @@ import { ensureStored, type TaskRef } from './tasks'
  * "This and later": end the old series the day before this occurrence and
  * start a new one from it. The first occurrence just edits the series.
  */
-const splitFrom = (series: Series, task: Task, changes: Partial<Pick<Series, 'rule' | 'text' | 'highlight' | 'notes'>>): Edit[] => {
+const splitFrom = (
+  series: Series,
+  task: Task,
+  changes: Partial<Pick<Series, 'rule' | 'text' | 'highlight' | 'notes' | 'at_time'>>,
+): Edit[] => {
   const day = task.occurrence_on!
   if (day <= series.starts_on) return [{ table: 'series', id: series.id, fields: changes }]
   const id = newId()
@@ -28,6 +33,7 @@ const splitFrom = (series: Series, task: Task, changes: Partial<Pick<Series, 'ru
         text: changes.text ?? series.text,
         highlight: changes.highlight === undefined ? series.highlight : changes.highlight,
         notes: changes.notes ?? series.notes,
+        at_time: changes.at_time === undefined ? (series.at_time ?? null) : changes.at_time,
       },
     },
     // The occurrence moves to the new series; keep the old key taken so the old series does not regenerate it.
@@ -55,7 +61,15 @@ export const setRepeat = (db: MagpieDB, ref: TaskRef, rule: RepeatRule | null, c
           {
             table: 'series',
             id,
-            fields: { rule, starts_on: task.scheduled_on, ends_on: null, text: task.text, highlight: task.highlight, notes: task.notes },
+            fields: {
+              rule,
+              starts_on: task.scheduled_on,
+              ends_on: null,
+              text: task.text,
+              highlight: task.highlight,
+              notes: task.notes,
+              at_time: task.at_time ?? null,
+            },
           },
           { table: 'tasks', id: task.id, fields: { series_id: id, occurrence_on: task.scheduled_on } },
         ]
@@ -73,6 +87,20 @@ export const setRepeat = (db: MagpieDB, ref: TaskRef, rule: RepeatRule | null, c
       return [...edits, end, { table: 'tasks', id: task.id, fields: { series_id: null, occurrence_on: null } }]
     },
     { ...ctx, label: 'Repeat' },
+  )
+
+/** Set or clear the time to be reminded at. On a repeat it changes this one and later ones, as the rule does. */
+export const setTime = (db: MagpieDB, ref: TaskRef, time: Time | null, ctx: Ctx = {}) =>
+  run(
+    db,
+    async () => {
+      const { task, edits } = await ensureStored(db, ref)
+      const change: Edit = { table: 'tasks', id: task.id, fields: { at_time: time } }
+      if (!task.series_id) return [...edits, change]
+      const series = await mustGet(db.series.get(task.series_id), 'Repeat')
+      return [...edits, change, ...splitFrom(series, task, { at_time: time })]
+    },
+    { ...ctx, label: 'Time' },
   )
 
 /** Renaming one asks "Just this one" or "This and later ones". */

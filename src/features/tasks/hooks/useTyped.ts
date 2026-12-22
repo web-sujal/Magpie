@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Day } from '@/domain/dates/dates'
+import { timeOf } from '@/domain/dates/time'
 import { allPhrases, describeQuickAdd, parseQuickAdd, phrasesOf } from '@/domain/tasks/quick-add'
 import { useToday } from '@/features/shell/hooks/useToday'
 
@@ -11,13 +12,14 @@ type Field = HTMLInputElement | HTMLTextAreaElement
  * Text being typed, with the dates and repeats understood in it. Backspace right
  * after a highlighted phrase turns it back into plain text instead of deleting.
  * `day` is where it is typed (null in a Someday list). Phrases already in
- * `initial` stay plain: they were saved as text before.
+ * `initial` stay plain: they were saved as text before. `stays`: the task being
+ * edited is on a day, so a time typed alone does not move it.
  */
-export const useTyped = (day: Day | null, initial = '') => {
+export const useTyped = (day: Day | null, initial = '', stays = false) => {
   const today = useToday()
   const [value, setValue] = useState(initial)
-  const [dismissed, setDismissed] = useState<string[]>(() => (initial ? allPhrases(initial, { today, day }) : []))
-  const parsed = parseQuickAdd(value, { today, day, dismissed })
+  const [dismissed, setDismissed] = useState<string[]>(() => (initial ? allPhrases(initial, { today, day, stays }) : []))
+  const parsed = parseQuickAdd(value, { today, day, stays, now: timeOf(new Date()), dismissed })
   const marks = parsed?.marks ?? []
 
   const set = (next: string) => {

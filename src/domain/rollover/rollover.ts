@@ -13,9 +13,17 @@ type Row = {
   done_at: string | null
   deleted_at: string | null
   rolled_from: string | null
+  at_time?: string | null
 }
 
-export type Move = { id: string; scheduled_on: Day | null; list_id?: string | null; position: string; rolled_from: Day | null }
+export type Move = {
+  id: string
+  scheduled_on: Day | null
+  list_id?: string | null
+  position: string
+  rolled_from: Day | null
+  at_time?: null
+}
 
 /**
  * Open rows on past days, in the order they will land: oldest day first,
@@ -36,7 +44,8 @@ export const leftBehind = <T extends Row>(rows: readonly T[], today: Day): T[] =
 /**
  * Move what was left behind to the top of today, keeping its order and marking
  * the first day it was missed. Same input gives the same output on any device,
- * and a second run finds nothing to do.
+ * and a second run finds nothing to do. A time was for the day it was missed on,
+ * so it goes: nothing buzzes about the same task day after day.
  */
 export const planRollover = <T extends Row>(rows: readonly T[], today: Day): Move[] => {
   const moving = leftBehind(rows, today)
@@ -48,6 +57,7 @@ export const planRollover = <T extends Row>(rows: readonly T[], today: Day): Mov
     scheduled_on: today,
     position: keys[i],
     rolled_from: r.rolled_from ?? r.scheduled_on,
+    ...(r.at_time ? { at_time: null } : {}),
   }))
 }
 
@@ -63,5 +73,12 @@ export const planMoveToSomeday = <T extends Row>(
   const moving = leftBehind(rows, today)
   const last = sortForDisplay(listRows).open.at(-1)?.position ?? null
   const keys = generateNKeysBetween(last, null, moving.length)
-  return moving.map((r, i) => ({ id: r.id, scheduled_on: null, list_id: listId, position: keys[i], rolled_from: null }))
+  return moving.map((r, i) => ({
+    id: r.id,
+    scheduled_on: null,
+    list_id: listId,
+    position: keys[i],
+    rolled_from: null,
+    ...(r.at_time ? { at_time: null } : {}),
+  }))
 }

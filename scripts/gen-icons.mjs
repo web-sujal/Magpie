@@ -6,6 +6,7 @@ const ICONS = {
   Archive: 'inventory_2',
   ArrowRight: 'arrow_forward',
   ArrowUp: 'arrow_upward',
+  Bell: 'notifications',
   CalendarDays: 'calendar_month',
   CalendarToday: 'today',
   Check: 'check',

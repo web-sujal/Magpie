@@ -44,6 +44,12 @@ describe('rollover', () => {
     expect(twice.find((r) => r.id === 'wed-1')!.rolled_from).toBe('2026-12-09')
   })
 
+  it('a time stays behind with the day it was for, so nothing buzzes again tomorrow', () => {
+    const timed = [row('call', '2026-12-11', 'a0', { at_time: '17:00' }), row('later', today, 'a0', { at_time: '18:00' })]
+    const after = apply(timed, planRollover(timed, today))
+    expect(after.map((r) => r.at_time)).toEqual([null, '18:00'])
+  })
+
   it('running it twice changes nothing the second time', () => {
     const once = apply(rows, planRollover(rows, today))
     expect(planRollover(once, today)).toEqual([])
