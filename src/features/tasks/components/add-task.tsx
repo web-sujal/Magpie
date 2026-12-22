@@ -1,65 +1,74 @@
 'use client'
 
 import { Plus } from '@/components/icons'
-import { forwardRef, useEffect, useState } from 'react'
-import { describeRule } from '@/domain/repeat/rule'
-import { parseQuickAdd } from '@/domain/tasks/quick-add'
+import { useEffect, useRef } from 'react'
+import type { Day } from '@/domain/dates/dates'
 import { LIMITS } from '@/domain/tasks/types'
 import { useUI } from '@/features/shell/store'
-import { cn } from '@/lib/cn'
+import { useTyped } from '../hooks/useTyped'
+import TypedInput from './typed-input'
 
-type Props = { onAdd: (text: string) => void; allowRepeat: boolean; className?: string; id?: string }
+type Props = {
+  onAdd: (text: string, dismissed: readonly string[]) => void
+  /** The day it adds to; null for a Someday list. */
+  day: Day | null
+  id?: string
+}
 
 /** Plain text until hover or focus. Enter adds and stays ready for the next. */
-const AddTask = forwardRef<HTMLInputElement, Props>(({ onAdd, allowRepeat, className, id }, ref) => {
-  const [value, setValue] = useState('')
+const AddTask = ({ onAdd, day, id }: Props) => {
+  const typed = useTyped(day)
+  const { set } = typed
+  const latest = useRef(set)
+  useEffect(() => {
+    latest.current = set
+  })
   // Start this field with some text when asked, e.g. "# " for the header's "Section heading".
   useEffect(
     () =>
       useUI.subscribe(({ prefill }) => {
         if (!prefill || prefill.target !== id) return
         useUI.getState().set({ prefill: null })
-        setValue(prefill.text)
+        latest.current(prefill.text)
         requestAnimationFrame(() => document.getElementById(id)?.focus())
       }),
     [id],
   )
-  const parsed = parseQuickAdd(value, { allowRepeat })
-  const hint = parsed?.kind === 'task' && parsed.repeat ? describeRule(parsed.repeat) : parsed?.kind === 'heading' ? 'Heading' : null
 
   return (
-    <div className={cn('group relative', className)}>
+    <div className="group relative">
       <label className="flex h-11 items-center gap-3.75 rounded-full px-2.75 text-text-muted transition-colors duration-120 focus-within:bg-surface-high hover:bg-surface-high/70">
         <Plus className="size-4.5 shrink-0" />
-        <input
-          ref={ref}
+        <TypedInput
+          typed={typed}
           id={id}
-          value={value}
           maxLength={LIMITS.taskText}
           placeholder="Add a task"
           aria-label="Add a task"
-          onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             e.stopPropagation()
-            if (e.key === 'Enter' && value.trim()) {
-              onAdd(value)
-              setValue('')
+            if (e.key === 'Enter' && typed.value.trim()) {
+              onAdd(typed.value, typed.dismissed)
+              typed.set('')
             } else if (e.key === 'Escape') {
-              setValue('')
+              typed.set('')
               e.currentTarget.blur()
             }
           }}
-          className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-text outline-none placeholder:text-text-muted"
+          className="text-[15px] font-medium text-text"
         />
-        {hint && (
-          <span className="shrink-0 rounded-full bg-tertiary-container px-2 py-0.5 text-[11.5px] font-bold text-on-tertiary-container">
-            {hint}
-          </span>
-        )}
       </label>
+      {/* On the field's top edge, so a narrow column keeps its whole width for typing. */}
+      {typed.hint && (
+        <span
+          role="status"
+          className="pointer-events-none absolute right-3 bottom-[calc(100%-7px)] max-w-[calc(100%-1.5rem)] animate-pop truncate rounded-full bg-tertiary-container px-2.5 py-1 text-[12px] leading-none font-bold text-on-tertiary-container"
+        >
+          {typed.hint}
+        </span>
+      )}
     </div>
   )
-})
-AddTask.displayName = 'AddTask'
+}
 
 export default AddTask

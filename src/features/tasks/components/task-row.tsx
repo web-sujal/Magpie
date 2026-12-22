@@ -35,7 +35,7 @@ type Props = {
   listBorn: number
   onSelect: () => void
   onEdit: () => void
-  onSave: (text: string) => void
+  onSave: (text: string, dismissed: readonly string[]) => void
   onCancel: () => void
   onToggle: (done: boolean) => void
   onFold: () => void
@@ -76,6 +76,8 @@ const TaskRow = ({
         {editing ? (
           <InlineInput
             label="Heading"
+            plain
+            day={item.scheduled_on}
             initial={item.text}
             onSave={onSave}
             onCancel={onCancel}
@@ -122,7 +124,14 @@ const TaskRow = ({
       <Checkbox checked={done} onChange={onToggle} label={done ? 'Mark as not done' : 'Mark as done'} tinted={!!item.highlight} />
       <div className="min-w-0 [@media(hover:hover)]:group-hover:mask-[linear-gradient(to_left,transparent_64px,black_104px)]">
         {editing ? (
-          <InlineInput label="Task" initial={item.text} onSave={onSave} onCancel={onCancel} className="text-[15px] leading-6 font-medium" />
+          <InlineInput
+            label="Task"
+            initial={item.text}
+            day={item.repeats ? null : item.scheduled_on}
+            onSave={onSave}
+            onCancel={onCancel}
+            className="text-[15px] leading-6 font-medium"
+          />
         ) : (
           <p
             onClick={(e) => {

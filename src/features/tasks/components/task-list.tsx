@@ -128,9 +128,9 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                 editing={editing === item.id}
                 onSelect={select}
                 onEdit={() => set({ selection: { key: item.id, ref: item.ref, place }, editing: item.id })}
-                onSave={(text) => {
+                onSave={(text, dismissed) => {
                   set({ editing: null })
-                  void actions.edit(item.ref, { text })
+                  void actions.rename(item.ref, text, dismissed)
                 }}
                 onCancel={() => set({ editing: null })}
                 onToggle={(done) => void actions.setDone(item.ref, done)}

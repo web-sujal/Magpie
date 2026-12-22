@@ -4,12 +4,17 @@ import { useMemo } from 'react'
 import { feedback } from '@/lib/feedback'
 import { db, undo } from '@/data'
 import { useToast } from '@/features/shell/toast'
+import { dayName, dayOf } from '@/domain/dates/dates'
+import { onScreen } from '@/features/keyboard/hooks/useBoard'
+import { useUI } from '@/features/shell/store'
 import { HIGHLIGHTS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
+import { placeKey } from './drop'
 import {
   addTask,
   deleteTask,
   moveTask,
+  renameTask,
   sendToDay,
   setDone,
   toggleFold,
@@ -18,6 +23,17 @@ import {
   type TaskRef,
 } from '@/data/commands/tasks'
 
+/** A typed date can send a task to a day that is not on screen. Say where it went, and offer to go there. */
+const sayWhere = async (id: string | null, verb: string) => {
+  const day = id && (await db.tasks.get(id))?.scheduled_on
+  if (!day || onScreen(placeKey({ day }))) return
+  const today = dayOf(new Date())
+  useToast.getState().show({
+    message: `${verb} ${dayName(day, today)}`,
+    action: { label: 'Show', run: () => useUI.getState().set({ start: day === today ? null : day, adding: null, selection: null }) },
+  })
+}
+
 // One highlight change at a time: a quick second press must see the colour the first one saved.
 let highlightQueue: Promise<unknown> = Promise.resolve()
 
@@ -25,9 +41,16 @@ let highlightQueue: Promise<unknown> = Promise.resolve()
 export const useTaskActions = () =>
   useMemo(
     () => ({
-      add: (place: Place, text: string) => {
+      /** `dismissed`: phrases turned back into plain text while typing. */
+      add: async (place: Place, text: string, dismissed?: readonly string[]) => {
         feedback('add')
-        return addTask(db, place, text, { undo })
+        const id = await addTask(db, place, text, { undo, dismissed })
+        await sayWhere(id, 'Added to')
+        return id
+      },
+      rename: async (ref: TaskRef, text: string, dismissed?: readonly string[]) => {
+        await renameTask(db, ref, text, { undo, dismissed })
+        await sayWhere(typeof ref === 'string' ? ref : ref.id, 'Moved to')
       },
       edit: (ref: TaskRef, patch: TaskPatch) => updateTask(db, ref, patch, { undo }),
       setDone: (ref: TaskRef, done: boolean) => {

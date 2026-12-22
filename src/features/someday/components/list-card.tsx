@@ -118,7 +118,7 @@ const ListCard = ({
       </div>
       {!phone && (
         <div className="px-2 pb-2.5">
-          <AddTask id={`add-${list.id}`} allowRepeat={false} onAdd={(text) => void tasks.add({ listId: list.id }, text)} />
+          <AddTask id={`add-${list.id}`} day={null} onAdd={(text, dismissed) => void tasks.add({ listId: list.id }, text, dismissed)} />
         </div>
       )}
     </section>

@@ -2,24 +2,18 @@
 
 import { ArrowUp, CalendarDays, ListTodo, X } from '@/components/icons'
 import { useState } from 'react'
-import { addDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
-import { parseRepeat } from '@/domain/repeat/parse'
+import { addDays, dayName } from '@/domain/dates/dates'
+import { describeRule } from '@/domain/repeat/rule'
 import { LIMITS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
+import TypedInput from '@/features/tasks/components/typed-input'
+import { useTyped } from '@/features/tasks/hooks/useTyped'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
 import { useBackLayer } from '../hooks/useBackLayer'
 import { useSomedayIndex } from '../hooks/useSomedayIndex'
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const dayName = (d: Day, today: Day) =>
-  d === today
-    ? 'Today'
-    : d === addDays(today, 1)
-      ? 'Tomorrow'
-      : `${weekdayOf(d)[0].toUpperCase()}${weekdayOf(d).slice(1)} ${parts(d).date} ${MONTHS[parts(d).month - 1]}`
 
 /** Sits on top of the keyboard, set to the day or list you are on. Stays open for the next one. */
 const Composer = () => {
@@ -33,18 +27,23 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const actions = useTaskActions()
   const index = useSomedayIndex()
   const [place, setPlace] = useState<Place>(initial)
-  const [text, setText] = useState('')
+  const typed = useTyped('day' in place ? place.day : null)
   const [picking, setPicking] = useState(false)
   const close = () => set({ adding: null })
   useBackLayer(true, close)
 
   const lists = index?.flatMap((t) => t.lists) ?? []
-  const label = 'day' in place ? dayName(place.day, today) : (lists.find((l) => l.id === place.listId)?.name ?? 'Someday')
-  const repeat = 'day' in place ? parseRepeat(text) : null
+  // A typed date wins over the chosen place, and the chip shows it.
+  const day = typed.parsed?.day ?? null
+  const label = day
+    ? dayName(day, today)
+    : 'day' in place
+      ? dayName(place.day, today)
+      : (lists.find((l) => l.id === place.listId)?.name ?? 'Someday')
   const submit = () => {
-    if (!text.trim()) return
-    void actions.add(place, text)
-    setText('')
+    if (!typed.value.trim()) return
+    void actions.add(place, typed.value, typed.dismissed)
+    typed.set('')
   }
   const days = [...new Set([today, addDays(today, 1), ...('day' in initial ? [initial.day] : [])])]
 
@@ -94,48 +93,49 @@ const Sheet = ({ initial }: { initial: Place }) => {
             aria-label={`Adding to ${label}. Change`}
             aria-expanded={picking}
             onClick={() => setPicking(!picking)}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-secondary-container px-3.5 text-[13px] font-bold text-on-secondary-container"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-secondary-container px-3.5 text-[13px] font-bold text-on-secondary-container"
           >
-            {'day' in place ? <CalendarDays className="size-4" /> : <ListTodo className="size-4" />}
+            {day || 'day' in place ? <CalendarDays className="size-4" /> : <ListTodo className="size-4" />}
             {label}
           </button>
-          {repeat && (
-            <span className="rounded-full bg-tertiary-container px-3 py-1.5 text-[12.5px] font-bold text-on-tertiary-container">
-              Repeats
+          {typed.parsed?.repeat && (
+            <span className="truncate rounded-full bg-tertiary-container px-3 py-1.5 text-[12.5px] font-bold text-on-tertiary-container">
+              {describeRule(typed.parsed.repeat.rule, typed.parsed.day ?? undefined)}
             </span>
           )}
           <button
             type="button"
             aria-label="Close"
             onClick={close}
-            className="ml-auto grid size-11 place-items-center rounded-full active:bg-surface-high"
+            className="ml-auto grid size-11 shrink-0 place-items-center rounded-full active:bg-surface-high"
           >
             <X className="size-5" />
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <input
-            autoFocus
-            enterKeyHint="send"
-            aria-label="Task"
-            placeholder="What needs doing?"
-            value={text}
-            maxLength={LIMITS.taskText}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submit()
-              if (e.key === 'Escape') close()
-            }}
-            className="h-13 min-w-0 flex-1 rounded-full bg-surface-high px-5 text-[16px] font-medium outline-none"
-          />
+          <span className="flex h-13 min-w-0 flex-1 rounded-full bg-surface-high">
+            <TypedInput
+              typed={typed}
+              autoFocus
+              enterKeyHint="send"
+              aria-label="Task"
+              placeholder="What needs doing?"
+              maxLength={LIMITS.taskText}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submit()
+                if (e.key === 'Escape') close()
+              }}
+              className="px-5 text-[16px] font-medium"
+            />
+          </span>
           <button
             type="button"
             aria-label="Add"
             onClick={submit}
-            disabled={!text.trim()}
+            disabled={!typed.value.trim()}
             className={cn(
               'grid size-13 place-items-center rounded-full bg-primary text-on-primary transition-opacity',
-              !text.trim() && 'opacity-40',
+              !typed.value.trim() && 'opacity-40',
             )}
           >
             <ArrowUp className="size-6" />

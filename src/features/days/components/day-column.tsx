@@ -90,7 +90,11 @@ const DayColumn = ({
 
       {!phone && (
         <div className="px-2.5 pb-3">
-          <AddTask id={`add-${view.day}`} allowRepeat onAdd={(text) => void actions.add({ day: view.day }, text)} />
+          <AddTask
+            id={`add-${view.day}`}
+            day={view.day}
+            onAdd={(text, dismissed) => void actions.add({ day: view.day }, text, dismissed)}
+          />
         </div>
       )}
     </section>
