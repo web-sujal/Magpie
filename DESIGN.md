@@ -76,6 +76,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **Empty day:** full-size star blob in neutral colours, only "A quiet day" below. It takes colour only while a task is dragged over it; the whole column accepts the drop and gets an outline.
 - **Add a task** is plain text until hover or focus.
 - **Someday:** tabs, each holding lists. Half, full or hidden, by button, `S`, or dragging the top edge. At full size the days become a strip of drop targets. Lists scroll sideways, and end with a "New list" card.
+- **Shared from other apps:** on Android, Magpie is in the Share menu once installed. What is shared becomes a task in a Someday list of its own, "Shared from other apps", made the first time. The title is the name, the link goes to resources and the rest to notes. Nothing in it is read as a date. The list can be renamed or moved and still gets them.
 - **[change]** Someday remembers its size, as do the view and the last tab.
 - Tabs and lists: `+` to add. No menu icons at rest. List: `⋮` replaces the count on hover or keyboard focus, or right-click; on touch, tap the name. Tab: click the active one again, or right-click any. Counts are plain text. Rename in place. Deleting offers undo, not a confirmation dialog.
 - **Selected task:** primary outline, plus a floating toolbar in the Someday bar.

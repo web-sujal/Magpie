@@ -12,6 +12,7 @@ import TaskToolbar from '@/features/keyboard/components/task-toolbar'
 import { useShortcuts } from '@/features/keyboard/hooks/useShortcuts'
 import { pullFirst, useSync } from '@/features/account/hooks/useSync'
 import { useNotified } from '@/features/reminders/hooks/useNotified'
+import { useShared } from '@/features/someday/hooks/useShared'
 import { useKeepReminders } from '@/features/reminders/hooks/useReminders'
 import LiquidGlass from '@/components/shared/liquid-glass'
 import { useServiceWorker } from '@/lib/service-worker'
@@ -29,6 +30,7 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
   useSync()
   useKeepReminders()
   useNotified()
+  useShared()
   const welcome = useRollover(useToday(), pullFirst)
   const phone = usePhone()
   return (

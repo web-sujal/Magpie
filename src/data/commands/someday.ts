@@ -1,11 +1,13 @@
 import { v5 as uuidv5 } from 'uuid'
 import { byPosition, keyAfterLastOpen, placeAt } from '@/domain/order/order'
+import { suggestLabel } from '@/domain/tasks/links'
+import type { SharedTask } from '@/domain/tasks/shared'
 import { LIMITS } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
 import { newId } from '../ids'
 import { run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
-import { mustGet } from './queries'
+import { mustGet, tasksInList } from './queries'
 
 const clean = (name: string, max: number) => name.replace(/\s+/g, ' ').trim().slice(0, max)
 const liveTabs = async (db: MagpieDB) => (await db.tabs.toArray()).filter((t) => !t.deleted_at).sort(byPosition)
@@ -124,6 +126,8 @@ export const DEFAULT_TAB_ID = uuidv5('tab:my-lists', DEFAULTS_NAMESPACE)
 export const DEFAULT_LIST_ID = uuidv5('list:brain-dump', DEFAULTS_NAMESPACE)
 export const LATER_LIST_ID = uuidv5('list:later', DEFAULTS_NAMESPACE)
 
+export const SHARED_LIST_ID = uuidv5('list:shared', DEFAULTS_NAMESPACE)
+
 /** The starting tab and list. `deleted_at` is set too, so they come back if they were deleted before. */
 export const starterSomeday = (): Edit[] => [
   { table: 'tabs', id: DEFAULT_TAB_ID, fields: { name: 'My lists', position: endKey([]), deleted_at: null } },
@@ -134,4 +138,35 @@ export const starterSomeday = (): Edit[] => [
 export const ensureSomeday = async (db: MagpieDB, ctx: Ctx = {}) => {
   if ((await liveTabs(db)).length > 0) return
   await run(db, async () => starterSomeday(), { now: ctx.now })
+}
+
+/**
+ * Save something shared from another app at the end of its own list. The list is
+ * found by its id, so it can be renamed or moved to another tab; deleted, it is
+ * made again in the first tab. Returns the list's name.
+ */
+export const addShared = async (db: MagpieDB, { text, notes, url }: SharedTask, ctx: Ctx = {}): Promise<string> => {
+  let name = 'Shared from other apps'
+  await run(
+    db,
+    async () => {
+      const edits: Edit[] = []
+      const list = await db.lists.get(SHARED_LIST_ID)
+      if (list && !list.deleted_at) name = list.name
+      else {
+        const tab = (await liveTabs(db))[0]
+        if (!tab) edits.push(...starterSomeday())
+        const others = tab ? await liveLists(db, tab.id) : [{ id: DEFAULT_LIST_ID, position: endKey([]) }]
+        const fields = { tab_id: tab?.id ?? DEFAULT_TAB_ID, name, position: endKey(others), deleted_at: null }
+        edits.push({ table: 'lists', id: SHARED_LIST_ID, fields })
+      }
+      const id = newId()
+      const position = keyAfterLastOpen(await tasksInList(db, SHARED_LIST_ID))
+      edits.push({ table: 'tasks', id, fields: { kind: 'task', text, notes, scheduled_on: null, list_id: SHARED_LIST_ID, position } })
+      if (url) edits.push({ table: 'links', id: newId(), fields: { task_id: id, url, label: suggestLabel(url), position: endKey([]) } })
+      return edits
+    },
+    { ...ctx, label: 'Save shared' },
+  )
+  return name
 }
