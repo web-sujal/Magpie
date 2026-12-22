@@ -184,3 +184,59 @@ test('a downloaded backup brings everything back after a reset', async ({ page }
   await page.goto('/')
   await expect.poll(() => texts(page)).toEqual(['Keep me'])
 })
+
+test('a typed time shows on the task, and can be changed in details', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  await add.pressSequentially('Call the bank tomorrow at 5 pm')
+  await expect(today(page).locator('mark')).toHaveText(['tomorrow', 'at 5 pm'])
+  await expect(today(page).getByRole('status')).toHaveText('Tomorrow, 5pm')
+  await add.press('Enter')
+  const task = page.locator('section[aria-label="2026-12-13"] [data-key]')
+  await expect(task).toHaveText('Call the bank5pm')
+  // Tomorrow is on screen, so nothing needs to say where it went.
+  await expect(page.getByText('Added to Tomorrow')).toHaveCount(0)
+
+  await task.click()
+  await page.keyboard.press('d')
+  await page.getByRole('button', { name: /Remind me/ }).click()
+  await page.getByLabel('Exact time').fill('18:45')
+  await page.getByLabel('Exact time').press('Enter')
+  await expect(page.getByRole('button', { name: /Remind me/ })).toContainText('6:45pm')
+  await page.getByRole('button', { name: 'Remove the time' }).click()
+  await page.getByRole('button', { name: 'Close details' }).click()
+  await expect(task).toHaveText('Call the bank')
+})
+
+test('a push shows a notification, and opening Magpie from it goes to its day', async ({ page, context, baseURL }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  // This browser does not keep notifications, so note what it is asked to show.
+  const worker = context.serviceWorkers()[0]
+  await worker.evaluate(() => {
+    const scope = self as unknown as { shown: unknown[]; registration: { showNotification: unknown } }
+    scope.shown = []
+    scope.registration.showNotification = async (title: string, { body, actions }: { body: string; actions: { title: string }[] }) =>
+      scope.shown.push([title, body, ...actions.map((a) => a.title)])
+  })
+  const devtools = await context.newCDPSession(page)
+  const registered = new Promise<string>((resolve) =>
+    devtools.on(
+      'ServiceWorker.workerRegistrationUpdated',
+      ({ registrations }) => registrations[0] && resolve(registrations[0].registrationId),
+    ),
+  )
+  await devtools.send('ServiceWorker.enable')
+  const task = { id: 'bank', series_id: null, occurrence_on: null }
+  await devtools.send('ServiceWorker.deliverPushMessage', {
+    origin: baseURL!,
+    registrationId: await registered,
+    data: JSON.stringify({ title: 'Call the bank', body: 'It’s 5pm, whenever you’re ready.', tag: 'task:bank', day: '2026-12-13', task }),
+  })
+  await expect
+    .poll(() => worker.evaluate(() => (self as unknown as { shown: unknown[] }).shown))
+    .toEqual([['Call the bank', 'It’s 5pm, whenever you’re ready.', 'Done', 'In an hour']])
+
+  await page.goto('/?day=2026-12-13')
+  await expect(page.locator('section[aria-label="2026-12-13"]')).toBeVisible()
+  await expect(today(page)).toHaveCount(0)
+  await expect(page).toHaveURL('/')
+})
