@@ -79,11 +79,16 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **[change]** Someday remembers its size, as do the view and the last tab.
 - Tabs and lists: `+` to add. No menu icons at rest. List: `⋮` replaces the count on hover or keyboard focus, or right-click; on touch, tap the name. Tab: click the active one again, or right-click any. Counts are plain text. Rename in place. Deleting offers undo, not a confirmation dialog.
 - **Selected task:** primary outline, plus a floating toolbar in the Someday bar.
-- **Command menu:** blurred backdrop. Runs commands, finds tasks, or adds what was typed to today.
+- **Command menu:** blurred backdrop. Finds tasks, runs commands, goes to a typed date, or adds what was typed.
+- **Search** covers every task, open or done, on any day or list: name, notes, steps and links. Last changed first; a repeat shows once. Adding stays on top, but `Enter` opens the best match and `Ctrl+Enter` adds.
+- **Jump to a date:** the month's name opens a calendar (`G` then `C`). "Move to" takes any typed date and has the same calendar. In details, the day at the top opens "Move to".
 - **Shortcuts dialog:** two columns of key rows and a "Got it" button.
 
 ## Tasks
 - Adding: type, Enter, stay ready for the next. New tasks go above completed ones. `# ` makes a section heading. URLs become links.
+- **Typed dates.** Written as people say them: `tomorrow`, `on 28 dec`, `28/12` (day first), `next friday`, `in 3 days`, `on the 5th`, `end of month`. The phrase is highlighted in teal as it is typed, a small hint says where the task will go, and the phrase leaves the name when saved. A typed date wins over the day or list it was typed in. Times stay in the name ("at 5pm"). Repeats work the same way. It works when adding (days, Someday, phone, Ctrl K) and when editing in place.
+- **Backspace right after a highlight** turns it back into plain text; the next one deletes. Phrases already saved in a name are left alone when it is edited.
+- When a task goes to a day that is not on screen, a short message says so and offers to show it.
 - **Headings fold.** A heading owns the open tasks below it, up to the next heading. Folded, it shows only its name and a count chip; the day's total does not change. The fold button appears on hover; `Space` folds the hovered or selected heading; on touch, select it and use the toolbar. A folded heading moves with its tasks. Adding or moving a task into a folded group opens it. Deleting a heading keeps its tasks. Works in Someday too.
 - Click the text to edit. Enter saves, **Escape cancels** (TeuxDeux saves).
 - Completing moves a task to the top of the completed group. Reopening moves it to the bottom of the open ones.
@@ -103,6 +108,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 
 ## Repeating tasks
 - Set in details, or typed while adding: `every day`, `every weekday`, `every weekend`, `every 2 weeks`, `every mon, thu`, `every month`. A hint shows what was understood before saving.
+- A typed repeat starts on its first real day: "every mon, thu" typed on a Tuesday starts on Thursday, and nothing lands on Tuesday. It can start and end: `every day starting monday until 31 dec`.
 - Daily, weekdays, weekly (any days), monthly or yearly, with an interval. Details shows the next three dates.
 - Changing the repeat rule affects this one and later ones. Completing or deleting affects only this one.
 - **[change]** Moving one to another day moves only that one, and it stays part of the series. The mock detaches it.
@@ -126,6 +132,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 | `Del`, `Ctrl+Z` | Delete, undo |
 | `T`, `1` `3` `5`, `S` | Today, days shown, Someday size |
 | `Ctrl+K`, `?` | Command menu, shortcuts |
+| `G` then `C` | Jump to a date |
 | `G` then a letter | Go to a page (see Navigation) |
 | `Enter`, `Esc` | Save, cancel or close |
 
@@ -139,6 +146,7 @@ Single keys never fire while typing.
 ## Settings
 A page of its own: account and sign-out, dock items, theme (system, light, dark), details position. Later options go here too.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
+- **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.
 
 ## Phone
@@ -147,6 +155,7 @@ A page of its own: account and sign-out, dock items, theme (system, light, dark)
 - **Someday:** an index of big list names grouped by tab, with quiet counts. Tap a list to open it full screen; tap its name for its menu. Search is here.
 - **Adding:** `+` opens a composer on top of the keyboard, set to the day or list you are on. A chip changes where it goes. It stays open for the next one.
 - **Selecting a task** swaps the dock for the task toolbar; `✕` or tapping empty space brings the dock back. Tapping the text again edits.
+- **The task toolbar** has Done, Tomorrow, Move, Details, Delete. **Move** opens a sheet: Today, Tomorrow, Next week, the Someday lists, then a calendar.
 - **[change]** Long-press a task to drag it. The Android back button closes the top layer first.
 - Touch targets at least 48px, except dock items on narrow phones with all five on. No keyboard hints.
 

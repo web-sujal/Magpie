@@ -50,7 +50,7 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - "Start fresh" after days away moves the old pile into a Someday list called "Later" (made in the first tab if missing).
 - Offline: a hand-written `public/sw.js` (4 caching rules) instead of Serwist. Registered in production builds only.
 - App icon: the empty-day star blob in white on Magpie red. Easy to swap.
-- Phone toolbar for a selected task: Done, Tomorrow, Details, Delete, ✕.
+- Phone toolbar for a selected task: Done, Tomorrow, Move, Details, Delete, ✕.
 - Phone composer chip offers Today, Tomorrow, the day you are on, and every Someday list.
 - Link icons are a coloured first letter (site colour for well-known sites). No requests go to the site or an icon service.
 - Tapping a selected task again edits it only on touch screens; on desktop, click selects and Enter or double-click edits.
@@ -73,6 +73,10 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - Moving one repeat to another day moves only that one, and it stays part of the series.
 - Two devices editing the same task offline: the latest change to each field wins.
 - Sign-in by emailed code, no password.
+
+## Next to talk about
+- Reminders: "Email Sam at 5pm" is only text today. Agreed on 2026-12-22 to discuss before building.
+- Changes from another open device can take up to a minute. Left as it is for now (user's call, 2026-12-22).
 
 ## Later, maybe
 - Definitely coming, not now: habits, relationships (People) and movies. Each is a dock item, off by default. Their pages still need designing.
