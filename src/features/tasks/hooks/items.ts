@@ -1,6 +1,5 @@
 import { groupByHeadings, sortForDisplay, type HeadingGroup } from '@/domain/order/order'
 import type { Projection } from '@/domain/repeat/occurrences'
-import { splitLinks } from '@/domain/tasks/links'
 import type { Link, Series, Step, Task } from '@/domain/tasks/types'
 import type { TaskRef } from '@/data/commands/tasks'
 
@@ -10,6 +9,7 @@ export type Item = Task & {
   projected: boolean
   steps: { done: number; total: number }
   hasNotes: boolean
+  /** Links kept in details. One typed in the name is already on screen, so it does not count. */
   hasLinks: boolean
   repeats: boolean
 }
@@ -33,7 +33,7 @@ export const toItem = (task: Task, extras: Extras): Item => {
     projected: false,
     steps: { done: steps.filter((s) => s.done).length, total: steps.length },
     hasNotes: task.notes.trim().length > 0,
-    hasLinks: extras.links.some((l) => l.task_id === task.id && !l.deleted_at) || splitLinks(task.text).some((p) => p.kind === 'link'),
+    hasLinks: extras.links.some((l) => l.task_id === task.id && !l.deleted_at),
     repeats: task.series_id !== null && task.scheduled_on !== null,
   }
 }
