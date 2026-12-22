@@ -105,12 +105,14 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
     <SortableContext id={placeKey(place)} items={ids} strategy={verticalListSortingStrategy}>
       <div ref={listRef} role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
         {rows.map(({ item, count }, i) => {
-          const select = () =>
-            set({
-              selection: { key: item.id, ref: item.ref, place },
-              // Touch: tapping the selected task again edits it.
-              editing: selection?.key === item.id && matchMedia('(hover: none)').matches ? item.id : null,
-            })
+          const self = { key: item.id, ref: item.ref, place }
+          const openDetails = () => set({ details: self, selection: self })
+          const select = () => {
+            if (editing === item.id) return
+            // Touch: tapping the selected task again opens its details.
+            if (selection?.key === item.id && matchMedia('(hover: none)').matches) openDetails()
+            else set({ selection: self, editing: null })
+          }
           const openIndex = view.open.findIndex((o) => o.id === item.id)
           return (
             <Sortable
@@ -127,7 +129,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                 selected={selection?.key === item.id}
                 editing={editing === item.id}
                 onSelect={select}
-                onEdit={() => set({ selection: { key: item.id, ref: item.ref, place }, editing: item.id })}
+                onEdit={() => set({ selection: self, editing: item.id })}
                 onSave={(text, dismissed) => {
                   set({ editing: null })
                   void actions.rename(item.ref, text, dismissed)
@@ -135,9 +137,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                 onCancel={() => set({ editing: null })}
                 onToggle={(done) => void actions.setDone(item.ref, done)}
                 onFold={() => void actions.fold(item.id)}
-                onDetails={() =>
-                  set({ details: { key: item.id, ref: item.ref, place }, selection: { key: item.id, ref: item.ref, place } })
-                }
+                onDetails={openDetails}
                 onDelete={() => {
                   if (selection?.key === item.id) set({ selection: null })
                   void actions.remove(item.ref)

@@ -138,7 +138,8 @@ const TaskRow = ({
         ) : (
           <p
             onClick={(e) => {
-              if (selected) {
+              // Touch: a second tap opens details instead (task-list).
+              if (selected && !matchMedia('(hover: none)').matches) {
                 e.stopPropagation()
                 onEdit()
               }
