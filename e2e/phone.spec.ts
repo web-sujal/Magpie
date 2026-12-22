@@ -49,3 +49,42 @@ test('typed dates, and moving a task to a date or a Someday list', async ({ page
   await page.getByText('Brain dump', { exact: true }).tap()
   await expect(page.locator('section[aria-label="Brain dump"]').getByText('Call the bank')).toBeVisible()
 })
+
+test('a second tap opens details, and the sheet drags down to close', async ({ page }) => {
+  await page.getByRole('button', { name: 'New task' }).tap()
+  await page.keyboard.type('Water the plants')
+  await page.keyboard.press('Enter')
+  await page.getByRole('dialog', { name: 'New task' }).getByRole('button', { name: 'Close' }).tap()
+
+  const task = page.locator('[data-key]', { hasText: 'Water the plants' })
+  await task.getByText('Water the plants').tap()
+  await expect(page.getByRole('toolbar')).toBeVisible()
+  await task.getByText('Water the plants').tap()
+  const sheet = page.getByRole('dialog', { name: 'Task details' })
+  await expect(sheet).toBeVisible()
+  await expect(page.getByLabel('Exact time')).toHaveCount(0)
+
+  const finger = await page.context().newCDPSession(page)
+  const drag = async (by: number) => {
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] })
+    await touch('touchStart', 300)
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 300 + (by * i) / 8)
+    // Rest before letting go, so only the distance counts.
+    await page.waitForTimeout(120)
+    await touch('touchEnd')
+  }
+  // A name being typed is kept when the sheet is dragged away.
+  await page.getByLabel('Task name').fill('Water the ferns')
+  await drag(60)
+  await page.waitForTimeout(300)
+  await expect(sheet).toBeVisible()
+  await drag(260)
+  await expect(sheet).toHaveCount(0)
+  await expect(page.locator('[data-key]')).toHaveText('Water the ferns')
+
+  // The phone keeps its own clock.
+  await page.getByText('Water the ferns').tap()
+  await page.getByRole('button', { name: /Remind me/ }).tap()
+  await expect(page.getByLabel('Exact time')).toHaveAttribute('type', 'time')
+})
