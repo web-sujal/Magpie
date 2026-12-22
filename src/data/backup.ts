@@ -1,0 +1,88 @@
+import { isDay } from '@/domain/dates/dates'
+import { safeUrl } from '@/domain/tasks/links'
+import { HIGHLIGHTS, TABLES, type TableName } from '@/domain/tasks/types'
+
+/** One row of a backup: its id, its fields, and whether it was deleted when the file was made. */
+export type BackupRow = { id: string; fields: Record<string, unknown>; deleted: boolean }
+export type Backup = { tables: Record<TableName, BackupRow[]>; unreadable: number }
+
+type Check = (v: unknown) => boolean
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const text: Check = (v) => typeof v === 'string'
+const flag: Check = (v) => typeof v === 'boolean'
+const uuid: Check = (v) => typeof v === 'string' && UUID.test(v)
+const day: Check = isDay
+const time: Check = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
+const orNull =
+  (check: Check): Check =>
+  (v) =>
+    v === null || check(v)
+const highlight = orNull((v) => (HIGHLIGHTS as readonly unknown[]).includes(v))
+const rule: Check = (v) => {
+  if (typeof v !== 'object' || v === null) return false
+  const { freq, interval, weekdays } = v as Record<string, unknown>
+  return (
+    ['day', 'week', 'month', 'year'].includes(freq as string) &&
+    Number.isInteger(interval) &&
+    (weekdays === undefined ||
+      (Array.isArray(weekdays) && weekdays.every((d) => ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(d as string))))
+  )
+}
+
+/** The fields kept from each table. Anything else in the file, such as whose it was, is left out. */
+const SHAPE: Record<TableName, Record<string, Check>> = {
+  tabs: { name: text, position: text },
+  lists: { tab_id: uuid, name: text, position: text },
+  series: { rule, starts_on: day, ends_on: orNull(day), text, highlight, notes: text },
+  tasks: {
+    kind: (v) => v === 'task' || v === 'heading',
+    text,
+    scheduled_on: orNull(day),
+    list_id: orNull(uuid),
+    position: text,
+    done_at: orNull(time),
+    highlight,
+    notes: text,
+    folded: flag,
+    series_id: orNull(uuid),
+    occurrence_on: orNull(day),
+    rolled_from: orNull(day),
+  },
+  steps: { task_id: uuid, text, done: flag, position: text },
+  links: { task_id: uuid, url: (v) => typeof v === 'string' && safeUrl(v) !== null, label: text, position: text },
+  settings: { key: text, value: () => true },
+}
+
+const readRow = (table: TableName, raw: unknown): BackupRow | null => {
+  if (typeof raw !== 'object' || raw === null) return null
+  const row = raw as Record<string, unknown>
+  if (!uuid(row.id)) return null
+  const fields: Record<string, unknown> = {}
+  for (const [name, check] of Object.entries(SHAPE[table])) {
+    if (!check(row[name])) return null
+    fields[name] = row[name]
+  }
+  // A task lives on a day or in a list, never both.
+  if (table === 'tasks' && (fields.scheduled_on === null) === (fields.list_id === null)) return null
+  return { id: row.id as string, fields, deleted: row.deleted_at !== null && row.deleted_at !== undefined }
+}
+
+/** Read a file made by "Download everything". Null when it is not one. Rows that make no sense are counted and left out. */
+export const parseBackup = (file: string): Backup | null => {
+  let data: Record<string, unknown>
+  try {
+    data = JSON.parse(file)
+  } catch {
+    return null
+  }
+  if (typeof data !== 'object' || data === null || !TABLES.every((t) => Array.isArray(data[t]))) return null
+  let unreadable = 0
+  const tables = Object.fromEntries(
+    TABLES.map((table) => {
+      const rows = (data[table] as unknown[]).map((raw) => readRow(table, raw))
+      unreadable += rows.filter((r) => r === null).length
+      return [table, rows.filter((r) => r !== null)]
+    }),
+  ) as Backup['tables']
+  return { tables, unreadable }
+}

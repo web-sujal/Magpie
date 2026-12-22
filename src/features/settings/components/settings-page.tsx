@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
 import type { Theme } from '@/lib/theme'
 import ResetData from './reset-data'
+import RestoreData from './restore-data'
 import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
 import { useTheme } from '../hooks/useTheme'
@@ -179,6 +180,7 @@ const SettingsPage = () => {
             >
               Download everything
             </button>
+            <RestoreData />
             <ResetData />
           </div>
         </Section>
