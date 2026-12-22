@@ -11,7 +11,14 @@ const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'] })
 export const metadata: Metadata = {
   title: 'Magpie',
   description: 'A calm daily planner.',
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  // Listing any icon here turns off Next's own link to app/icon.svg, so it is listed too. The PNG is for browsers without SVG icons.
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
   appleWebApp: { capable: true, title: 'Magpie', statusBarStyle: 'default' },
 }
 

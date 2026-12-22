@@ -1,6 +1,6 @@
 // Magpie service worker: keeps the app opening with no network.
 // Data lives in IndexedDB, so this only caches the app itself.
-const VERSION = 'magpie-v1'
+const VERSION = 'magpie-v2'
 const PAGES = ['/', '/someday', '/settings']
 
 self.addEventListener('install', (event) => {
