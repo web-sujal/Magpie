@@ -1,8 +1,9 @@
 'use client'
 
-import { ChevronDown, ChevronRight, EditNote, Link2, ListChecks, NotebookText, Repeat2, Trash2 } from '@/components/icons'
+import { Bell, ChevronDown, ChevronRight, EditNote, Link2, ListChecks, NotebookText, Repeat2, Trash2 } from '@/components/icons'
 import { useState } from 'react'
 import { weekdayOf } from '@/domain/dates/dates'
+import { timeLabel } from '@/domain/dates/time'
 import type { Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
 import { cn } from '@/lib/cn'
@@ -108,7 +109,8 @@ const TaskRow = ({
   }
 
   const tint = item.highlight ? HIGHLIGHT_CLASS[item.highlight] : ''
-  const meta = item.rolled_from || item.repeats || item.steps.total > 0 || item.hasNotes || item.hasLinks
+  const time = item.scheduled_on ? item.at_time : null
+  const meta = time || item.rolled_from || item.repeats || item.steps.total > 0 || item.hasNotes || item.hasLinks
 
   return (
     <div
@@ -128,6 +130,7 @@ const TaskRow = ({
             label="Task"
             initial={item.text}
             day={item.repeats ? null : item.scheduled_on}
+            stays={item.scheduled_on !== null}
             onSave={onSave}
             onCancel={onCancel}
             className="text-[15px] leading-6 font-medium"
@@ -160,6 +163,12 @@ const TaskRow = ({
 /** What else a task carries, small and quiet at the end of its text, so it never costs a line of its own. */
 const Meta = ({ item }: { item: Item }) => (
   <span className="ml-2 inline-flex h-6 items-center gap-2 align-top text-[12px] font-semibold whitespace-nowrap text-text-muted [[class*=-container]_&]:text-current/75">
+    {item.scheduled_on && item.at_time && (
+      <span className="flex items-center gap-1">
+        <Bell aria-hidden className="size-3.75" />
+        {timeLabel(item.at_time)}
+      </span>
+    )}
     {item.rolled_from && <span>from {WEEKDAY_LABEL[weekdayOf(item.rolled_from)]}</span>}
     {item.repeats && <Repeat2 aria-label="Repeats" className="size-3.75" />}
     {item.steps.total > 0 && (

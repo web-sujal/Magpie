@@ -86,7 +86,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 
 ## Tasks
 - Adding: type, Enter, stay ready for the next. New tasks go above completed ones. `# ` makes a section heading. URLs become links.
-- **Typed dates.** Written as people say them: `tomorrow`, `on 28 dec`, `28/12` (day first), `next friday`, `in 3 days`, `on the 5th`, `end of month`. The phrase is highlighted in teal as it is typed, a small hint says where the task will go, and the phrase leaves the name when saved. A typed date wins over the day or list it was typed in. Times stay in the name ("at 5pm"). Repeats work the same way. It works when adding (days, Someday, phone, Ctrl K) and when editing in place.
+- **Typed dates.** Written as people say them: `tomorrow`, `on 28 dec`, `28/12` (day first), `next friday`, `in 3 days`, `on the 5th`, `end of month`. The phrase is highlighted in teal as it is typed, a small hint says where the task will go, and the phrase leaves the name when saved. A typed date wins over the day or list it was typed in. Repeats work the same way. It works when adding (days, Someday, phone, Ctrl K) and when editing in place.
+- **Typed times** set a reminder: `5pm`, `at 5 pm`, `5:30pm`, `17:00`, `noon`. They need am, pm or 24-hour form: "at 5" stays text, because it could be either. A time alone means its next one, today or tomorrow. It shows as a small bell and time after the name. Ranges ("5pm to 6pm") stay text.
 - **Backspace right after a highlight** turns it back into plain text; the next one deletes. Phrases already saved in a name are left alone when it is edited.
 - When a task goes to a day that is not on screen, a short message says so and offers to show it.
 - **Headings fold.** A heading owns the open tasks below it, up to the next heading. Folded, it shows only its name and a count chip; the day's total does not change. The fold button appears on hover; `Space` folds the hovered or selected heading; on touch, select it and use the toolbar. A folded heading moves with its tasks. Adding or moving a task into a folded group opens it. Deleting a heading keeps its tasks. Works in Someday too.
@@ -94,10 +95,10 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Completing moves a task to the top of the completed group. Reopening moves it to the bottom of the open ones.
 - Unfinished tasks from past days roll over to today, marked "from Tue".
 - **[change]** After several days away, do not drop the whole pile on today. Say "Good to see you. Want to start fresh?" and offer to keep it on today or move it to Someday. Suggested by Claude; how many days counts as away is decided while building.
-- Repeat, steps, notes and resources are small muted icons at the end of the task's text, never on a line of their own. A link already in the name gets no icon. Full content is in details.
+- The time, repeat, steps, notes and resources are small muted icons at the end of the task's text, never on a line of their own. A link already in the name gets no icon. Full content is in details.
 - Hover shows a small pill with details and delete. Text fades out beneath it instead of colliding.
 - Highlighted tasks use a softened tint of their own text colour for the checkbox.
-- **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Repeat and Highlight are rows with a tonal icon and a coloured value chip. They open independently, both can be open, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
+- **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Remind me, Repeat and Highlight are rows with a tonal icon and a coloured value chip. They open independently, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
 - **Resources:** links in details, one per row: site icon, label, quiet domain. Pasting adds the link and selects a suggested label to type over. Rename and remove on hover, or under `⋮` on touch. Links typed in the task name show here too. Only http and https are accepted.
 - Site icons are bundled for well-known sites, with a coloured first letter for the rest. No request is made to the site or an icon service.
 - Long notes are cut to about four lines. First click shows all, the next one edits.
@@ -115,6 +116,17 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **[change]** Renaming one asks: "Just this one" or "This and later ones".
 - **[change]** Missed repeats do not pile up: only the latest one stays, and finishing it goes to the next future date.
 - Someday tasks cannot repeat until they are put on a day.
+
+## Reminders
+- A notification on the phone or laptop, even when Magpie is closed. Turned on per device in Settings; the times are the same everywhere. Needs sign-in.
+- **Three kinds,** each with its own switch: tasks with a time, "Good morning" (8:30am, how the day looks), "End of the day" (9:30pm, an invitation to shape tomorrow, and it opens tomorrow).
+- **Voice:** a friend, never a manager. "It's 5pm, whenever you're ready." Never "overdue", "missed" or a streak. An empty day: "Nothing planned today. Enjoy the space." All the words are in `src/domain/reminders/words.ts`.
+- **Buttons:** Done, and In an hour (it moves the task's time). They work with the app closed.
+- More than three at once become one notification.
+- A reminder that could not be sent on time still comes for up to two hours, then it is let go. A task already done, moved or deleted stays quiet, and so does a time that had passed when it was typed.
+- When an unfinished task rolls over to the next day its time goes, so nothing buzzes about the same task day after day.
+- In details, "Remind me" has a few usual times and an exact one. On a repeat it changes this one and later ones.
+- The first time a task gets a time while reminders are off, a short message offers to turn them on. Once per device.
 
 ## Undo **[change]**
 `Ctrl+Z` reverses any change to tasks or lists: add, edit, complete, move, delete, repeat. The mock only undoes deletes.

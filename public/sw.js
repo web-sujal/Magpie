@@ -60,3 +60,65 @@ self.addEventListener('fetch', (event) => {
     }),
   )
 })
+
+// ---------------------------------------------------------------- reminders
+//
+// The browser starts this file for a push even when Magpie is closed. The
+// message was unlocked by the browser already; its shape is `Notice` in
+// src/domain/reminders/due.ts.
+
+const BUTTONS = [
+  { action: 'done', title: 'Done' },
+  { action: 'later', title: 'In an hour' },
+]
+
+const show = ({ title, body, tag, day, task }) =>
+  self.registration.showNotification(title, {
+    body,
+    tag,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/badge.png',
+    data: { title, body, tag, day, task },
+    actions: task ? BUTTONS : [],
+  })
+
+self.addEventListener('push', (event) => {
+  if (event.data) event.waitUntil(show(event.data.json()))
+})
+
+const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+
+/** Bring Magpie to the front on the right day, or open it. */
+const open = async (day) => {
+  const [client] = await windows()
+  if (!client) return self.clients.openWindow(day ? `/?day=${day}` : '/')
+  client.postMessage({ type: 'open', day })
+  return client.focus()
+}
+
+/** Tell our server, since the app may be closed. If that fails, the notification comes back instead of losing the tap. */
+const act = async (action, data) => {
+  let problem = 'No connection just now. Try again in a bit.'
+  try {
+    const response = await fetch('/api/reminders/act', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, task: data.task, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+    })
+    if (response.ok) {
+      for (const client of await windows()) client.postMessage({ type: 'changed' })
+      return
+    }
+    problem =
+      response.status === 401 ? 'You’re signed out here. Tap to open Magpie and sign in.' : 'That didn’t go through. Try again in a bit.'
+  } catch {
+    // Offline.
+  }
+  await show({ ...data, body: problem })
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const data = event.notification.data ?? {}
+  event.waitUntil(event.action && data.task ? act(event.action, data) : open(data.day))
+})

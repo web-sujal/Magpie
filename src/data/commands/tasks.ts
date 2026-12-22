@@ -1,4 +1,5 @@
 import { addDays, dayOf, type Day } from '@/domain/dates/dates'
+import { timeOf } from '@/domain/dates/time'
 import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, type Projection } from '@/domain/repeat/occurrences'
 import { parseQuickAdd } from '@/domain/tasks/quick-add'
@@ -26,6 +27,7 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
     text: series.text,
     highlight: series.highlight,
     notes: series.notes,
+    at_time: series.at_time ?? null,
     scheduled_on: ref.occurrence_on,
     list_id: null,
     position: keyAfterLastOpen(await tasksIn(db, { day: ref.occurrence_on })),
@@ -39,8 +41,10 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
 /** `dismissed`: phrases the user turned back into plain text while typing. */
 export type TypedCtx = Ctx & { dismissed?: readonly string[] }
 
-const parseTyped = (input: string, day: Day | null, ctx: TypedCtx) =>
-  parseQuickAdd(input, { today: dayOf(new Date(ctx.now ?? Date.now())), day, dismissed: ctx.dismissed })
+const parseTyped = (input: string, day: Day | null, ctx: TypedCtx, stays = false) => {
+  const now = new Date(ctx.now ?? Date.now())
+  return parseQuickAdd(input, { today: dayOf(now), now: timeOf(now), day, stays, dismissed: ctx.dismissed })
+}
 
 /**
  * Add what was typed: a task, a heading ("# "), or a repeating task ("… every
@@ -50,19 +54,19 @@ const parseTyped = (input: string, day: Day | null, ctx: TypedCtx) =>
 export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: TypedCtx = {}): Promise<string | null> => {
   const parsed = parseTyped(input, 'day' in place ? place.day : null, ctx)
   if (!parsed) return null
-  const { text, kind, day, repeat } = parsed
+  const { text, kind, day, time, repeat } = parsed
   const to: Place = day ? { day } : place
   let id = newId()
 
   await run(
     db,
     async () => {
-      const base = { ...placeFields(to), position: keyAfterLastOpen(await tasksIn(db, to)), text, kind }
+      const base = { ...placeFields(to), position: keyAfterLastOpen(await tasksIn(db, to)), text, kind, at_time: time }
       if (!repeat || !day) return [{ table: 'tasks', id, fields: base }]
       const seriesId = newId()
       id = occurrenceId(seriesId, day)
       return [
-        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '' } },
+        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '', at_time: time } },
         { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: day } },
       ]
     },
@@ -73,7 +77,7 @@ export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: Ty
 }
 
 /**
- * Save an edited name. A date or repeat typed into it works as it does when
+ * Save an edited name. A date, time or repeat typed into it works as it does when
  * adding. A task that already repeats keeps its repeat, and only this one moves.
  */
 export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: TypedCtx = {}) =>
@@ -83,18 +87,23 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
       const { task, edits } = await ensureStored(db, ref)
       const plain = input.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
       if (!plain) return []
-      const parsed = task.kind === 'task' ? parseTyped(input, task.series_id ? null : task.scheduled_on, ctx) : null
+      const parsed =
+        task.kind === 'task' ? parseTyped(input, task.series_id ? null : task.scheduled_on, ctx, task.scheduled_on !== null) : null
       if (parsed?.kind !== 'task') return [...edits, { table: 'tasks', id: task.id, fields: { text: plain } }]
 
-      const { text, day, repeat } = parsed
-      const fields: Record<string, unknown> = { text }
+      const { text, day, time, repeat } = parsed
+      const fields: Record<string, unknown> = time ? { text, at_time: time } : { text }
       if (day && day !== task.scheduled_on)
         Object.assign(fields, placeFields({ day }), { position: keyAfterLastOpen(await tasksIn(db, { day })), rolled_from: null })
       if (!repeat || !day) return [...edits, { table: 'tasks', id: task.id, fields }]
       const seriesId = newId()
       return [
         ...edits,
-        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: task.highlight, notes: task.notes } },
+        {
+          table: 'series',
+          id: seriesId,
+          fields: { ...repeat, starts_on: day, text, highlight: task.highlight, notes: task.notes, at_time: time ?? task.at_time ?? null },
+        },
         { table: 'tasks', id: task.id, fields: { ...fields, series_id: seriesId, occurrence_on: day } },
       ]
     },

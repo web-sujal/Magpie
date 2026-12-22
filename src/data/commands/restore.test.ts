@@ -90,3 +90,12 @@ describe('reading a backup', () => {
     expect(JSON.stringify(backup)).not.toContain('someone')
   })
 })
+
+it('a file from before times existed still restores', async () => {
+  const { db } = await filled()
+  const file = JSON.parse(JSON.stringify(await exportDevice(db)))
+  for (const row of [...file.tasks, ...file.series]) delete row.at_time
+  const backup = parseBackup(JSON.stringify(file))!
+  expect(backup.unreadable).toBe(0)
+  expect(await restoreBackup(freshDb().db, backup, { now: at(5) })).toBe(3)
+})

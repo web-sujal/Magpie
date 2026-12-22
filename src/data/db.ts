@@ -21,6 +21,10 @@ export type Meta = {
   lastOpened: Day
   userId: string
   email: string
+  /** Reminders were turned on in this browser. */
+  reminders: boolean
+  /** The one offer to turn them on was made. */
+  remindersOffered: boolean
 }
 export type MetaRow = { key: keyof Meta; value: unknown }
 

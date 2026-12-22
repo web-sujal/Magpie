@@ -1,4 +1,5 @@
 import type { Day } from '../dates/dates'
+import type { Time } from '../dates/time'
 import type { RepeatRule } from '../repeat/rule'
 
 export const HIGHLIGHTS = ['red', 'amber', 'blue', 'teal'] as const
@@ -26,6 +27,8 @@ export type Task = SyncColumns & {
   series_id: string | null
   occurrence_on: Day | null
   rolled_from: Day | null
+  /** The time to be reminded at, on its day. Rows saved before reminders existed have none. */
+  at_time?: Time | null
 }
 
 export type Step = SyncColumns & { task_id: string; text: string; done: boolean; position: string }
@@ -39,6 +42,7 @@ export type Series = SyncColumns & {
   text: string
   highlight: Highlight | null
   notes: string
+  at_time?: Time | null
 }
 export type Setting = SyncColumns & { key: string; value: unknown }
 
@@ -72,13 +76,14 @@ export const DEFAULTS: { [T in TableName]: Partial<Editable<T>> } = {
     series_id: null,
     occurrence_on: null,
     rolled_from: null,
+    at_time: null,
     deleted_at: null,
   },
   steps: { text: '', done: false, position: 'a0', deleted_at: null },
   links: { label: '', position: 'a0', deleted_at: null },
   tabs: { name: '', position: 'a0', deleted_at: null },
   lists: { name: '', position: 'a0', deleted_at: null },
-  series: { ends_on: null, text: '', highlight: null, notes: '', deleted_at: null },
+  series: { ends_on: null, text: '', highlight: null, notes: '', at_time: null, deleted_at: null },
   settings: { value: null, deleted_at: null },
 }
 

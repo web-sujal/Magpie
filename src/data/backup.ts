@@ -1,4 +1,5 @@
 import { isDay } from '@/domain/dates/dates'
+import { isTime } from '@/domain/dates/time'
 import { safeUrl } from '@/domain/tasks/links'
 import { HIGHLIGHTS, TABLES, type TableName } from '@/domain/tasks/types'
 
@@ -33,7 +34,7 @@ const rule: Check = (v) => {
 const SHAPE: Record<TableName, Record<string, Check>> = {
   tabs: { name: text, position: text },
   lists: { tab_id: uuid, name: text, position: text },
-  series: { rule, starts_on: day, ends_on: orNull(day), text, highlight, notes: text },
+  series: { rule, starts_on: day, ends_on: orNull(day), text, highlight, notes: text, at_time: orNull(isTime) },
   tasks: {
     kind: (v) => v === 'task' || v === 'heading',
     text,
@@ -47,6 +48,7 @@ const SHAPE: Record<TableName, Record<string, Check>> = {
     series_id: orNull(uuid),
     occurrence_on: orNull(day),
     rolled_from: orNull(day),
+    at_time: orNull(isTime),
   },
   steps: { task_id: uuid, text, done: flag, position: text },
   links: { task_id: uuid, url: (v) => typeof v === 'string' && safeUrl(v) !== null, label: text, position: text },
@@ -59,8 +61,10 @@ const readRow = (table: TableName, raw: unknown): BackupRow | null => {
   if (!uuid(row.id)) return null
   const fields: Record<string, unknown> = {}
   for (const [name, check] of Object.entries(SHAPE[table])) {
-    if (!check(row[name])) return null
-    fields[name] = row[name]
+    // Files made before reminders existed have no times.
+    const value = name === 'at_time' ? (row[name] ?? null) : row[name]
+    if (!check(value)) return null
+    fields[name] = value
   }
   // A task lives on a day or in a list, never both.
   if (table === 'tasks' && (fields.scheduled_on === null) === (fields.list_id === null)) return null
