@@ -121,6 +121,7 @@ Every synced table also has the **sync columns**: `user_id`, `created_at`, `upda
 | `series_id` | uuid, null | set when it is one occurrence of a repeat |
 | `occurrence_on` | date, null | the date the series gave it; stays when moved |
 | `rolled_from` | date, null | first day it was missed, shows "from Tue" |
+| `at_time` | `HH:MM`, null | when to be reminded, on its day; also on `series` |
 
 ### `steps`
 `id`, `task_id`, `text`, `done`, `position` + sync columns.
@@ -175,6 +176,20 @@ every month      { freq: "month", interval: 1 }
 - Known limit: the same field edited on two offline devices loses the older edit.
 - New modules (habits, people, movies): a new table gets the sync columns, a Dexie store and one line in the synced-tables list. Same `rev` counter, same outbox, same push and pull; the engine and `magpie_apply` stay unchanged.
 
+**Reminders.** The server decides when, the browser's push service (Google's FCM for Chrome) carries it, and the service worker shows it, so the app can be closed.
+```
+ every minute           something may be due         encrypted                  wakes
+ pg_cron in Postgres ─▶ POST /api/reminders/run ─▶ push service (Google) ─▶ public/sw.js ─▶ notification
+ (usually stops here)   decides, claims, sends      holds it up to 2 hours       Done / In an hour ─▶ /api/reminders/act
+```
+- *Address.* `src/lib/push.ts` asks the browser for a private web address and two keys (`push_devices`, one row per browser, with its time zone). It is checked again on every open. Our server only ever calls addresses of known push services.
+- *Deciding.* `magpie_device_may_have_due` (SQL) is a cheap "maybe". `domain/reminders/due.ts` makes the real decision, with the same repeat rules as the app, on the device's own clock.
+- *Queue.* There is none to run: the tasks are the queue, and `reminders_sent` remembers `(device, key)`. A run claims keys first, so two runs never both send. A failed send drops its claim and the next minute tries again; a crashed claim is free after two minutes. The window is two hours.
+- *Buttons* become ordinary changes with a clock, through the same `push` as sync.
+- *Secrets.* A VAPID key pair signs our messages. `reminder_secret` is shared by the timer and the app; the database checks it too, so the app needs no all-powerful database key.
+- Plain Postgres is in `20261222000001_reminders.sql`; the timer, Vault and access rules are Supabase-only, in the next file.
+- Known limit: a reminder made offline is unknown to the server until that device is online again.
+
 **Export.** `/api/export` and a device-side export both write one JSON file of every table. The data is never stuck.
 
 ## API and swapping the server
@@ -186,6 +201,9 @@ The client knows only these endpoints:
 | `POST /api/sync/push` | `{ changes: Change[] }` | `{ accepted: id[], rev }` |
 | `GET /api/sync/pull?since=<rev>` | | `{ rows: Row[], rev, more }` |
 | `GET /api/export` | | JSON file |
+| `POST /api/reminders/device`, `DELETE` | a browser's push address | `{ ok }` |
+| `POST /api/reminders/act` | `{ task, action: done\|later, timezone }` | `{ ok }` |
+| `POST /api/reminders/run` | none; for the timer, with the secret | `{ sent, failed }` |
 | sign-in | server actions: `sendCode(email)`, `verifyCode(email, code)`, `signOut()` | |
 
 Route handlers check input with Zod, get the user from `AuthPort`, and call `StorePort`:

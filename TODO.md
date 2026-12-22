@@ -61,6 +61,11 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - Sign-out pushes first; if that fails it stays signed in and says why. Then it wipes the device copy.
 - "Download everything" exports the device copy (works offline). `/api/export` exports the server copy.
 
+## Reminders (built 2026-12-22)
+- How it works: `docs/ARCHITECTURE.md`, "Reminders". Needs three values in Vercel (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `REMINDER_SECRET`) and two in Supabase Vault (`reminder_secret`, `reminder_url`). Without them everything else works and Settings says this browser can't show reminders.
+- Tested with real Chrome and Google's push service against local Supabase. Still to try on the real phone.
+- `web-push` was added with the user's OK (2026-12-22).
+
 ## Technical notes
 - Name the date column `scheduled_on`. `current_date` is a PostgreSQL keyword meaning today.
 - Store dates as plain `YYYY-MM-DD`, not timestamps.
@@ -75,7 +80,6 @@ Judgement calls made without asking (2026-12-12). Change any of them by saying s
 - Sign-in by emailed code, no password.
 
 ## Next to talk about
-- Reminders: "Email Sam at 5pm" is only text today. Agreed on 2026-12-22 to discuss before building.
 - Changes from another open device can take up to a minute. Left as it is for now (user's call, 2026-12-22).
 
 ## Later, maybe
