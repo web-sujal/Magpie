@@ -46,128 +46,135 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
   const go = (delta: number) => set({ start: addDays(start, delta) === today ? null : addDays(start, delta) })
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-4">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-4 max-[1320px]:gap-x-3">
       <div className="mr-auto">
-        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap">
-          {MONTHS[parts(first).month - 1]} <span className="font-medium text-primary">{parts(first).year}</span>
+        <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap max-[1320px]:text-[28px]">
+          {MONTHS[parts(first).month - 1]} <span className="font-medium text-primary max-[1320px]:ml-0.5">{parts(first).year}</span>
         </h1>
         <p className="mt-1.5 text-[13px] font-semibold text-text-muted">
           {days.length > 1 ? `${label(first)} – ${label(days.at(-1)!)}` : `${WEEKDAY_NAMES[weekdayOf(first)]} ${label(first)}`}
         </p>
       </div>
 
-      {away && (
+      {/* One group, so a narrow window moves the controls down together instead of stranding the last few. */}
+      <div className="flex items-center gap-3 max-[1320px]:gap-2">
+        {away && (
+          <button
+            type="button"
+            onClick={() => set({ start: null })}
+            className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-morph active:scale-[0.97] active:rounded-xl max-[1320px]:px-4"
+            title="Today (T)"
+          >
+            Today
+          </button>
+        )}
+
+        <ButtonGroup
+          items={[
+            { key: 'pp', label: <ChevronFirst className="size-5" />, title: `Back ${daysShown} days`, onClick: () => go(-daysShown) },
+            { key: 'p', label: <ChevronLeft className="size-5" />, title: 'Previous day', onClick: () => go(-1) },
+            { key: 'n', label: <ChevronRight className="size-5" />, title: 'Next day', onClick: () => go(1) },
+            { key: 'nn', label: <ChevronLast className="size-5" />, title: `Forward ${daysShown} days`, onClick: () => go(daysShown) },
+          ]}
+        />
+
+        <ButtonGroup
+          items={([1, 3, 5] as const)
+            .filter((n) => n <= maxDays)
+            .map((n) => ({
+              key: String(n),
+              label: <span className="font-display text-[15px]">{n}</span>,
+              title: `Show ${n} day${n > 1 ? 's' : ''} (${n})`,
+              active: daysShown === n,
+              onClick: () => set({ daysShown: n }),
+            }))}
+        />
+
+        <Menu
+          open={menu}
+          onClose={() => setMenu(false)}
+          align="end"
+          items={[
+            {
+              label: 'Task for tomorrow',
+              icon: <Tomorrow className="size-5" />,
+              onSelect: () => document.getElementById(`add-${addDays(today, 1)}`)?.focus(),
+            },
+            {
+              label: 'Section heading',
+              icon: <Heading className="size-5" />,
+              onSelect: () => set({ prefill: { target: `add-${days.includes(today) ? today : days[0]}`, text: '# ' } }),
+            },
+            { label: 'New list', icon: <ListTodo className="size-5" />, onSelect: () => set({ newListRequested: true }) },
+          ]}
+        >
+          <div className="flex gap-0.5">
+            <button
+              type="button"
+              onClick={onNewTask}
+              aria-label="New task"
+              className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-morph hover:brightness-110 active:rounded-xl"
+              title="New task (N)"
+            >
+              <Plus className="size-5" /> <span className="whitespace-nowrap max-[820px]:hidden">New task</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenu((m) => !m)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              className={cn(
+                'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-morph hover:brightness-110 active:rounded-xl',
+                menu ? 'rounded-[22px]' : 'rounded-l-[6px] rounded-r-[22px]',
+              )}
+              aria-label="More ways to add"
+            >
+              <ChevronDown className={cn('size-5 transition-transform duration-160 ease-out', menu && 'rotate-180')} />
+            </button>
+          </div>
+        </Menu>
+
         <button
           type="button"
-          onClick={() => set({ start: null })}
-          className="h-11 animate-pop rounded-[22px] bg-primary-container px-5 text-[14px] font-bold text-on-primary-container transition-morph active:scale-[0.97] active:rounded-xl active:duration-350"
-          title="Today (T)"
+          onClick={() => set({ commandOpen: true, commandMode: 'run' })}
+          className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-morph hover:bg-surface-highest active:scale-[0.97] active:rounded-xl max-[1320px]:px-3"
+          aria-label="Command menu (Ctrl K)"
         >
-          Today
+          <Search className="size-5" />
+          <kbd className="rounded-md bg-surface-highest px-1.5 py-0.5 font-sans text-[11px] font-bold max-[1320px]:hidden">Ctrl K</kbd>
         </button>
-      )}
 
-      <ButtonGroup
-        items={[
-          { key: 'pp', label: <ChevronFirst className="size-5" />, title: `Back ${daysShown} days`, onClick: () => go(-daysShown) },
-          { key: 'p', label: <ChevronLeft className="size-5" />, title: 'Previous day', onClick: () => go(-1) },
-          { key: 'n', label: <ChevronRight className="size-5" />, title: 'Next day', onClick: () => go(1) },
-          { key: 'nn', label: <ChevronLast className="size-5" />, title: `Forward ${daysShown} days`, onClick: () => go(daysShown) },
-        ]}
-      />
-
-      <ButtonGroup
-        items={([1, 3, 5] as const)
-          .filter((n) => n <= maxDays)
-          .map((n) => ({
-            key: String(n),
-            label: <span className="font-display text-[15px]">{n}</span>,
-            title: `Show ${n} day${n > 1 ? 's' : ''} (${n})`,
-            active: daysShown === n,
-            onClick: () => set({ daysShown: n }),
-          }))}
-      />
-
-      <Menu
-        open={menu}
-        onClose={() => setMenu(false)}
-        align="end"
-        items={[
-          {
-            label: 'Task for tomorrow',
-            icon: <Tomorrow className="size-5" />,
-            onSelect: () => document.getElementById(`add-${addDays(today, 1)}`)?.focus(),
-          },
-          {
-            label: 'Section heading',
-            icon: <Heading className="size-5" />,
-            onSelect: () => set({ prefill: { target: `add-${days.includes(today) ? today : days[0]}`, text: '# ' } }),
-          },
-          { label: 'New list', icon: <ListTodo className="size-5" />, onSelect: () => set({ newListRequested: true }) },
-        ]}
-      >
-        <div className="flex gap-0.5">
-          <button
-            type="button"
-            onClick={onNewTask}
-            className="flex h-11 items-center gap-2 rounded-l-[22px] rounded-r-[6px] bg-primary pr-4.5 pl-4 text-[14px] font-bold text-on-primary transition-morph hover:brightness-110 active:rounded-xl active:duration-350"
-            title="New task (N)"
-          >
-            <Plus className="size-5" /> New task
-          </button>
-          <button
-            type="button"
-            onClick={() => setMenu((m) => !m)}
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            className={cn(
-              'grid h-11 w-11 place-items-center bg-primary text-on-primary transition-morph hover:brightness-110 active:rounded-xl active:duration-350',
-              menu ? 'rounded-[22px]' : 'rounded-l-[6px] rounded-r-[22px]',
-            )}
-            aria-label="More ways to add"
-          >
-            <ChevronDown className={cn('size-5 transition-transform duration-250 ease-spring', menu && 'rotate-180')} />
-          </button>
+        <div className="flex gap-0.5" role="group" aria-label="Theme">
+          {(['light', 'dark'] as const).map((t, i) => (
+            <button
+              key={t}
+              type="button"
+              aria-label={t === 'light' ? 'Light theme' : 'Dark theme'}
+              aria-pressed={resolved === t}
+              onClick={() => setTheme(t)}
+              className={cn(
+                'grid size-11 place-items-center transition-morph active:rounded-[14px]!',
+                i === 0 ? 'rounded-l-[22px] rounded-r-[6px]' : 'rounded-l-[6px] rounded-r-[22px]',
+                // Narrow windows keep only the other theme: one button that switches.
+                resolved === t
+                  ? 'rounded-[22px]! bg-primary-container text-on-primary-container max-[1320px]:hidden'
+                  : 'bg-surface-high hover:bg-surface-highest max-[1320px]:rounded-[22px]!',
+              )}
+            >
+              {t === 'light' ? <Sun className="size-5" fill={resolved === t} /> : <Moon className="size-5" fill={resolved === t} />}
+            </button>
+          ))}
         </div>
-      </Menu>
 
-      <button
-        type="button"
-        onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-        className="flex h-11 items-center gap-3 rounded-[22px] bg-surface-high pr-3 pl-4 text-text transition-morph hover:bg-surface-highest active:scale-[0.97] active:rounded-xl active:duration-350"
-        aria-label="Command menu (Ctrl K)"
-      >
-        <Search className="size-5" />
-        <kbd className="rounded-md bg-surface-highest px-1.5 py-0.5 font-sans text-[11px] font-bold">Ctrl K</kbd>
-      </button>
-
-      <div className="flex gap-0.5" role="group" aria-label="Theme">
-        {(['light', 'dark'] as const).map((t, i) => (
-          <button
-            key={t}
-            type="button"
-            aria-label={t === 'light' ? 'Light theme' : 'Dark theme'}
-            aria-pressed={resolved === t}
-            onClick={() => setTheme(t)}
-            className={cn(
-              'grid size-11 place-items-center transition-morph active:rounded-[14px]! active:duration-350',
-              i === 0 ? 'rounded-l-[22px] rounded-r-[6px]' : 'rounded-l-[6px] rounded-r-[22px]',
-              resolved === t ? 'rounded-[22px]! bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
-            )}
-          >
-            {t === 'light' ? <Sun className="size-5" fill={resolved === t} /> : <Moon className="size-5" fill={resolved === t} />}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={() => set({ helpOpen: true })}
+          className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-morph hover:bg-surface-highest active:rounded-xl"
+          aria-label="Keyboard shortcuts (?)"
+        >
+          <CircleHelp className="size-5.5" />
+        </button>
       </div>
-
-      <button
-        type="button"
-        onClick={() => set({ helpOpen: true })}
-        className="grid size-11 place-items-center rounded-[22px] bg-surface-high transition-morph hover:bg-surface-highest active:rounded-xl active:duration-350"
-        aria-label="Keyboard shortcuts (?)"
-      >
-        <CircleHelp className="size-5.5" />
-      </button>
     </header>
   )
 }
