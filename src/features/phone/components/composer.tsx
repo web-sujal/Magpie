@@ -14,7 +14,9 @@ import { useTyped } from '@/features/tasks/hooks/useTyped'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
 import { useBackLayer } from '../hooks/useBackLayer'
+import { useSheetDrag } from '../hooks/useSheetDrag'
 import { useSomedayIndex } from '../hooks/useSomedayIndex'
+import SheetGrip from './sheet-grip'
 
 /** Sits on top of the keyboard, set to the day or list you are on. Stays open for the next one. */
 const Composer = () => {
@@ -32,6 +34,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const [picking, setPicking] = useState(false)
   const close = () => set({ adding: null })
   useBackLayer(true, close)
+  const sheet = useSheetDrag(true, close)
 
   const lists = index?.flatMap((t) => t.lists) ?? []
   // A typed date wins over the chosen place, and the chip shows it.
@@ -55,10 +58,13 @@ const Sheet = ({ initial }: { initial: Place }) => {
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
+        ref={sheet}
+        data-sheet
         role="dialog"
         aria-label="New task"
-        className="animate-rise rounded-t-dialog bg-surface-low px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl"
+        className="relative animate-rise rounded-t-dialog bg-surface-low px-4 pt-5 pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl"
       >
+        <SheetGrip />
         {picking && (
           <div className="mb-3 flex max-h-[40dvh] flex-col gap-1 overflow-y-auto">
             {days.map((d) => (
