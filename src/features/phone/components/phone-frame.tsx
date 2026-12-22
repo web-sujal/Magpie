@@ -32,7 +32,7 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
       }}
     >
       {/* Each page fades up as it opens. */}
-      <div key={path} className="flex min-h-0 flex-1 animate-[rise_0.4s_var(--ease-spring)] flex-col">
+      <div key={path} className="flex min-h-0 flex-1 animate-rise flex-col">
         {children}
       </div>
       {selection ? <TaskToolbar /> : <Dock onAdd={add} />}

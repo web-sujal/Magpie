@@ -40,19 +40,22 @@
   /* The mock's spring: overshoots a little, settles fast. */
   --ease-spring: linear(0, 0.38 6%, 0.86 13%, 1.09 21%, 1.12 27%, 1.04 38%, 0.98 50%, 1.005 68%, 1);
 
-  --animate-pop: pop 0.4s var(--ease-spring);
-  --animate-rise: rise 0.5s var(--ease-spring);
-  --animate-dock-in: dock-in 0.4s var(--ease-emphasized);
-  --animate-select: select 0.5s var(--ease-spring);
-  --animate-enter: enter 0.5s var(--ease-spring);
-  --animate-done: done-row 0.6s ease-out;
-  --animate-slide-l: slide-l 0.45s var(--ease-spring);
-  --animate-slide-r: slide-r 0.45s var(--ease-spring);
-  --animate-fade: fade 0.25s ease-out;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Everything seen many times a day settles within 180ms. Only panels that cross the screen take longer. */
+  --animate-pop: pop 0.16s var(--ease-out);
+  --animate-rise: rise 0.18s var(--ease-out);
+  --animate-dock-in: dock-in 0.18s var(--ease-out);
+  --animate-enter: enter 0.16s var(--ease-out);
+  --animate-tick: tick 0.18s var(--ease-spring);
+  --animate-lift: lift 0.12s var(--ease-out);
+  --animate-slide-l: slide-l 0.17s var(--ease-out);
+  --animate-slide-r: slide-r 0.17s var(--ease-out);
+  --animate-fade: fade 0.14s ease-out;
   --animate-wobble: wobble 6s ease-in-out infinite;
-  --animate-in-right: in-right 0.5s var(--ease-spring);
-  --animate-in-left: in-left 0.5s var(--ease-spring);
-  --animate-sheet: sheet 0.5s var(--ease-spring);
+  --animate-in-right: in-right 0.22s var(--ease-out);
+  --animate-in-left: in-left 0.22s var(--ease-out);
+  --animate-sheet: sheet 0.26s var(--ease-out);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -63,7 +66,7 @@
 @utility transition-morph {
   transition-property: border-radius, transform, background-color, border-color, color, filter;
   transition-timing-function: var(--ease-emphasized), var(--ease-spring), ease-out, ease-out, ease-out, ease-out;
-  transition-duration: 300ms, 350ms, 150ms, 150ms, 150ms, 150ms;
+  transition-duration: 160ms, 180ms, 120ms, 120ms, 120ms, 120ms;
 }
 
 html {
@@ -76,29 +79,70 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The browser's own parts, in Magpie's colours. */
+html {
+  caret-color: var(--primary);
+  scrollbar-width: thin;
+  scrollbar-color: var(--outline-faint) transparent;
+}
+::selection {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* On today's pink, the paper greys look muddy: quiet text, outlines and fills take its hue instead. */
+.on-today {
+  --text-muted: var(--today-muted);
+  --outline: var(--today-outline);
+  --outline-faint: var(--today-line);
+  --surface: var(--today-fill);
+  --surface-high: var(--today-fill);
+}
+
+/* A done task's line. A background, not text-decoration, so it can be drawn left to right across every line. */
+.struck {
+  background: linear-gradient(currentcolor, currentcolor) 0 56% / 100% 1.5px no-repeat;
+}
+.struck-draw {
+  animation: strike 0.18s var(--ease-out);
+}
+
+/* The tick is drawn just after its box fills. */
+.check-draw {
+  animation: check-draw 0.14s 0.04s var(--ease-out) backwards;
+}
+
+/* A list that scrolls fades out at its lower edge instead of being cut through a line of text. */
+.scroll-fade {
+  mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
+
+/* In every glass rule the -webkit- line comes first: the CSS build drops the standard one when it does not come last. */
 
 /* Glass is only for things floating over content (DESIGN.md "Glass").
    Frosted everywhere for now; solid when the system asks for less transparency. */
 .glass-menu {
   background: color-mix(in srgb, var(--surface-low) 86%, transparent);
-  backdrop-filter: blur(18px) saturate(1.6);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
   border: 1px solid color-mix(in srgb, var(--outline-faint) 70%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-menu {
     background: var(--surface-low);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -149,8 +193,8 @@ body {
 /* Phone dock and task toolbar: frosted everywhere, liquid in Chromium (html.lg), solid on request. */
 .glass-bar {
   background: color-mix(in srgb, var(--surface-high) 62%, transparent);
-  backdrop-filter: blur(22px) saturate(1.7);
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
   border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   box-shadow:
     0 12px 32px -10px rgb(0 0 0 / 0.28),
@@ -158,8 +202,8 @@ body {
 }
 html.lg .glass-bar {
   background: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: 0;
   isolation: isolate;
 }
@@ -180,8 +224,8 @@ html.lg .glass-bar::before {
   .glass-bar,
   html.lg .glass-bar::before {
     background: var(--surface-high);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -192,8 +236,8 @@ html.lg .glass-bar::before {
   white-space: nowrap;
   opacity: 0;
   transition:
-    max-width 0.45s var(--ease-emphasized),
-    margin 0.45s var(--ease-emphasized),
+    max-width 0.2s var(--ease-emphasized),
+    margin 0.2s var(--ease-emphasized),
     opacity 0.12s;
 }
 [aria-current='page'] > .dock-label {
@@ -201,19 +245,16 @@ html.lg .glass-bar::before {
   margin-left: 8px;
   opacity: 1;
   transition:
-    max-width 0.45s var(--ease-emphasized),
-    margin 0.45s var(--ease-emphasized),
-    opacity 0.25s 0.12s;
+    max-width 0.2s var(--ease-emphasized),
+    margin 0.2s var(--ease-emphasized),
+    opacity 0.14s 0.04s;
 }
 [aria-current='page'] > .dock-icon {
-  animation: swing 0.5s var(--ease-emphasized);
+  animation: swing 0.18s var(--ease-out);
 }
 @keyframes swing {
-  30% {
-    transform: rotate(-14deg);
-  }
-  65% {
-    transform: rotate(8deg);
+  40% {
+    transform: rotate(-10deg);
   }
 }
 
@@ -221,7 +262,7 @@ html.lg .glass-bar::before {
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.9) translateY(-6px);
+    transform: scale(0.96);
   }
 }
 @keyframes dock-in {
@@ -232,36 +273,41 @@ html.lg .glass-bar::before {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
-  }
-}
-@keyframes select {
-  from {
-    border-radius: 8px;
-    transform: scale(0.965);
+    transform: translateY(8px);
   }
 }
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.94);
+    transform: translateY(-4px);
   }
 }
-@keyframes done-row {
+@keyframes strike {
   from {
-    background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+    background-size: 0 1.5px;
+  }
+}
+@keyframes check-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes lift {
+  from {
+    transform: none;
+    box-shadow: none;
   }
 }
 @keyframes slide-l {
   from {
     opacity: 0;
-    transform: translateX(-36px);
+    transform: translateX(-24px);
   }
 }
 @keyframes slide-r {
   from {
     opacity: 0;
-    transform: translateX(36px);
+    transform: translateX(24px);
   }
 }
 @keyframes fade {
@@ -277,7 +323,7 @@ html.lg .glass-bar::before {
 }
 @keyframes tick {
   from {
-    transform: scale(0.5);
+    transform: scale(0.8);
   }
 }
 
@@ -285,22 +331,22 @@ html.lg .glass-bar::before {
 .icon-swap {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tick 0.45s var(--ease-spring);
+  animation: tick 0.18s var(--ease-spring);
 }
 
 .nav-swing {
-  animation: swing 0.5s var(--ease-emphasized);
+  animation: swing 0.18s var(--ease-out);
 }
 @keyframes in-right {
   from {
     opacity: 0;
-    transform: translateX(48px);
+    transform: translateX(24px);
   }
 }
 @keyframes in-left {
   from {
     opacity: 0;
-    transform: translateX(-48px);
+    transform: translateX(-24px);
   }
 }
 @keyframes sheet {

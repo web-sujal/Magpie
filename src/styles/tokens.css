@@ -92,3 +92,11 @@
   --red-container: #8a1c12;
   --scrim: rgb(0 0 0 / 0.45);
 }
+
+/* Quiet colours on today's column, mixed from whichever theme is on. */
+:root {
+  --today-muted: color-mix(in srgb, var(--primary) 16%, var(--text-muted));
+  --today-outline: color-mix(in srgb, var(--primary) 30%, var(--outline));
+  --today-line: color-mix(in srgb, var(--primary) 20%, var(--today));
+  --today-fill: color-mix(in srgb, var(--primary) 9%, var(--today));
+}

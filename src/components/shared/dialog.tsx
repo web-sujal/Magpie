@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 
 type Props = { open: boolean; onClose: () => void; label: string; children: ReactNode; className?: string; position?: 'center' | 'top' }
 
-/** Modal over a blurred backdrop. Escape and a click outside close it; focus returns afterwards. */
+/** Modal over a blurred backdrop. At the top (the command menu) it opens at once: it is a keyboard tool, used all day. Escape and a click outside close it; focus returns afterwards. */
 const Dialog = ({ open, onClose, label, children, className, position = 'center' }: Props) => {
   const panel = useRef<HTMLDivElement>(null)
 
@@ -30,8 +30,8 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex animate-fade justify-center bg-scrim p-4 backdrop-blur-[7px]',
-        position === 'top' ? 'items-start pt-[12vh]' : 'items-center',
+        'fixed inset-0 z-50 flex justify-center bg-scrim p-4 backdrop-blur-[7px]',
+        position === 'top' ? 'items-start pt-[12vh]' : 'animate-fade items-center',
       )}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -40,7 +40,7 @@ const Dialog = ({ open, onClose, label, children, className, position = 'center'
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={cn('w-full animate-pop rounded-dialog bg-surface-low shadow-2xl', className)}
+        className={cn('w-full rounded-dialog bg-surface-low shadow-2xl', position === 'center' && 'animate-pop', className)}
       >
         {children}
       </div>

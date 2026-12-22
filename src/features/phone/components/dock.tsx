@@ -38,7 +38,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
               aria-current={active ? 'page' : undefined}
               onClick={() => !active && feedback('nav')}
               className={cn(
-                'flex h-13 items-center rounded-full px-4 text-[15px] font-bold transition-[background-color,padding] duration-300 ease-emphasized active:scale-95',
+                'flex h-13 items-center rounded-full px-4 text-[15px] font-bold transition-[background-color,padding] duration-200 ease-emphasized active:scale-95',
                 active ? 'bg-primary-container pr-[18px] text-on-primary-container' : 'text-text-muted',
               )}
             >
