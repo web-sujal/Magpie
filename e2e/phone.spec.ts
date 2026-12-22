@@ -88,3 +88,28 @@ test('a second tap opens details, and the sheet drags down to close', async ({ p
   await page.getByRole('button', { name: /Remind me/ }).tap()
   await expect(page.getByLabel('Exact time')).toHaveAttribute('type', 'time')
 })
+
+test('something shared from another app lands in its own Someday list, also offline', async ({ page, context }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+  // What Android does with the manifest's share_target: a form sent to its address.
+  const share = (fields: Record<string, string>) =>
+    page.evaluate((values) => {
+      const form = Object.assign(document.createElement('form'), { method: 'POST', action: '/share', enctype: 'multipart/form-data' })
+      for (const [name, value] of Object.entries(values)) form.append(Object.assign(document.createElement('input'), { name, value }))
+      document.body.append(form)
+      form.submit()
+    }, fields)
+  await share({ title: 'How to make dosa', text: 'https://example.com/dosa?a=1&b=2' })
+  await expect(page.getByText('Saved to Shared from other apps')).toBeVisible()
+  await expect(page).toHaveURL('/someday')
+  await context.setOffline(true)
+  await share({ text: 'Try the café on 5th' })
+  await expect(page.getByText('Saved to Shared from other apps')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: /Shared from other apps/ }).tap()
+  await expect(page.locator('section[aria-label="Shared from other apps"] [data-key] p')).toHaveText([
+    'How to make dosa',
+    'Try the café on 5th',
+  ])
+})

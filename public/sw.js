@@ -29,9 +29,23 @@ const put = async (request, response) => {
   return response
 }
 
+/**
+ * Another app's Share button. What was shared goes to the app after a #, a part
+ * of the address that never leaves the phone. `useShared` saves it.
+ */
+const receive = async (request) => {
+  const form = await request.formData()
+  const shared = Object.fromEntries(['title', 'text', 'url'].map((name) => [name, String(form.get(name) ?? '').slice(0, 20000)]))
+  return Response.redirect(`/someday#shared=${encodeURIComponent(JSON.stringify(shared))}`, 303)
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
+  if (request.method === 'POST' && url.origin === self.location.origin && url.pathname === '/share') {
+    event.respondWith(receive(request))
+    return
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
 
   // Pages: fresh when online, the saved copy when not.
