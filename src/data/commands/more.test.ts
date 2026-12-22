@@ -9,7 +9,7 @@ import { tasksInList, tasksOnDay, templateOf } from './queries'
 import { carryForward, renameOccurrence, setRepeat, setTime, type DetailChanges } from './repeat'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from './rollover'
 import { getSetting, setSetting } from './settings'
-import { addList, addTab, deleteTab } from './someday'
+import { addList, addShared, addTab, deleteList, deleteTab, ensureSomeday, renameList, SHARED_LIST_ID } from './someday'
 import { addTask, deleteTask, moveTask, renameTask, sendToDay, setDone, updateTask } from './tasks'
 
 const sat = '2026-12-12'
@@ -372,4 +372,39 @@ it('a task left from an earlier day says so until it is sent to another one', as
   expect(await from()).toBe('2026-12-10')
   await sendToDay(db, id, '2026-12-14', { now: at(3) })
   expect(await from()).toBeNull()
+})
+
+describe('shared from another app', () => {
+  const dosa = { text: 'How to make dosa', notes: 'Soak overnight.', url: 'https://example.com/dosa' }
+  const names = async (db: MagpieDB) =>
+    (await db.lists.toArray())
+      .filter((l) => !l.deleted_at)
+      .map((l) => l.name)
+      .sort()
+
+  it('goes to its own list, made once, even on an empty device', async () => {
+    const { db } = freshDb()
+    expect(await addShared(db, dosa, { now: at() })).toBe('Shared from other apps')
+    await addShared(db, { ...dosa, text: 'Second', url: null }, { now: at(1) })
+    expect(await names(db)).toEqual(['Brain dump', 'Shared from other apps'])
+    const rows = sortForDisplay(await tasksInList(db, SHARED_LIST_ID)).open
+    expect(rows.map((t) => [t.text, t.notes, t.scheduled_on])).toEqual([
+      ['How to make dosa', 'Soak overnight.', null],
+      ['Second', 'Soak overnight.', null],
+    ])
+    expect((await templateOf(db, rows[0].id)).links).toMatchObject([{ url: dosa.url, label: 'example.com' }])
+  })
+
+  it('follows a renamed list, and makes a deleted one again without its old tasks', async () => {
+    const { db, undo } = freshDb()
+    await ensureSomeday(db, { now: at() })
+    await addShared(db, dosa, { now: at(1), undo })
+    await renameList(db, SHARED_LIST_ID, 'To read', { now: at(2) })
+    expect(await addShared(db, dosa, { now: at(3) })).toBe('To read')
+    await deleteList(db, SHARED_LIST_ID, { now: at(4) })
+    expect(await addShared(db, dosa, { now: at(5), undo })).toBe('Shared from other apps')
+    expect(await tasksInList(db, SHARED_LIST_ID)).toHaveLength(1)
+    await undo.undo(db)
+    expect(await names(db)).toEqual(['Brain dump'])
+  })
 })
