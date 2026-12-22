@@ -29,7 +29,7 @@ const AddTask = forwardRef<HTMLInputElement, Props>(({ onAdd, allowRepeat, class
 
   return (
     <div className={cn('group relative', className)}>
-      <label className="flex h-11 items-center gap-3 rounded-full px-3 text-text-muted transition-colors focus-within:bg-surface-high hover:bg-surface-high/70">
+      <label className="flex h-11 items-center gap-3.75 rounded-full px-2.75 text-text-muted transition-colors duration-120 focus-within:bg-surface-high hover:bg-surface-high/70">
         <Plus className="size-4.5 shrink-0" />
         <input
           ref={ref}

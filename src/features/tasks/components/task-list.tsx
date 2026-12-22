@@ -11,19 +11,53 @@ import { useTaskActions } from '../hooks/useTaskActions'
 import TaskRow from './task-row'
 
 import { placeKey, type DragData } from '../hooks/drop'
+import { useDroppedOrder } from '../hooks/useDroppedOrder'
+import { useReorderGlide } from '../hooks/useReorderGlide'
 
-/** A draggable row. Done tasks stay put. */
-const Sortable = ({ item, place, index, children }: { item: Item; place: Place; index: number; children: ReactNode }) => {
-  const data: DragData & { ref: Item['ref']; text: string } = { kind: 'task', place, index, ref: item.ref, text: item.text }
-  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
+/** The gap-0.5 between rows. */
+const ROW_GAP = 2
+
+/** A draggable row. Done tasks stay put. Others make room for the one being dragged, from this list or another. */
+const Sortable = ({
+  item,
+  place,
+  index,
+  pushed,
+  children,
+}: {
+  item: Item
+  place: Place
+  index: number
+  /** Room held open above this row for one just dropped here from another list. */
+  pushed: number
+  children: ReactNode
+}) => {
+  const data: DragData & { ref: Item['ref']; item: Item } = { kind: 'task', place, index, ref: item.ref, item }
+  const {
+    setNodeRef,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+    active,
+    activeIndex,
+    overIndex,
+    index: at,
+  } = useSortable({
     id: item.id,
     data,
     disabled: item.done_at !== null,
   })
+  // dnd-kit only makes room within one list; a visitor from another opens its gap here.
+  const visiting = active !== null && activeIndex < 0
+  const room = visiting && overIndex >= 0 && at >= overIndex ? (active.rect.current.initial?.height ?? 0) + ROW_GAP : pushed
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{
+        transform: room ? `translateY(${room}px)` : CSS.Translate.toString(transform),
+        transition: visiting ? 'transform 160ms var(--ease-out)' : transition,
+      }}
       className={isDragging ? 'opacity-30' : undefined}
       // No dnd-kit attributes: they make the row focusable, which drew a second ring around the selection
       // and took key presses away from the shortcuts. The keyboard has its own way to move tasks.
@@ -53,7 +87,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
   )
 
   type Row = { item: Item; count?: number }
-  const rows: Row[] = [
+  const stored: Row[] = [
     ...view.groups.flatMap((g): Row[] =>
       g.heading
         ? [{ item: g.heading, count: g.tasks.length }, ...(g.heading.folded ? [] : g.tasks.map((item) => ({ item })))]
@@ -61,11 +95,16 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
     ),
     ...view.done.map((item) => ({ item })),
   ]
+  const storedIds = stored.map((r) => r.item.id)
+  const stamp = (list: Row[]) => list.map((r) => `${r.item.id}@${r.item.updated_at}`).join()
+  const { ids, gap, here } = useDroppedOrder(storedIds, stored.length - view.done.length, `drop:${placeKey(place)}`, stamp(stored))
+  const rows = ids === storedIds ? stored : ids.map((id) => stored[storedIds.indexOf(id)])
+  const listRef = useReorderGlide(ids, stamp(rows), here)
 
   return (
-    <SortableContext id={placeKey(place)} items={rows.map((r) => r.item.id)} strategy={verticalListSortingStrategy}>
-      <div role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
-        {rows.map(({ item, count }) => {
+    <SortableContext id={placeKey(place)} items={ids} strategy={verticalListSortingStrategy}>
+      <div ref={listRef} role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
+        {rows.map(({ item, count }, i) => {
           const select = () =>
             set({
               selection: { key: item.id, ref: item.ref, place },
@@ -74,7 +113,13 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
             })
           const openIndex = view.open.findIndex((o) => o.id === item.id)
           return (
-            <Sortable key={item.id} item={item} place={place} index={openIndex < 0 ? view.open.length : openIndex}>
+            <Sortable
+              key={item.id}
+              item={item}
+              place={place}
+              index={openIndex < 0 ? view.open.length : openIndex}
+              pushed={gap && i >= gap.at ? gap.height + ROW_GAP : 0}
+            >
               <TaskRow
                 item={item}
                 foldedCount={count}
