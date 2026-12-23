@@ -18,6 +18,7 @@ Adapted from two of the user's work docs (sh0p admin and storefront `nextjs-arch
 | UI state | Zustand (selection, open panels, Someday size) | Small, no providers |
 | Styling | Tailwind v4 with the `DESIGN.md` colours as CSS variables; plain CSS for glass | Same as the user's other projects |
 | Motion | `motion`, and `src/lib/motion.ts` on top of it | One spring for everything that moves |
+| Smooth scroll | `lenis`, on the landing page only | The wheel glides, so scroll-driven scenes do too |
 | Drag | dnd-kit | Mouse, touch long-press and keyboard |
 | Ordering | `fractional-indexing` | Moving a task changes one row |
 | Markdown | `react-markdown` (raw HTML off) | Safe notes |
@@ -64,6 +65,7 @@ src/
 │   ├── (app)/someday/page.tsx    # phone index + full-size Someday
 │   ├── (app)/check-in/page.tsx
 │   ├── (app)/settings/page.tsx  # sign-in lives here too
+│   ├── landing-page/page.tsx     # public page about the app, outside the shell; no device data
 │   ├── actions/account.ts        # sign-in server actions
 │   ├── api/sync/pull/route.ts
 │   ├── api/sync/push/route.ts
@@ -98,6 +100,7 @@ src/
 │   ├── shell/       # frame, rail, header, menu items, UI state
 │   ├── phone/       # dock, composer, sheets, week strip, back button
 │   ├── account/  settings/  reminders/  rollover/
+│   ├── landing/     # the landing page; its demos use the real parser and controls, and save nothing
 │   └── <feature>/components/  <feature>/hooks/
 ├── components/shared/   # Glass, ButtonGroup, Checkbox, Dialog: used by 2+ features
 ├── components/react-bits/ # copied and adapted: SpringCheck, JellyRadio, SwipeRow, CountUp (licence inside)
