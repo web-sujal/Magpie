@@ -1,6 +1,6 @@
 # Magpie design
 
-Current mock: `mocks/design-9.html` (2026-12-10): design 8 plus navigation, the new phone layout, glass, resources and Settings. **Locked by the user on 2026-12-10.** Items marked **[change]** are agreed but not in the mock.
+Current mock: `mocks/design-9.html` (2026-12-10): design 8 plus navigation, the new phone layout, glass, resources and Settings. **Locked by the user on 2026-12-10.** Items marked **[change]** differ from that mock. All of it is built except Habits, People and Movies; Check-in came later, from `mocks/tasks-9.html`.
 
 ## Principles
 - Open it, add or tick something, leave. Tasks are the main thing on screen; controls stay quiet.
@@ -180,7 +180,7 @@ Single keys never fire while typing.
 - Nothing may depend on hover where there is no mouse.
 
 ## Settings
-A page of its own: account and sign-out, dock items, theme (system, light, dark), details position. Later options go here too.
+A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data. Later options go here too.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
 - **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.
