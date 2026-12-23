@@ -1,16 +1,16 @@
 'use client'
 
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { addDays, dayName, daysFrom, diffDays, parts, weekdayOf, type Day } from '@/domain/dates/dates'
 import type { DayView } from '@/features/days/hooks/useDays'
 import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import { cn } from '@/lib/cn'
 import { haptic } from '@/lib/feedback'
-import { glide } from '@/lib/motion'
+import { glide, hold, place, speedometer } from '@/lib/motion'
 import { useOwnSwipe } from '../hooks/useOwnSwipe'
 
-/** A flick (px per ms) goes a whole week. */
-const FAST = 0.5
+/** A flick (px per s) goes a whole week. */
+const FAST = 500
 
 type Props = { views: DayView[] | undefined; day: Day; today: Day; onPick: (d: Day) => void }
 
@@ -21,9 +21,10 @@ type Props = { views: DayView[] | undefined; day: Day; today: Day; onPick: (d: D
 const WeekStrip = ({ views, day, today, onPick }: Props) => {
   const row = useRef<HTMLDivElement>(null)
   const from = useRef<{ x: number; y: number } | null>(null)
-  const slide = useRef<{ dx: number; notch: number; x: number; at: number; speed: number } | null>(null)
-  // Where the finger left the row, so it glides on from there.
-  const left = useRef(0)
+  /** `base` is where the row was when the finger took it: not home, when it is caught on its way. */
+  const slide = useRef<{ base: number; notch: number } | null>(null)
+  const [speed] = useState(speedometer)
+  const thrown = useRef<number | undefined>(undefined)
   const box = useRef<HTMLDivElement>(null)
   useOwnSwipe(box, from, slide)
   const cell = () => row.current!.offsetWidth / 7
@@ -33,10 +34,9 @@ const WeekStrip = ({ views, day, today, onPick }: Props) => {
     const by = diffDays(shown.current, day)
     shown.current = day
     if (!row.current || by === 0) return
-    row.current.style.transform = ''
-    // Further than the days drawn on either side, a week's worth of travel says enough.
-    glide(row.current, { x: Math.max(-7, Math.min(7, by)) * cell() + left.current })
-    left.current = 0
+    // It goes on from where the finger left it. Further than the days drawn on either side, a week's worth of travel says enough.
+    glide(row.current, { x: Math.max(-7, Math.min(7, by)) * cell(), vx: thrown.current })
+    thrown.current = undefined
   }, [day])
 
   const end = (cancelled: boolean, now: number) => {
@@ -44,15 +44,13 @@ const WeekStrip = ({ views, day, today, onPick }: Props) => {
     from.current = null
     slide.current = null
     if (!s || !row.current) return
-    const flick = now - s.at < 80 && Math.abs(s.speed) > FAST
-    const by = cancelled ? 0 : flick ? -7 * Math.sign(s.speed) : -s.notch
-    if (by === 0) {
-      row.current.style.transform = ''
-      glide(row.current, { x: s.dx })
-      return
+    const vx = speed.read(now)
+    const by = cancelled ? 0 : Math.abs(vx) > FAST ? -7 * Math.sign(vx) : -s.notch
+    if (by === 0) glide(row.current, { vx })
+    else {
+      thrown.current = vx
+      onPick(addDays(day, by))
     }
-    left.current = s.dx
-    onPick(addDays(day, by))
   }
 
   return (
@@ -68,15 +66,17 @@ const WeekStrip = ({ views, day, today, onPick }: Props) => {
         const dx = x - from.current.x
         if (!slide.current) {
           if (Math.abs(dx) < 8) return
-          slide.current = { dx: 0, notch: 0, x, at: e.timeStamp, speed: 0 }
+          slide.current = { base: hold(row.current!).x, notch: 0 }
+          speed.reset()
         }
         const s = slide.current
         // At most a week each way: that is how far the row goes.
-        const at = Math.max(-7 * cell(), Math.min(7 * cell(), dx))
+        const at = Math.max(-7 * cell(), Math.min(7 * cell(), s.base + dx))
         const notch = Math.round(at / cell())
         if (notch !== s.notch) haptic('step')
-        slide.current = { dx: at, notch, x, at: e.timeStamp, speed: (x - s.x) / Math.max(1, e.timeStamp - s.at) }
-        row.current!.style.transform = `translateX(${at}px)`
+        s.notch = notch
+        speed.add(e.timeStamp, x)
+        place(row.current!, { x: at })
       }}
       onTouchEnd={(e) => end(false, e.timeStamp)}
       onTouchCancel={(e) => end(true, e.timeStamp)}

@@ -1,13 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { haptic } from '@/lib/feedback'
+import { glide, hold, place, sendDown, speedometer } from '@/lib/motion'
 
-/** Dragged this far, or flicked this fast (px per ms), the sheet closes. Otherwise it springs back. */
+/** Dragged this far, or flicked this fast (px per s), the sheet closes. Otherwise it springs back. */
 const FAR = 110
-const FAST = 0.5
-const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
-const DURATION = 180
+const FAST = 500
 
 /** Something under the finger still has room to scroll up, so the finger is scrolling, not dragging the sheet. */
 const scrolledDown = (from: EventTarget | null, sheet: HTMLElement) => {
@@ -18,10 +17,18 @@ const scrolledDown = (from: EventTarget | null, sheet: HTMLElement) => {
   return false
 }
 
+/** The page behind is as dark as the sheet is far up. */
+const dimming = (sheet: HTMLElement, scrim: HTMLElement | null) => {
+  const height = sheet.offsetHeight
+  return scrim ? { el: scrim, style: ({ y }: { y: number }) => ({ opacity: String(1 - Math.min(1, y / height)) }) } : undefined
+}
+
 /**
- * A bottom sheet that leaves the way it came: dragged down, or with `dismiss` (back, a tap outside, ✕), which can
- * run something once it is gone. Give `ref` to the sheet; its parent is its backdrop. Pull to refresh is off while
- * a sheet is open (globals.css, data-sheet). Not `enabled` (desktop): `dismiss` closes at once.
+ * A bottom sheet that comes from below and leaves the way it came: dragged down, or with `dismiss` (back, a tap
+ * outside, ✕), which can run something once it is gone. One value moves it, so a finger can take it at any moment,
+ * also while it opens, and it leaves with the finger's speed. Give `ref` to the sheet and `scrim` to what darkens
+ * the page behind it, which follows. Pull to refresh is off while a sheet is open (globals.css, data-sheet). Not
+ * `enabled` (desktop): it is simply there, and `dismiss` closes at once.
  */
 export const useSheet = (enabled: boolean, close: () => void) => {
   const latest = useRef(close)
@@ -29,26 +36,23 @@ export const useSheet = (enabled: boolean, close: () => void) => {
     latest.current = close
   })
   const box = useRef<HTMLElement | null>(null)
+  const scrim = useRef<HTMLDivElement>(null)
   const closing = useRef(false)
+  const [speed] = useState(speedometer)
 
   const dismiss = useCallback(
-    (after?: () => void) => {
+    (after?: () => void, velocity?: number) => {
       if (closing.current) return
       const done = () => {
         latest.current()
         after?.()
       }
       const sheet = box.current
-      if (!enabled || !sheet || typeof sheet.animate !== 'function') return done()
+      if (!enabled || !sheet) return done()
       closing.current = true
       // A name being typed is saved when its field is left.
       if (sheet.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
-      const from = sheet.style.transform || 'none'
-      sheet.getAnimations().forEach((a) => a.cancel())
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-      const options: KeyframeAnimationOptions = { duration: still ? 0 : DURATION, easing: EASE, fill: 'forwards' }
-      sheet.parentElement?.animate([{ opacity: 1 }, { opacity: 0 }], options)
-      sheet.animate([{ transform: from }, { transform: 'translateY(100%)' }], options).onfinish = done
+      sendDown(sheet, sheet.offsetHeight, { vy: velocity, along: dimming(sheet, scrim.current), onRest: done })
     },
     [enabled],
   )
@@ -58,58 +62,54 @@ export const useSheet = (enabled: boolean, close: () => void) => {
       box.current = sheet
       if (!sheet || !enabled) return
       closing.current = false
+      glide(sheet, { y: sheet.offsetHeight, along: dimming(sheet, scrim.current) })
       let from: { x: number; y: number } | null = null
       let dragging = false
       let far = false
-      let last = { y: 0, at: 0 }
-      let speed = 0
+      /** Where the sheet was when the finger took it (not home, when it is caught opening), and how far it is pulled since. */
+      let base = 0
+      let pulled = 0
 
       const start = (e: TouchEvent) => {
         // A second finger never takes the sheet over.
         if (dragging) return
         const t = e.touches[0]
         from = !closing.current && e.touches.length === 1 && !scrolledDown(e.target, sheet) ? { x: t.clientX, y: t.clientY } : null
-        last = { y: t.clientY, at: e.timeStamp }
-        speed = 0
         far = false
       }
       const move = (e: TouchEvent) => {
         if (!from) return
         const t = e.touches[0]
-        const down = t.clientY - from.y
+        const moved = t.clientY - from.y
         if (!dragging) {
           const aside = Math.abs(t.clientX - from.x)
-          if (down === 0 && aside === 0) return
+          if (moved === 0 && aside === 0) return
           // The first move decides: down drags the sheet, anything else belongs to what is under the finger.
-          if (down <= aside || !e.cancelable) {
+          if (moved <= aside || !e.cancelable) {
             from = null
             return
           }
           dragging = true
-          sheet.getAnimations().forEach((a) => a.cancel())
+          base = hold(sheet).y
+          speed.reset()
         }
         e.preventDefault()
-        speed = (t.clientY - last.y) / Math.max(1, e.timeStamp - last.at)
-        last = { y: t.clientY, at: e.timeStamp }
+        speed.add(e.timeStamp, t.clientY)
+        pulled = moved
         // Felt where letting go starts to mean closing, in both directions.
-        if (down > FAR !== far) {
+        if (pulled > FAR !== far) {
           far = !far
           haptic('step')
         }
-        sheet.style.transform = `translateY(${Math.max(0, down)}px)`
+        place(sheet, { y: Math.max(0, base + moved), along: dimming(sheet, scrim.current) })
       }
       const end = (e: TouchEvent) => {
         if (!dragging || !from) return
-        const down = Math.max(0, last.y - from.y)
-        // A finger that rested before letting go is not a flick.
-        const flicked = e.timeStamp - last.at < 80 && speed > FAST
         from = null
         dragging = false
-        if (e.type === 'touchend' && (down > FAR || flicked)) return dismiss()
-        const at = sheet.style.transform
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-        sheet.style.transform = ''
-        sheet.animate([{ transform: at }, { transform: 'none' }], { duration: still ? 0 : DURATION, easing: EASE })
+        const vy = speed.read(e.timeStamp)
+        if (e.type === 'touchend' && (pulled > FAR || vy > FAST)) return dismiss(undefined, vy)
+        glide(sheet, { vy, along: dimming(sheet, scrim.current) })
       }
 
       sheet.addEventListener('touchstart', start, { passive: true })
@@ -125,8 +125,8 @@ export const useSheet = (enabled: boolean, close: () => void) => {
         sheet.removeEventListener('touchcancel', end)
       }
     },
-    [enabled, dismiss],
+    [enabled, dismiss, speed],
   )
 
-  return { ref, dismiss }
+  return { ref, scrim, dismiss }
 }

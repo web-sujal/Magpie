@@ -10,15 +10,14 @@ import { useUI } from '@/features/shell/store'
 import DragLayer from '@/features/tasks/components/drag-layer'
 import { cn } from '@/lib/cn'
 import { feedback } from '@/lib/feedback'
-import { glide } from '@/lib/motion'
+import { glide, hold, offsetOf, place, speedometer } from '@/lib/motion'
 import { isSideways, useOwnSwipe } from '../hooks/useOwnSwipe'
 import PhoneHeader from './phone-header'
 import WeekStrip from './week-strip'
 
-/** Let go past this share of the width, or this fast (px per ms), and the next day comes. */
+/** Let go past this share of the width, or this fast (px per s), and the next day comes. */
 const FAR = 0.35
-const FAST = 0.35
-const SETTLE = { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' } as const
+const FAST = 350
 
 /** The week strip shows seven days and slides up to a week either way. */
 const AROUND = 10
@@ -50,13 +49,14 @@ const PhoneDays = () => {
 /** Swipe sideways to change the day: it follows the finger, then settles on one or the other. */
 const Pager = ({ views, day, today, onPick }: { views: DayView[] | undefined; day: Day; today: Day; onPick: (d: Day) => void }) => {
   const track = useRef<HTMLDivElement>(null)
-  // The days on either side are only there while a finger is moving them.
+  // The days on either side are only there while the page is away from its place.
   const [beside, setBeside] = useState(false)
   const from = useRef<{ x: number; y: number } | null>(null)
-  const swipe = useRef<{ dx: number; x: number; at: number; speed: number } | null>(null)
-  // The swipe on its way to its day. A new touch lands it at once.
-  const landing = useRef<(() => void) | null>(null)
-  const swiped = useRef(false)
+  /** Where the page was when the finger took it: not home, when it is caught on its way. */
+  const swipe = useRef<{ base: number } | null>(null)
+  const [speed] = useState(speedometer)
+  /** The day about to be shown was swiped to, with this speed. */
+  const thrown = useRef<number | null>(null)
 
   const box = useRef<HTMLDivElement>(null)
   useOwnSwipe(box, from, swipe)
@@ -67,38 +67,31 @@ const Pager = ({ views, day, today, onPick }: { views: DayView[] | undefined; da
   const shown = useRef(day)
   useLayoutEffect(() => {
     const el = track.current
-    const by = diffDays(shown.current, day)
+    const by = Math.sign(diffDays(shown.current, day))
     shown.current = day
     if (!el || by === 0) return
-    if (swiped.current) {
-      // The day that was beside is the page now, in the same place on screen.
-      swiped.current = false
-      el.getAnimations().forEach((a) => a.cancel())
-      el.style.transform = ''
-    } else glide(el, { x: by > 0 ? 32 : -32, opacity: 0.3 })
+    const vx = thrown.current
+    thrown.current = null
+    // Swiped: the day that was beside is the page now, in the same place on screen, and carries on from there.
+    if (vx !== null) glide(el, { x: by * el.offsetWidth, vx, onRest: () => setBeside(false) })
+    else {
+      setBeside(false)
+      glide(el, { x: by * 32, opacity: 0.3 })
+    }
   }, [day])
 
-  const settle = (to: -1 | 0 | 1) => {
+  const letGo = (cancelled: boolean, now: number) => {
+    const s = swipe.current
+    from.current = null
+    swipe.current = null
+    if (!s) return
     const el = track.current!
-    const at = el.style.transform || 'none'
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const land = () => {
-      if (landing.current !== land) return
-      landing.current = null
-      if (to) {
-        swiped.current = true
-        onPick(addDays(day, to))
-      } else {
-        el.getAnimations().forEach((a) => a.cancel())
-        el.style.transform = ''
-      }
-      setBeside(false)
-    }
-    landing.current = land
-    el.animate([{ transform: at }, { transform: `translateX(${-to * 100}%)` }], {
-      ...SETTLE,
-      duration: still ? 0 : SETTLE.duration,
-    }).onfinish = land
+    const at = offsetOf(el).x
+    const vx = cancelled ? 0 : speed.read(now)
+    const turned = !cancelled && at !== 0 && (Math.abs(vx) > FAST ? vx * at > 0 : Math.abs(at) > el.offsetWidth * FAR)
+    if (!turned) return glide(el, { vx, onRest: () => setBeside(false) })
+    thrown.current = vx
+    onPick(addDays(day, at < 0 ? 1 : -1))
   }
 
   const days = beside ? [addDays(day, -1), day, addDays(day, 1)] : [day]
@@ -107,8 +100,9 @@ const Pager = ({ views, day, today, onPick }: { views: DayView[] | undefined; da
       ref={box}
       className="min-h-0 flex-1 [touch-action:pan-y] overflow-hidden"
       onTouchStart={(e) => {
-        landing.current?.()
-        from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+        // On a task, a sideways swipe is the task's (react-bits/swipe-row).
+        const free = e.touches.length === 1 && !(e.target as Element).closest('[data-swipe-row]')
+        from.current = free ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
       }}
       onTouchMove={(e) => {
         if (!from.current) return
@@ -124,28 +118,19 @@ const Pager = ({ views, day, today, onPick }: { views: DayView[] | undefined; da
           }
           // Starts from here, so the page does not jump by what it took to decide.
           from.current = { x, y }
-          swipe.current = { dx: 0, x, at: e.timeStamp, speed: 0 }
+          swipe.current = { base: hold(track.current!).x }
+          speed.reset()
+          speed.add(e.timeStamp, x)
           setBeside(true)
           return
         }
-        const s = swipe.current
-        swipe.current = { dx, x, at: e.timeStamp, speed: (x - s.x) / Math.max(1, e.timeStamp - s.at) }
-        track.current!.style.transform = `translateX(${dx}px)`
+        speed.add(e.timeStamp, x)
+        // Only the days beside this one are drawn.
+        const width = track.current!.offsetWidth
+        place(track.current!, { x: Math.max(-width, Math.min(width, swipe.current.base + dx)) })
       }}
-      onTouchEnd={(e) => {
-        const s = swipe.current
-        from.current = null
-        swipe.current = null
-        if (!s) return
-        const speed = e.timeStamp - s.at < 80 ? s.speed : 0
-        const turned = Math.abs(speed) > FAST ? speed * s.dx > 0 : Math.abs(s.dx) > track.current!.offsetWidth * FAR
-        settle(!turned ? 0 : s.dx < 0 ? 1 : -1)
-      }}
-      onTouchCancel={() => {
-        from.current = null
-        if (swipe.current) settle(0)
-        swipe.current = null
-      }}
+      onTouchEnd={(e) => letGo(false, e.timeStamp)}
+      onTouchCancel={(e) => letGo(true, e.timeStamp)}
     >
       <div ref={track} className="relative h-full">
         {days.map((d) => {

@@ -17,7 +17,7 @@ type Props = {
 
 /** The phone's one kind of dialog. Closes by dragging, tapping outside, the grip, back or Escape, always downwards. */
 const BottomSheet = ({ label, onClose, className, clear, children }: Props) => {
-  const { ref, dismiss } = useSheet(true, onClose)
+  const { ref, scrim, dismiss } = useSheet(true, onClose)
   useBackLayer(true, dismiss)
 
   useEffect(() => {
@@ -32,9 +32,10 @@ const BottomSheet = ({ label, onClose, className, clear, children }: Props) => {
 
   return (
     <div
-      className={cn('fixed inset-0 z-50 flex animate-fade flex-col justify-end bg-scrim', !clear && 'backdrop-blur-[5px]')}
+      className="fixed inset-0 z-50 flex flex-col justify-end overflow-hidden"
       onMouseDown={(e) => e.target === e.currentTarget && dismiss()}
     >
+      <div ref={scrim} className={cn('pointer-events-none absolute inset-0 bg-scrim', !clear && 'backdrop-blur-[5px]')} />
       <div
         ref={ref}
         data-sheet
@@ -42,7 +43,7 @@ const BottomSheet = ({ label, onClose, className, clear, children }: Props) => {
         aria-modal="true"
         aria-label={label}
         className={cn(
-          'relative flex max-h-[88dvh] w-full animate-sheet flex-col self-center rounded-t-dialog bg-surface-low pt-6 pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-xl',
+          'relative flex max-h-[88dvh] w-full flex-col self-center rounded-t-dialog bg-surface-low pt-6 pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-xl',
           className,
         )}
       >

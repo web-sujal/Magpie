@@ -69,7 +69,7 @@ const Panel = () => {
   // Changed on this day of a repeat, and not yet said whether later ones get it too.
   const [changed, setChanged] = useState(UNCHANGED)
   const phone = usePhone()
-  const { ref: sheet, dismiss: close } = useSheet(phone, () => set({ details: null }))
+  const { ref: sheet, scrim, dismiss: close } = useSheet(phone, () => set({ details: null }))
   useBackLayer(phone, close)
 
   // Esc leaves a field first, then closes.
@@ -139,10 +139,8 @@ const Panel = () => {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-40 animate-fade bg-scrim backdrop-blur-[5px]"
-      onMouseDown={(e) => e.target === e.currentTarget && close()}
-    >
+    <div className="fixed inset-0 z-40 overflow-hidden" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div ref={scrim} className={cn('pointer-events-none absolute inset-0 bg-scrim backdrop-blur-[5px]', !phone && 'animate-fade')} />
       <aside
         ref={sheet}
         data-sheet={phone || undefined}
@@ -151,7 +149,7 @@ const Panel = () => {
         className={cn(
           'absolute flex flex-col bg-bg shadow-2xl',
           phone
-            ? 'inset-x-0 top-[6dvh] bottom-0 animate-sheet rounded-t-dialog'
+            ? 'inset-x-0 top-[6dvh] bottom-0 rounded-t-dialog'
             : cn(
                 // A card as tall as what it holds (the mock), never taller than the window.
                 'max-h-[calc(100dvh-2rem)] w-[min(460px,calc(100vw-2rem))] rounded-dialog',

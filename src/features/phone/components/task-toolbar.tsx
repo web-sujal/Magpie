@@ -53,7 +53,7 @@ const TaskToolbar = () => {
       : (['Done', Check] as const)
 
   return (
-    <div role="toolbar" aria-label="Task" className="flex animate-rise items-end justify-center gap-3">
+    <div role="toolbar" aria-label="Task" className="flex animate-dock-swap items-end justify-center gap-3">
       <div id="toolbar" className="glass-bar pointer-events-auto relative flex items-center rounded-full p-1.5">
         <Tool label={next === tomorrow ? 'Tomorrow' : 'Next day'} onClick={() => void moveTo({ day: next })}>
           <Tomorrow className="size-5.5" />
