@@ -21,7 +21,7 @@ const ROWS: [string[], string][] = [
   [['1', '3', '5'], 'Days shown'],
   [['S'], 'Someday size'],
   [['Ctrl', 'K'], 'Command menu'],
-  [['G', 'D/S'], 'Go to Days / Someday'],
+  [['G', 'D/S/I'], 'Go to Days / Someday / Check-in'],
   [['G', 'C'], 'Jump to a date'],
   [['G', ','], 'Settings'],
   [['Esc'], 'Cancel or close'],

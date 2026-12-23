@@ -11,7 +11,7 @@ import { find, isTyping, reorderIndex, step } from './nav'
 import { orderedColumns } from './useBoard'
 
 const NEXT_SIZE: Record<SomedaySize, SomedaySize> = { half: 'full', full: 'hidden', hidden: 'half' }
-const GO: Record<string, string> = { d: '/', s: '/someday', ',': '/settings' }
+const GO: Record<string, string> = { d: '/', s: '/someday', i: '/check-in', ',': '/settings' }
 
 /** Keyboard-first control (DESIGN.md "Keyboard"). Single keys never fire while typing. */
 export const useShortcuts = () => {

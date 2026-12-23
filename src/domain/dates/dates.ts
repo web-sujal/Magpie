@@ -83,3 +83,11 @@ export const dayName = (day: Day, today: Day): string => {
   const { year, month, date } = parts(day)
   return `${WEEKDAY_NAMES[weekdayOf(day)].slice(0, 3)} ${date} ${MONTH_SHORT[month - 1]}${year === parts(today).year ? '' : ` ${year}`}`
 }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** "Friday 18 December". */
+export const longDate = (day: Day) => `${WEEKDAY_NAMES[weekdayOf(day)]} ${parts(day).date} ${MONTHS[parts(day).month - 1]}`
+
+/** "4 Dec". */
+export const shortDate = (day: Day) => `${parts(day).date} ${MONTH_SHORT[parts(day).month - 1]}`
