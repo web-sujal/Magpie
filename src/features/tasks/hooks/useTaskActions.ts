@@ -8,6 +8,7 @@ import { useToast } from '@/features/shell/toast'
 import { dayName, dayOf } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
 import { onScreen } from '@/features/keyboard/hooks/useBoard'
+import { afterLayers } from '@/features/phone/hooks/useBackLayer'
 import { useUI } from '@/features/shell/store'
 import { HIGHLIGHTS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
@@ -63,7 +64,7 @@ export const useTaskActions = () => {
         await sayWhere(id, 'Added to')
         await offerReminders(id, () => {
           useUI.getState().set({ adding: null, selection: null })
-          router.push('/settings#reminders')
+          afterLayers(() => router.push('/settings#reminders'))
         })
         return id
       },

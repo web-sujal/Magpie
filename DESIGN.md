@@ -41,7 +41,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 
 ## Type
 - Display: Bricolage Grotesque (month, date numbers, list names, dialog titles). Body: Hanken Grotesk.
-- Month 34px/800, date numbers 40px/800, task text 15px/500 (16px in phone inputs), labels 11.5 to 13px/600 or 700.
+- Month 34px/800, date numbers 40px/800, task text 15px/500 (16px on the phone), labels 11.5 to 13px/600 or 700.
 - Host the fonts with the app so it works offline.
 
 ## Shape and motion
@@ -49,8 +49,10 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Button groups: outer ends round, inner corners 6px. Pressing or selecting changes the shape.
 - Today's date badge is a squircle with one tight corner: `20px 20px 20px 6px`.
 - Checkbox: rounded square when open, circle when done.
-- Fast and purposeful (2026-12-22): everything used many times a day settles within 180ms, with a strong ease-out. Only panels that cross the screen take longer (up to 260ms). Typing and moving the selection are instant. The command menu opens with the same short fade and pop as every other dialog. Respect reduced motion.
-- Ticking: the box turns round and fills, the tick is drawn, the line runs through the text, and the row glides to the done group while the others close the gap. All at once, as one gesture.
+- Fast and purposeful: what appears or changes shape in place settles within 180ms, with a strong ease-out. What changes place moves on one spring that looks done after about 240ms (2026-12-23): it starts gently instead of leaping, keeps the finger's speed, and can be caught or sent elsewhere on the way without a jump. Typing and moving the selection are instant. The command menu opens with the same short fade and pop as every other dialog. Respect reduced motion.
+- Ticking is one spring (React Bits SpringCheck): the box turns round, fills with a small bounce, the tick is drawn, the words go quiet and the line runs through every line of the text. The row glides to the done group on the same clock while the others close the gap. Steps tick the same way.
+- Choice chips (React Bits JellyRadio): the picked one swells and nudges the others aside.
+- Ticks, chips and row swipes are taken from React Bits (`src/components/react-bits/`) with their physics kept. Do not replace them with our own curves.
 - Rows, the day board and Someday glide from where they were (`src/lib/motion.ts`); nothing teleports.
 - Dragging lifts the row itself. The target column gets an outline and opens a gap where the task will land.
 
@@ -99,12 +101,12 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - The time, repeat, steps, notes and resources are small muted icons at the end of the task's text, never on a line of their own. A link already in the name gets no icon. Full content is in details.
 - Hover shows a small pill with details and delete. Text fades out beneath it instead of colliding.
 - Highlighted tasks use a softened tint of their own text colour for the checkbox.
-- **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Remind me, Repeat and Highlight are rows with a tonal icon and a coloured value chip. They open independently, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
+- **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Remind me, Repeat and Highlight are rows with a tonal icon and a coloured value chip. Inside, the choices are chips; each highlight chip keeps its own colour, with a ring when picked. They open independently, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
 - **Resources:** links in details, one per row: site icon, label, quiet domain. Pasting adds the link and selects a suggested label to type over. Rename and remove on hover, or under `⋮` on touch. Links typed in the task name show here too. Only http and https are accepted.
 - Site icons are bundled for well-known sites, with a coloured first letter for the rest. No request is made to the site or an icon service.
 - Long notes are cut to about four lines. First click shows all, the next one edits.
 - Details opens right (default), left or centre, chosen in Settings. Always a bottom sheet on the phone.
-- **Sheets on the phone** have a small grip and drag down to close, from anywhere that is not itself scrolled. A short drag springs back. Pulling down never refreshes the page while a sheet is open.
+- **Sheets on the phone** have a small grip and drag down to close, from anywhere that is not itself scrolled. Tapping the grip closes too. A short drag springs back. Pulling down never refreshes the page while a sheet is open.
 - **[change]** Notes support full Markdown in the real app. The mock only does the basics below.
 - **Notes:** `**bold**` (`Ctrl+B`), `- ` lists and links, shown formatted until clicked. Saved while typing.
 - Left out on purpose: priority, labels, comments, location, deadlines.
@@ -158,7 +160,7 @@ Single keys never fire while typing.
 
 ## Screen sizes
 - It is a web app (PWA), not a native Android app, so every size must work.
-- Up to 760px wide, or 480px tall (phone on its side): phone layout. Up to 1180px: at most 3 days. Above: up to 5.
+- Up to 760px wide, or 480px tall (phone on its side): phone layout. On touch it is the screen's height that counts, so a keyboard never turns a tablet into a phone. Up to 1180px: at most 3 days. Above: up to 5.
 - Nothing may depend on hover where there is no mouse.
 
 ## Settings
@@ -169,13 +171,24 @@ A page of its own: account and sign-out, dock items, theme (system, light, dark)
 
 ## Phone
 - **Header, one row:** month and year, Today (only when away), avatar for Settings. Week strip below. No theme switch.
-- **Days:** one day at a time, swipe to change. The day runs to the bottom edge, behind the dock.
-- **Someday:** an index of big list names grouped by tab, with quiet counts. Tap a list to open it full screen; tap its name for its menu. Search is here.
-- **Adding:** `+` opens a composer on top of the keyboard, set to the day or list you are on. A chip changes where it goes. It stays open for the next one.
-- **Selecting a task** swaps the dock for the task toolbar; `✕` or tapping empty space brings the dock back. Tapping the task again opens its details, where the name can be changed. With a mouse, clicking the text again edits it in place.
-- **The task toolbar** has Done, Tomorrow, Move, Details, Delete. **Move** opens a sheet: Today, Tomorrow, Next week, the Someday lists, then a calendar.
-- **[change]** Long-press a task to drag it. The Android back button closes the top layer first.
-- Touch targets at least 48px, except dock items on narrow phones with all five on. No keyboard hints.
+- **Week strip:** seven days, the one shown in the middle and round. It slides like a wheel: each day passing the middle is felt, the one left there is shown, a flick goes a week. Tasks can be dropped on it.
+- **Days:** one day at a time. Swiping anywhere but on a task (the header of the day, headings, empty space) moves the page with the finger, with the next day right beside it; let go early and it goes back. The week strip slides along with it. The day runs to the bottom edge, behind the dock.
+- **Someday:** an index of big list names grouped by tab, with quiet counts. The lists of a tab are one connected group. Tap a list to open it full screen: back, name, count and `⋮` in one row; tapping the name opens the menu too. An empty list says "Room for an idea".
+- **Search** is on Someday. It is a page of its own that only finds tasks; commands and their keys belong to a keyboard.
+- **Adding:** `+` opens a composer on top of the keyboard, set to the day or list you are on. What is behind stays readable, so you see tasks land. A chip changes where it goes, with the same choices as Move. It stays open for the next one.
+- **Selecting a task** (tap, or hold and let go) swaps the dock for the task toolbar. Back, or tapping empty space, brings the dock back. Tapping the task again opens its details, where the name can be changed. With a mouse, clicking the text again edits it in place.
+- **The task toolbar** has the dock's shape: Tomorrow (Next day on a later day), Move, Details, Delete in the bar, and Done where `+` was. Reopen on a done task, Fold on a heading. **Move** opens a sheet: Today, Tomorrow, Next week, the Someday lists, then a calendar.
+- **Swipe a task left** for Move and Delete, in days and in Someday lists. All the way deletes it, with Undo; letting go before that point does not. One task at a time; a tap anywhere puts it back. A sideways swipe that starts on a task is always the task's, never the day's.
+- **Hold a task to drag it,** within the day or list, or onto a day in the week strip.
+- **Sheets are the only dialogs for picking:** composer, Move, calendar, details. All close the same way, always downwards: drag, the grip, a tap outside, back. Swipe a calendar to change the month.
+- **Details** has the place, delete and close on top; no arrows to other tasks and no footer.
+- **Choices use the whole width.** Times, repeat and highlight are the same chips as on the desktop, sharing it equally. Weekdays and theme are one connected group: round outer ends, 6px inside, the picked one round.
+- **Back closes the top layer first,** a selection included. Days is the start: going to it from the dock goes back to it, so back on Days leaves the app. Tapping the active dock item goes to its start: today, or the index. Settings is a page to step into, with no dock.
+- **The keyboard** pushes the page up; sheets sit on it and the dock steps aside.
+- **Messages** sit above the dock, or at the top while a sheet is open, never over what the thumb needs. Swipe them away.
+- **Vibration** (Android, off in Settings): a light tap for every choice, a notch for each day, drop place or closing point passed, a firmer one when a task is picked up, and its own pattern for done, add, move and delete. Sound only for the last group.
+- **Pressed** things take a light layer of their own text colour, and shapes change. Never the browser's grey flash.
+- Task text is 16px. Touch targets at least 48px, except calendar days and weekday letters (as wide as fits) and dock items on narrow phones with all five on. No keyboard hints.
 
 ## Accessibility
 Readable contrast in both themes, visible focus, real labels on icon buttons, and nothing that only works by dragging.

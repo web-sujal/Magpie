@@ -2,12 +2,14 @@
 
 import { ChevronLeft } from '@/components/icons'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Switch from '@/components/shared/switch'
 import AccountSection from '@/features/account/components/account-section'
 import { useState, type ReactNode } from 'react'
 import type { DetailsPosition } from '@/features/details/components/details-panel'
 import RemindersSection from '@/features/reminders/components/reminders-section'
 import { NAV, useNavItems } from '@/features/shell/nav'
+import { usePhone } from '@/features/shell/hooks/useMedia'
 import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
 import type { Theme } from '@/lib/theme'
@@ -17,8 +19,8 @@ import { useExport } from '../hooks/useExport'
 import { useSetting } from '../hooks/useSetting'
 import { useTheme } from '../hooks/useTheme'
 
-const Section = ({ id, title, children }: { id?: string; title: string; children: ReactNode }) => (
-  <section id={id} className="scroll-mt-4 rounded-list bg-surface-low p-5">
+const Section = ({ id, title, className, children }: { id?: string; title: string; className?: string; children: ReactNode }) => (
+  <section id={id} className={cn('scroll-mt-4 rounded-list bg-surface-low p-5', className)}>
     <h2 className="mb-3 font-display text-[18px] font-extrabold">{title}</h2>
     {children}
   </section>
@@ -35,7 +37,7 @@ const Choice = <T extends string>({
   options: { key: T; label: string }[]
   onChange: (v: T) => void
 }) => (
-  <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+  <div role="radiogroup" aria-label={label} className="choices flex flex-wrap gap-1.5">
     {options.map((o) => (
       <button
         key={o.key}
@@ -81,13 +83,25 @@ const SettingsPage = () => {
   const [position, setPosition] = useSetting<DetailsPosition>('detailsPosition', 'right')
   const { dock, setDock } = useNavItems()
   const download = useExport()
+  const phone = usePhone()
+  const router = useRouter()
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4.5 pt-[max(12px,env(safe-area-inset-top))] pb-40 md:px-0 md:pt-0">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4.5 pt-[max(12px,env(safe-area-inset-top))] pb-40 md:px-0 md:pt-0 phone:animate-rise phone:px-2.5 phone:pt-[max(10px,env(safe-area-inset-top))] phone:pb-[calc(24px+env(safe-area-inset-bottom))]">
       <div className="mx-auto flex max-w-xl flex-col gap-4">
         <header className="flex items-center gap-2">
-          <Link href="/" aria-label="Back" className="grid size-11 place-items-center rounded-full hover:bg-surface-high">
-            <ChevronLeft className="size-5" />
+          <Link
+            href="/"
+            aria-label="Back"
+            onClick={(e) => {
+              // On the phone this and the back button are the same thing: where you came from.
+              if (!phone || !(window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack) return
+              e.preventDefault()
+              router.back()
+            }}
+            className="grid size-11 place-items-center rounded-full hover:bg-surface-high phone:-ml-3 phone:size-12"
+          >
+            <ChevronLeft className="size-5 phone:size-6" />
           </Link>
           <h1 className="font-display text-[30px] font-extrabold tracking-tight">Settings</h1>
         </header>
@@ -100,7 +114,7 @@ const SettingsPage = () => {
           <RemindersSection />
         </Section>
 
-        <Section title="Dock and rail">
+        <Section title={phone ? 'Dock' : 'Dock and rail'}>
           <div className="flex flex-col gap-1">
             {NAV.map(({ key, label, icon: Icon }) => {
               const fixed = key === 'days'
@@ -137,7 +151,7 @@ const SettingsPage = () => {
           />
         </Section>
 
-        <Section title="Details panel">
+        <Section title="Details panel" className="phone:hidden">
           <Choice<DetailsPosition>
             label="Details position"
             value={position}

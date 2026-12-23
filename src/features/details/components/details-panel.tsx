@@ -10,7 +10,7 @@ import { find, isTyping } from '@/features/keyboard/hooks/nav'
 import { orderedColumns } from '@/features/keyboard/hooks/useBoard'
 import SheetGrip from '@/features/phone/components/sheet-grip'
 import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
-import { useSheetDrag } from '@/features/phone/hooks/useSheetDrag'
+import { useSheet } from '@/features/phone/hooks/useSheet'
 import { useSetting } from '@/features/settings/hooks/useSetting'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn'
 import type { DetailChanges } from '@/data/commands/repeat'
 import { useDetails } from '../hooks/useDetails'
 import { useDetailsActions } from '../hooks/useDetailsActions'
+import ChoiceChips from './choice-chips'
 import Notes from './notes'
 import OptionRow from './option-row'
 import RepeatEditor, { repeatLabel } from './repeat-editor'
@@ -32,6 +33,17 @@ import TimeEditor from './time-editor'
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const HIGHLIGHT_NAME: Record<Highlight, string> = { red: 'Red', amber: 'Amber', blue: 'Blue', teal: 'Teal' }
+
+/** Each keeps its own colour; a ring says which is picked. */
+const HIGHLIGHT_CHOICES = [
+  { value: 'none', label: 'None', className: 'bg-surface-high', activeClassName: 'bg-text text-bg' },
+  ...HIGHLIGHTS.map((h) => ({
+    value: h,
+    label: HIGHLIGHT_NAME[h],
+    className: HIGHLIGHT_CLASS[h],
+    activeClassName: cn(HIGHLIGHT_CLASS[h], 'shadow-[inset_0_0_0_2px_currentcolor]'),
+  })),
+]
 
 const UNCHANGED: DetailChanges = { notes: false, highlight: false, steps: [], links: [] }
 
@@ -56,10 +68,9 @@ const Panel = () => {
   const [askScope, setAskScope] = useState<string | null>(null)
   // Changed on this day of a repeat, and not yet said whether later ones get it too.
   const [changed, setChanged] = useState(UNCHANGED)
-  const close = () => set({ details: null })
   const phone = usePhone()
+  const { ref: sheet, scrim, dismiss: close } = useSheet(phone, () => set({ details: null }))
   useBackLayer(phone, close)
-  const sheet = useSheetDrag(phone, close)
 
   // Esc leaves a field first, then closes.
   useEffect(() => {
@@ -75,7 +86,7 @@ const Panel = () => {
   })
 
   useEffect(() => {
-    if (data === null) close()
+    if (data === null) set({ details: null })
   })
 
   if (!data) return null
@@ -92,6 +103,12 @@ const Panel = () => {
       set({ details: next, selection: next })
     }
   }
+
+  const remove = () =>
+    close(() => {
+      set({ selection: null })
+      void tasks.remove(ref)
+    })
 
   const edit = (patch: { notes: string } | { highlight: Highlight | null }) => {
     void tasks.edit(ref, patch)
@@ -122,10 +139,8 @@ const Panel = () => {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-40 animate-fade bg-scrim backdrop-blur-[5px]"
-      onMouseDown={(e) => e.target === e.currentTarget && close()}
-    >
+    <div className="fixed inset-0 z-40 overflow-hidden" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div ref={scrim} className={cn('pointer-events-none absolute inset-0 bg-scrim backdrop-blur-[5px]', !phone && 'animate-fade')} />
       <aside
         ref={sheet}
         data-sheet={phone || undefined}
@@ -134,7 +149,7 @@ const Panel = () => {
         className={cn(
           'absolute flex flex-col bg-bg shadow-2xl',
           phone
-            ? 'inset-x-0 top-[6dvh] bottom-0 animate-sheet rounded-t-dialog'
+            ? 'inset-x-0 top-[6dvh] bottom-0 rounded-t-dialog'
             : cn(
                 // A card as tall as what it holds (the mock), never taller than the window.
                 'max-h-[calc(100dvh-2rem)] w-[min(460px,calc(100vw-2rem))] rounded-dialog',
@@ -146,46 +161,55 @@ const Panel = () => {
               ),
         )}
       >
-        {phone && <SheetGrip />}
-        <header className="flex items-center gap-2 px-7 pt-6 pb-2 text-[14px] font-semibold text-text-muted">
+        {phone && <SheetGrip onClose={() => close()} />}
+        <header className="flex items-center gap-2 px-7 pt-6 pb-2 text-[14px] font-semibold text-text-muted phone:gap-1 phone:pr-3 phone:pl-5">
           <button
             type="button"
             title="Move to…"
             onClick={() => set({ selection, commandOpen: true, commandMode: 'move' })}
-            className="-ml-3 flex h-9 min-w-0 items-center gap-2 rounded-full px-3 transition-morph hover:bg-surface-high active:rounded-xl active:bg-surface-high"
+            className="-ml-3 flex h-9 min-w-0 items-center gap-2 rounded-full px-3 transition-morph hover:bg-surface-high active:rounded-xl active:bg-surface-high phone:ml-0 phone:h-12 phone:rounded-[24px] phone:bg-secondary-container phone:px-4 phone:font-bold phone:text-on-secondary-container phone:active:rounded-[14px]"
           >
             {task.scheduled_on ? <CalendarDays className="size-4.5" /> : <ListTodo className="size-4.5" />}
             <span className="truncate">{where}</span>
             <ChevronDown className="size-4" />
           </button>
           <span className="flex-1" />
-          <button
-            type="button"
-            aria-label="Previous task"
-            onClick={() => go(-1)}
-            className="grid size-9 place-items-center rounded-full hover:bg-surface-high"
-          >
-            <ChevronUp className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next task"
-            onClick={() => go(1)}
-            className="grid size-9 place-items-center rounded-full hover:bg-surface-high"
-          >
-            <ChevronDown className="size-5" />
-          </button>
+          {phone ? (
+            // Where the arrows are on a desktop: on the phone the list is one tap away, and this saves a whole row.
+            <button type="button" aria-label="Delete" onClick={remove} className="grid size-12 place-items-center rounded-full">
+              <Trash2 className="size-5.5" />
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-label="Previous task"
+                onClick={() => go(-1)}
+                className="grid size-9 place-items-center rounded-full hover:bg-surface-high"
+              >
+                <ChevronUp className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next task"
+                onClick={() => go(1)}
+                className="grid size-9 place-items-center rounded-full hover:bg-surface-high"
+              >
+                <ChevronDown className="size-5" />
+              </button>
+            </>
+          )}
           <button
             type="button"
             aria-label="Close details"
-            onClick={close}
-            className="grid size-9 place-items-center rounded-full hover:bg-surface-high"
+            onClick={() => close()}
+            className="grid size-9 place-items-center rounded-full hover:bg-surface-high phone:size-12"
           >
-            <X className="size-5" />
+            <X className="size-5 phone:size-5.5" />
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 pt-3 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 pt-3 pb-6 phone:px-5 phone:pb-[calc(32px+env(safe-area-inset-bottom))]">
           <div className="flex items-start gap-4">
             {task.kind === 'task' && (
               <span className="pt-0.5">
@@ -325,31 +349,12 @@ const Panel = () => {
               open={rows.highlight}
               onToggle={() => set({ detailsRows: { ...rows, highlight: !rows.highlight } })}
             >
-              <div className="flex gap-1.5" role="group" aria-label="Highlight">
-                <button
-                  type="button"
-                  aria-pressed={!task.highlight}
-                  onClick={() => edit({ highlight: null })}
-                  className={cn('h-9 rounded-full px-3.5 text-[13px] font-bold', !task.highlight ? 'bg-text text-bg' : 'bg-surface-high')}
-                >
-                  None
-                </button>
-                {HIGHLIGHTS.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    aria-pressed={task.highlight === h}
-                    onClick={() => edit({ highlight: h })}
-                    className={cn(
-                      'h-9 rounded-full px-3.5 text-[13px] font-bold outline-2 outline-offset-1',
-                      HIGHLIGHT_CLASS[h],
-                      task.highlight === h ? 'outline-current' : 'outline-transparent',
-                    )}
-                  >
-                    {HIGHLIGHT_NAME[h]}
-                  </button>
-                ))}
-              </div>
+              <ChoiceChips
+                label="Highlight"
+                items={HIGHLIGHT_CHOICES}
+                value={task.highlight ?? 'none'}
+                onChange={(h) => edit({ highlight: HIGHLIGHTS.find((known) => known === h) ?? null })}
+              />
             </OptionRow>
           </div>
         </div>
@@ -357,7 +362,7 @@ const Panel = () => {
         {askLater && (
           <ScopeQuestion
             question="Saved here. Later ones too?"
-            className="mx-5 animate-pop"
+            className="mx-5 animate-pop phone:mx-4 phone:mb-[max(16px,env(safe-area-inset-bottom))]"
             onOne={() => setChanged(UNCHANGED)}
             onLater={() => {
               void actions.carryForward(ref, changed)
@@ -366,26 +371,20 @@ const Panel = () => {
           />
         )}
 
-        <footer className="flex items-center gap-2 px-7 pt-2.5 pb-4 text-[12.5px] font-semibold text-text-muted">
-          {!phone && (
-            <>
-              <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">J</kbd>
-              <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">K</kbd>
-              next, previous
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              close()
-              set({ selection: null })
-              void tasks.remove(ref)
-            }}
-            className="ml-auto flex h-9 items-center gap-2 rounded-[18px] bg-surface-low px-3.5 font-bold text-text transition-morph hover:bg-surface-high active:scale-95 active:rounded-[12px]"
-          >
-            <Trash2 fill className="size-4.5" /> Delete
-          </button>
-        </footer>
+        {!phone && (
+          <footer className="flex items-center gap-2 px-7 pt-2.5 pb-4 text-[12.5px] font-semibold text-text-muted">
+            <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">J</kbd>
+            <kbd className="grid size-6 place-items-center rounded-md bg-surface-high font-sans text-[11px] font-bold">K</kbd>
+            next, previous
+            <button
+              type="button"
+              onClick={remove}
+              className="ml-auto flex h-9 items-center gap-2 rounded-[18px] bg-surface-low px-3.5 font-bold text-text transition-morph hover:bg-surface-high active:scale-95 active:rounded-[12px]"
+            >
+              <Trash2 fill className="size-4.5" /> Delete
+            </button>
+          </footer>
+        )}
       </aside>
     </div>
   )

@@ -5,6 +5,7 @@ import { ChevronDown } from '@/components/icons'
 import { parts, type Day } from '@/domain/dates/dates'
 import Avatar from '@/features/account/components/avatar'
 import { useUI } from '@/features/shell/store'
+import { cn } from '@/lib/cn'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -31,12 +32,12 @@ const PhoneHeader = ({ day, away, onToday }: { day: Day; away: boolean; onToday:
         <button
           type="button"
           onClick={onToday}
-          className="ml-auto h-10 rounded-full bg-secondary-container px-4 text-[14px] font-bold text-on-secondary-container"
+          className="ml-auto h-12 rounded-[24px] bg-secondary-container px-4.5 text-[14px] font-bold text-on-secondary-container transition-morph active:rounded-[14px]"
         >
           Today
         </button>
       )}
-      <Link href="/settings" aria-label="Settings" className={away ? '' : 'ml-auto'}>
+      <Link href="/settings" aria-label="Settings" className={cn('grid size-12 place-items-center rounded-full', !away && 'ml-auto')}>
         <Avatar className="size-11 rounded-full text-[17px]" />
       </Link>
     </header>

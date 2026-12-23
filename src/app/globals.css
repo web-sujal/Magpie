@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 @import '../styles/tokens.css';
 
+/* The phone layout. Keep in step with usePhone (features/shell/hooks/useMedia.ts). */
+@custom-variant phone {
+  @media (max-width: 760px), ((max-height: 480px) and (pointer: fine)), ((max-device-height: 480px) and (pointer: coarse)) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface-low: var(--surface-low);
@@ -46,8 +53,8 @@
   --animate-pop: pop 0.16s var(--ease-out);
   --animate-rise: rise 0.18s var(--ease-out);
   --animate-dock-in: dock-in 0.18s var(--ease-out);
+  --animate-dock-swap: dock-swap 0.18s var(--ease-out);
   --animate-enter: enter 0.16s var(--ease-out);
-  --animate-tick: tick 0.18s var(--ease-spring);
   --animate-lift: lift 0.12s var(--ease-out);
   --animate-slide-l: slide-l 0.17s var(--ease-out);
   --animate-slide-r: slide-r 0.17s var(--ease-out);
@@ -55,7 +62,6 @@
   --animate-wobble: wobble 6s ease-in-out infinite;
   --animate-in-right: in-right 0.22s var(--ease-out);
   --animate-in-left: in-left 0.22s var(--ease-out);
-  --animate-sheet: sheet 0.26s var(--ease-out);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -103,19 +109,6 @@ html {
   --outline-faint: var(--today-line);
   --surface: var(--today-fill);
   --surface-high: var(--today-fill);
-}
-
-/* A done task's line. A background, not text-decoration, so it can be drawn left to right across every line. */
-.struck {
-  background: linear-gradient(currentcolor, currentcolor) 0 56% / 100% 1.5px no-repeat;
-}
-.struck-draw {
-  animation: strike 0.18s var(--ease-out);
-}
-
-/* The tick is drawn just after its box fills. */
-.check-draw {
-  animation: check-draw 0.14s 0.04s var(--ease-out) backwards;
 }
 
 /* A list that scrolls fades out at its lower edge instead of being cut through a line of text. */
@@ -186,6 +179,59 @@ html {
   border-left: 3px solid var(--outline-faint);
   padding-left: 0.75em;
   color: var(--text-muted);
+}
+
+/* Under a finger: the content's own colour laid over the shape (Material's pressed state), instead of the
+   browser's grey flash. In the base layer, so anything with its own shadow keeps it. */
+@layer base {
+  @media (hover: none) {
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    :where(button, a, label:has([role='switch'])) {
+      touch-action: manipulation;
+    }
+    :where(button:not(:disabled), a, [data-key]:not(:has(:is(button, a):active))):active {
+      box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentcolor 9%, transparent);
+    }
+  }
+}
+
+/* A row of choices. On the phone it is one connected group, as wide as the page: round outer ends,
+   6px between, and the picked one turns round. Elsewhere its own classes decide. */
+@media (max-width: 760px), ((max-height: 480px) and (pointer: fine)), ((max-device-height: 480px) and (pointer: coarse)) {
+  .choices {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .choices > button {
+    display: grid;
+    place-items: center;
+    width: auto;
+    height: 48px;
+    padding: 0;
+    border-radius: 6px;
+    transition:
+      border-radius 160ms var(--ease-emphasized),
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+  .choices > button:first-child {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+  }
+  .choices > button:last-child {
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+  }
+  .choices > button:active {
+    border-radius: 14px;
+  }
+  .choices > button:is([aria-pressed='true'], [aria-checked='true']) {
+    border-radius: 24px;
+  }
 }
 
 /* Visible focus in both themes; in the base layer so fields with their own focus style win. */
@@ -276,6 +322,12 @@ html.lg .glass-bar::before {
     transform: translateY(calc(100% + 24px));
   }
 }
+/* No fading: glass inside something that fades has nothing behind it to bend until the fade is over, then it blinks on. */
+@keyframes dock-swap {
+  from {
+    transform: translateY(12px);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -286,16 +338,6 @@ html.lg .glass-bar::before {
   from {
     opacity: 0;
     transform: translateY(-4px);
-  }
-}
-@keyframes strike {
-  from {
-    background-size: 0 1.5px;
-  }
-}
-@keyframes check-draw {
-  from {
-    clip-path: inset(0 100% 0 0);
   }
 }
 @keyframes lift {
@@ -353,10 +395,5 @@ html.lg .glass-bar::before {
   from {
     opacity: 0;
     transform: translateX(-24px);
-  }
-}
-@keyframes sheet {
-  from {
-    transform: translateY(60%);
   }
 }

@@ -5,13 +5,16 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { useNavItems } from '@/features/shell/nav'
+import { useUI } from '@/features/shell/store'
 import { cn } from '@/lib/cn'
 import { feedback } from '@/lib/feedback'
+import { goHome } from '../hooks/home'
 
 /** Floating glass dock with a separate `+`. Labels are measured after fonts load, so they are never cut off. */
 const Dock = ({ onAdd }: { onAdd: () => void }) => {
   const path = usePathname()
   const { items } = useNavItems()
+  const set = useUI((s) => s.set)
   const bar = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -26,7 +29,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
   }, [items.length])
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-center gap-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+    <div className="flex items-end justify-center gap-3">
       <nav ref={bar} id="dock" aria-label="Main" className="glass-bar pointer-events-auto relative flex gap-1 rounded-full p-1.5">
         {items.map(({ key, href, label, icon: Icon }) => {
           const active = href === '/' ? path === '/' : path.startsWith(href)
@@ -36,7 +39,14 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
               href={href}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              onClick={() => !active && feedback('nav')}
+              onClick={(e) => {
+                feedback('nav')
+                if (active) {
+                  // Tapped again: back to its start, as in any Android app.
+                  e.preventDefault()
+                  set(key === 'days' ? { start: null } : { phoneList: null })
+                } else if (href === '/' && goHome()) e.preventDefault()
+              }}
               className={cn(
                 'flex h-13 items-center rounded-full px-4 text-[15px] font-bold transition-[background-color,padding] duration-200 ease-emphasized active:scale-95',
                 active ? 'bg-primary-container pr-[18px] text-on-primary-container' : 'text-text-muted',
@@ -57,7 +67,7 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
           feedback('open')
           onAdd()
         }}
-        className="pointer-events-auto grid size-[62px] place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-morph active:scale-[0.94] active:rounded-[31px]"
+        className="pointer-events-auto grid size-16 place-items-center rounded-[22px] bg-primary text-on-primary shadow-lg transition-morph active:scale-[0.94] active:rounded-[32px]"
       >
         <Plus className="size-7" />
       </button>

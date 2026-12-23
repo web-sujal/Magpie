@@ -3,7 +3,7 @@ import type { Place } from '@/data/commands/queries'
 export const placeKey = (place: Place) => ('day' in place ? `day:${place.day}` : `list:${place.listId}`)
 
 export type DragData = { kind: 'task'; place: Place; index: number }
-export type DropData = { kind: 'container'; place: Place; size: number }
+export type DropData = { kind: 'container'; place: Place; size: number; /** A day in the phone's week strip. */ week?: boolean }
 
 /**
  * Where a dragged task lands, as an index among the target's open tasks with

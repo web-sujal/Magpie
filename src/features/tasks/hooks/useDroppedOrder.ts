@@ -1,7 +1,7 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { createContext, useContext, useState } from 'react'
 
-/** The drop being saved: which row, onto which row or list. The drag layer provides it; without one (the phone) there is none. */
+/** The drop being saved: which row, onto which row or list. The drag layer provides it. */
 export type Dropped = { active: string; over: string; height: number }
 export const DroppedContext = createContext<Dropped | null>(null)
 

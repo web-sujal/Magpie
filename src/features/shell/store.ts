@@ -19,6 +19,8 @@ type UI = {
   start: Day | null
   selection: Selection | null
   editing: string | null
+  /** The task swiped aside on the phone, showing what can be done with it. One at a time. */
+  swiped: string | null
   /** Where the next "add" goes when the composer opens. */
   adding: Place | null
   somedaySize: SomedaySize
@@ -32,8 +34,10 @@ type UI = {
   helpOpen: boolean
   /** "Jump to a date". */
   calendarOpen: boolean
-  /** The Someday list open full screen on the phone, so `+` adds to it. */
+  /** The Someday list open full screen on the phone; `+` adds to it. */
   phoneList: string | null
+  /** A task found by the phone's search, selected once its page is on screen. */
+  found: Selection | null
   /** Text to start an add field with, e.g. "# " from the header's "Section heading". Cleared once used. */
   prefill: { target: string; text: string } | null
   /** The header's "New list": Someday adds one to its active tab and opens it for renaming. */
@@ -46,6 +50,7 @@ export const useUI = create<UI>((set) => ({
   start: null,
   selection: null,
   editing: null,
+  swiped: null,
   adding: null,
   somedaySize: 'half',
   lastTab: null,
@@ -56,6 +61,7 @@ export const useUI = create<UI>((set) => ({
   helpOpen: false,
   calendarOpen: false,
   phoneList: null,
+  found: null,
   prefill: null,
   newListRequested: false,
   set: (patch) => set(patch),

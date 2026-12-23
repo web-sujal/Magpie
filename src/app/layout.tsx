@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google'
-import { themeScript } from '@/lib/theme'
+import { BACKGROUND, themeScript } from '@/lib/theme'
 import './globals.css'
 
 // next/font downloads these at build time and serves them from our own origin,
@@ -24,9 +24,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
+  // The page ends where the keyboard starts, so sheets sit on top of it instead of behind it.
+  interactiveWidget: 'resizes-content',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fbf8f3' },
-    { media: '(prefers-color-scheme: dark)', color: '#141311' },
+    { media: '(prefers-color-scheme: light)', color: BACKGROUND.light },
+    { media: '(prefers-color-scheme: dark)', color: BACKGROUND.dark },
   ],
 }
 
