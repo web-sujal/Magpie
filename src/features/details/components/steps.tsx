@@ -20,7 +20,7 @@ type Props = {
 const StepRow = ({ step, onToggle, onRename, onDelete }: { step: Step } & Omit<Props, 'steps' | 'onAdd'>) => {
   const input = useRef<HTMLInputElement>(null)
   return (
-    <div className="group -mx-2.5 flex min-h-10 items-center gap-3 rounded-[12px] pr-1 pl-2.5 transition-colors duration-150 focus-within:bg-current/[0.05] hover:bg-current/[0.05]">
+    <div className="group -mx-2.5 flex min-h-10 items-center gap-3 rounded-[12px] pr-1 pl-2.5 transition-colors duration-150 focus-within:bg-current/[0.05] hover:bg-current/[0.05] phone:min-h-12">
       <Checkbox
         size="sm"
         checked={step.done}
@@ -44,7 +44,7 @@ const StepRow = ({ step, onToggle, onRename, onDelete }: { step: Step } & Omit<P
         )}
       />
       <span className="hidden group-focus-within:flex [@media(hover:hover)]:group-hover:flex [@media(hover:none)]:flex">
-        <RowAction label="Edit step" title="Edit" onClick={() => input.current?.select()}>
+        <RowAction label="Edit step" title="Edit" onClick={() => input.current?.select()} className="phone:hidden">
           <Pencil fill className="size-4.5" />
         </RowAction>
         <RowAction label="Remove step" title="Remove" onClick={() => onDelete(step.id)}>
@@ -72,7 +72,7 @@ const Steps = ({ steps, onAdd, onToggle, onRename, onDelete }: Props) => {
       {!full && (
         // A form, so the phone keyboard's Enter ("done") always submits; Android keyboards don't always send a key event.
         <form
-          className="-mx-2.5 flex min-h-10 items-center gap-3 rounded-[12px] pr-1 pl-2.5 text-text-muted transition-colors duration-150 focus-within:bg-current/[0.05] hover:bg-current/[0.05]"
+          className="-mx-2.5 flex min-h-10 items-center gap-3 rounded-[12px] pr-1 pl-2.5 text-text-muted transition-colors duration-150 focus-within:bg-current/[0.05] hover:bg-current/[0.05] phone:min-h-12"
           onSubmit={(e) => {
             e.preventDefault()
             commit()

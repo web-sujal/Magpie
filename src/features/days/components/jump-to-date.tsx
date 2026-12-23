@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation'
 import Calendar from '@/components/shared/calendar'
 import Dialog from '@/components/shared/dialog'
-import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
+import type { Day } from '@/domain/dates/dates'
+import BottomSheet from '@/features/phone/components/bottom-sheet'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
@@ -22,18 +23,21 @@ const Picker = () => {
   const router = useRouter()
   const phone = usePhone()
   const close = () => set({ calendarOpen: false })
-  useBackLayer(phone, close)
+  const pick = (day: Day) => {
+    set({ calendarOpen: false, start: day === today ? null : day, selection: null })
+    if (path !== '/') router.push('/')
+  }
+  const calendar = (onPick: (day: Day) => void) => <Calendar value={start ?? today} today={today} onPick={onPick} />
 
+  if (phone)
+    return (
+      <BottomSheet label="Jump to a date" onClose={close} className="px-4">
+        {(dismiss) => calendar((day) => dismiss(() => pick(day)))}
+      </BottomSheet>
+    )
   return (
     <Dialog open onClose={close} label="Jump to a date" className="max-w-sm p-5">
-      <Calendar
-        value={start ?? today}
-        today={today}
-        onPick={(day) => {
-          set({ calendarOpen: false, start: day === today ? null : day, selection: null })
-          if (path !== '/') router.push('/')
-        }}
-      />
+      {calendar(pick)}
     </Dialog>
   )
 }

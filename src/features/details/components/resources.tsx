@@ -112,7 +112,7 @@ const SiteIcon = ({ url }: { url: string }) => {
 }
 
 const ROW =
-  'group relative -mx-2.5 flex min-h-11.5 items-center gap-3 rounded-[14px] pr-1 pl-2 transition-colors duration-150 hover:bg-current/[0.05] focus-within:bg-current/[0.05]'
+  'group relative -mx-2.5 flex min-h-11.5 phone:min-h-12 items-center gap-3 rounded-[14px] pr-1 pl-2 transition-colors duration-150 hover:bg-current/[0.05] focus-within:bg-current/[0.05]'
 type Props = {
   links: Link[]
   taskText: string

@@ -30,7 +30,7 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-1">
+      <div className="choices flex flex-wrap gap-1" role="group" aria-label="How often">
         {FREQS.map((f) => (
           <button
             key={f.key}
@@ -53,8 +53,9 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
           <button
             type="button"
             aria-label="Less often"
+            data-pick
             onClick={() => set({ interval: Math.max(1, rule.interval - 1) })}
-            className="grid size-8 place-items-center rounded-full bg-surface-high"
+            className="grid size-8 place-items-center rounded-full bg-surface-high phone:size-12"
           >
             <Minus className="size-4" />
           </button>
@@ -62,8 +63,9 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
           <button
             type="button"
             aria-label="More apart"
+            data-pick
             onClick={() => set({ interval: Math.min(99, rule.interval + 1) })}
-            className="grid size-8 place-items-center rounded-full bg-surface-high"
+            className="grid size-8 place-items-center rounded-full bg-surface-high phone:size-12"
           >
             <Plus className="size-4" />
           </button>
@@ -73,7 +75,7 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
       )}
 
       {rule?.freq === 'week' && (
-        <div className="flex gap-1" role="group" aria-label="Weekdays">
+        <div className="choices flex gap-1" role="group" aria-label="Weekdays">
           {WEEKDAYS.map((w) => {
             const on = weekdays.includes(w)
             return (
@@ -106,7 +108,11 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
       )}
 
       {rule && (
-        <button type="button" onClick={() => onChange(null)} className="self-start text-[13px] font-bold text-primary">
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="self-start text-[13px] font-bold text-primary phone:-my-1 phone:min-h-12 phone:text-[14px]"
+        >
           Stop repeating
         </button>
       )}
