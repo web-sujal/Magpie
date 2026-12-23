@@ -275,6 +275,20 @@ test('a swipe anywhere along the dock changes page, without reaching for the ite
   await swipe(thumb, by(-40))
   await expect(page).toHaveURL(/someday/)
   await expect(lit).toHaveText('Someday')
+  // The highlight comes to rest exactly on the item, though both changed width on the way.
+  await expect
+    .poll(() =>
+      lit.evaluate((el) => {
+        const thumb = el.parentElement!.firstElementChild as HTMLElement
+        const [, right, left] = /inset\(0px calc\(100% - ([\d.]+)px\) 0px ([\d.]+)px/.exec(getComputedStyle(thumb).clipPath)!.map(Number)
+        const item = el as HTMLElement
+        return Math.max(
+          Math.abs(thumb.offsetLeft + left - item.offsetLeft),
+          Math.abs(thumb.offsetLeft + right - item.offsetLeft - item.offsetWidth),
+        )
+      }),
+    )
+    .toBeLessThan(1.5)
   await swipe(thumb, by(-200))
   await expect(page).toHaveURL(/\/$/)
   await expect(lit).toHaveText('Days')

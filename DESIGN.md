@@ -68,7 +68,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 ## Navigation
 - **Items:** Days, Someday, Check-in; later Habits, People, Movies. Each can be switched off in Settings, except Days. Switching off hides, never deletes.
 - **Phone:** floating dock, with a separate `+` beside it. The active item widens to show its name and its icon swings (from `sh0p-ops`: emphasized easing, label animated to its measured width, no overshoot sideways).
-- **One hand:** swipe anywhere along the dock, `+` included, to change page (user, 2026-12-24: the far item is out of reach on a big phone). How far the thumb moves is what counts, not where it is. The highlight follows, each item is felt, letting go opens it.
+- **One hand:** swipe anywhere along the dock, `+` included, to change page (user, 2026-12-24: the far item is out of reach on a big phone). How far the thumb moves is what counts, not where it is. The highlight follows, each item is felt, letting go opens it. It travels like rubber (React Bits' RubberSegment): it stretches over both items, then its back edge catches up.
 - **Desktop:** slim left rail with the magpie logo on top, icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D`, `S`, `I` (Check-in), or `,` for Settings.
 - **Modules feed today:** Habits and People add one row of small chips at the top of today. Movies never does. No streaks, no badges on the dock.
 - Dock and rail labels must never be cut off, including "Someday" with all five items on. The user saw clipped labels in the mock. Measure after the fonts load, and again when they change.
