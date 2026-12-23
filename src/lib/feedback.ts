@@ -6,14 +6,20 @@
 
 export type Cue = 'tap' | 'done' | 'add' | 'delete' | 'nav' | 'drop' | 'open'
 
-const VIBRATE: Record<Cue, number | number[]> = {
-  tap: 6,
-  nav: 8,
-  open: 10,
-  add: 12,
-  drop: 14,
-  done: [10, 50, 16],
-  delete: 22,
+/** Felt, never heard: `step` for each notch passed under the finger, `lift` when a task comes off the page. */
+export type Touch = Cue | 'step' | 'lift'
+
+/** Many phones cannot make a buzz shorter than about 10ms, so nothing is below that. */
+const VIBRATE: Record<Touch, number | number[]> = {
+  step: 10,
+  tap: 10,
+  nav: 12,
+  open: 14,
+  add: 14,
+  drop: 18,
+  lift: 24,
+  done: [12, 50, 20],
+  delete: 28,
 }
 
 /** Notes as [frequency Hz, start s, length s, volume]. Soft sines with a quick fade, never harsh. */
@@ -68,12 +74,18 @@ const play = (cue: Cue) => {
   }
 }
 
+/** Vibration alone, for what the finger is doing right now. Two in the same moment: the later one wins. */
+export const haptic = (cue: Touch) => {
+  if (typeof window === 'undefined' || !('vibrate' in navigator) || !feedbackOn('haptics')) return
+  // After the next frame, so any back-button step the tap opens (useBackLayer, pushed during the commit)
+  // is already in history: in Chrome a vibration can end the tap's user activation.
+  requestAnimationFrame(() => navigator.vibrate(VIBRATE[cue]))
+}
+
 export const feedback = (cue: Cue) => {
   if (typeof window === 'undefined') return
   try {
-    // After the next frame, so any back-button step the tap opens (useBackLayer, pushed during the commit)
-    // is already in history: in Chrome a vibration can end the tap's user activation.
-    if (feedbackOn('haptics') && 'vibrate' in navigator) requestAnimationFrame(() => navigator.vibrate(VIBRATE[cue]))
+    haptic(cue)
     if (feedbackOn('sound')) play(cue)
   } catch {
     // Feedback is a nicety; never let it break an action.
