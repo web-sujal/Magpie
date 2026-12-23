@@ -31,6 +31,15 @@
   /* Red highlight: deeper than today's tint so it still shows on today. */
   --red-container: #ffc6bb;
   --scrim: color-mix(in srgb, #1a1512 36%, transparent);
+  /* Check-in: the panel's two strong moods, what is done, and what is still to do. */
+  --alarm: var(--primary);
+  --on-alarm: var(--on-primary);
+  --good: #1f6b45;
+  --on-good: #ffffff;
+  --good-container: #cde9d2;
+  --on-good-container: #0d2f1c;
+  --done: #2f8553;
+  --todo: #c3bbab;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -61,6 +70,14 @@
     --row-tools: var(--primary-container);
     --red-container: #8a1c12;
     --scrim: rgb(0 0 0 / 0.45);
+    --alarm: var(--primary-container);
+    --on-alarm: var(--on-primary-container);
+    --good: var(--tertiary-container);
+    --on-good: var(--on-tertiary-container);
+    --good-container: var(--tertiary-container);
+    --on-good-container: var(--on-tertiary-container);
+    --done: #8cd6a6;
+    --todo: #5f5a50;
   }
 }
 
@@ -91,6 +108,14 @@
   --row-tools: var(--primary-container);
   --red-container: #8a1c12;
   --scrim: rgb(0 0 0 / 0.45);
+  --alarm: var(--primary-container);
+  --on-alarm: var(--on-primary-container);
+  --good: var(--tertiary-container);
+  --on-good: var(--on-tertiary-container);
+  --good-container: var(--tertiary-container);
+  --on-good-container: var(--on-tertiary-container);
+  --done: #8cd6a6;
+  --todo: #5f5a50;
 }
 
 /* Quiet colours on today's column, mixed from whichever theme is on. */

@@ -11,6 +11,7 @@ const ICONS = {
   CalendarDays: 'calendar_month',
   CalendarToday: 'today',
   Check: 'check',
+  CheckCircle: 'check_circle',
   ChevronDown: 'keyboard_arrow_down',
   ChevronFirst: 'first_page',
   ChevronLast: 'last_page',

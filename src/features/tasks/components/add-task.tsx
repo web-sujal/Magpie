@@ -24,17 +24,18 @@ const AddTask = ({ onAdd, day, id }: Props) => {
   useEffect(() => {
     latest.current = set
   })
-  // Start this field with some text when asked, e.g. "# " for the header's "Section heading".
-  useEffect(
-    () =>
-      useUI.subscribe(({ prefill }) => {
-        if (!prefill || prefill.target !== id) return
-        useUI.getState().set({ prefill: null })
-        latest.current(prefill.text)
-        requestAnimationFrame(() => document.getElementById(id)?.focus())
-      }),
-    [id],
-  )
+  // Start this field with some text when asked, e.g. "# " for the header's "Section heading". Also when it was
+  // asked on another page, before this field was here.
+  useEffect(() => {
+    const take = ({ prefill }: { prefill: { target: string; text: string } | null }) => {
+      if (!prefill || prefill.target !== id) return
+      useUI.getState().set({ prefill: null })
+      latest.current(prefill.text)
+      requestAnimationFrame(() => document.getElementById(id)?.focus())
+    }
+    take(useUI.getState())
+    return useUI.subscribe(take)
+  }, [id])
 
   return (
     <div className="group relative">

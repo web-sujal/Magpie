@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarToday,
   Check,
+  CheckCircle,
   CornerDownLeft,
   Keyboard,
   Moon,
@@ -167,6 +168,7 @@ const Menu = ({ close }: { close: () => void }) => {
           [
             { id: 'go-days', Icon: CalendarDays, label: 'Go to Days', hint: 'G D', run: () => router.push('/') },
             { id: 'go-someday', Icon: Archive, label: 'Go to Someday', hint: 'G S', run: () => router.push('/someday') },
+            { id: 'go-check-in', Icon: CheckCircle, label: 'Go to Check-in', hint: 'G I', run: () => router.push('/check-in') },
             { id: 'go-settings', Icon: Settings, label: 'Settings', hint: 'G ,', run: () => router.push('/settings') },
             { id: 'today', Icon: Star, label: 'Jump to today', hint: 'T', run: () => set({ start: null }) },
             { id: 'date', Icon: CalendarToday, label: 'Jump to a date…', hint: 'G C', run: () => set({ calendarOpen: true }) },

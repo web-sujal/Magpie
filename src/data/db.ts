@@ -25,6 +25,10 @@ export type Meta = {
   reminders: boolean
   /** The one offer to turn them on was made. */
   remindersOffered: boolean
+  /** The day something was last decided in Check-in. */
+  decidedOn: Day
+  /** The good news Check-in last celebrated, so it is celebrated once. */
+  celebrated: string
 }
 export type MetaRow = { key: keyof Meta; value: unknown }
 

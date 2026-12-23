@@ -30,6 +30,10 @@ export type Task = SyncColumns & {
   rolled_from: Day | null
   /** The time to be reminded at, on its day. Rows saved before reminders existed have none. */
   at_time?: Time | null
+  /** The days it was on and did not get done, oldest first. Rows saved before Check-in have none. */
+  missed_on?: Day[] | null
+  /** How many missed days it had when it was last decided on in Check-in. */
+  settled_at_miss?: number | null
 }
 
 export type Step = SyncColumns & { task_id: string; text: string; done: boolean; position: string }
@@ -81,6 +85,8 @@ export const DEFAULTS: { [T in TableName]: Partial<Editable<T>> } = {
     occurrence_on: null,
     rolled_from: null,
     at_time: null,
+    missed_on: null,
+    settled_at_miss: null,
     deleted_at: null,
   },
   steps: { text: '', done: false, position: 'a0', deleted_at: null },

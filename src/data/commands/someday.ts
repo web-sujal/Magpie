@@ -170,3 +170,16 @@ export const addShared = async (db: MagpieDB, { text, notes, url }: SharedTask, 
   )
   return name
 }
+
+const LATER = 'Later'
+
+/** The Someday list things are parked in: "Later" in the first tab, made if missing. */
+export const laterList = async (db: MagpieDB) => {
+  await ensureSomeday(db)
+  const tab = (await liveTabs(db))[0]
+  const existing = (await liveLists(db, tab.id)).find((l) => l.name === LATER)
+  if (existing) return existing.id
+  const known = await db.lists.get(LATER_LIST_ID)
+  // The fixed id is taken by a deleted "Later" (or one in another tab): make a fresh one.
+  return addList(db, tab.id, LATER, known ? {} : { id: LATER_LIST_ID })
+}

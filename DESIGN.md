@@ -8,7 +8,7 @@ Current mock: `mocks/design-9.html` (2026-12-10): design 8 plus navigation, the 
 - Expressive comes from shape, motion and big date numbers, not from more colour or more boxes.
 - Calm is not bland. Cut repeated icons and boxes, but keep the colour, tonal shapes and button groups. The user rejected a version with neutral controls as "killing the expressive".
 - Reduce noise. When unsure, remove it or show it only on hover, selection or in details.
-- No scores, streaks or guilt. Short, plain copy.
+- No scores, streaks or guilt on the planner. Honest numbers live on one page you choose to open, Check-in. Short, plain copy.
 
 ## Voice
 The app should feel warm and personal, so you want to come back. The user's reference is the copy on sh0p.in/join-beta: a friend who gets it, a little playful.
@@ -33,6 +33,9 @@ The app should feel warm and personal, so you want to come back. The user's refe
 | Tertiary container / on it | `#A8F0EE` / `#002020` | `#004F51` / `#A8F0EE` |
 | Amber container / on it | `#FFE08A` / `#3A2A00` | `#5E4600` / `#FFE08A` |
 | Today column | `#FBE3DC` | `#33201C` |
+| Good (Check-in's panel) / on it | `#1F6B45` / `#FFFFFF` | `#004F51` / `#A8F0EE` |
+| Good container / on it | `#CDE9D2` / `#0D2F1C` | `#004F51` / `#A8F0EE` |
+| Done / to do in charts | `#2F8553` / `#C3BBAB` | `#8CD6A6` / `#5F5A50` |
 
 - Task highlights: red, amber, blue, teal, using the primary, amber, secondary and tertiary containers.
 - Primary: the year, today, New task, active tab, selected chips, selection and ticks. Active view and theme use the primary container, so New task is the only solid red in the toolbar; Someday size and weekdays use secondary.
@@ -63,9 +66,9 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Tint about 60% so icons stay readable over busy text.
 
 ## Navigation
-- **Items:** Days, Someday, Habits, People, Movies. Each can be switched on or off in Settings, except Days. At first only Days and Someday are on. Switching off hides, never deletes.
+- **Items:** Days, Someday, Check-in; later Habits, People, Movies. Each can be switched off in Settings, except Days. Switching off hides, never deletes.
 - **Phone:** floating dock, with a separate `+` beside it. The active item widens to show its name and its icon swings (from `sh0p-ops`: emphasized easing, label animated to its measured width, no overshoot sideways).
-- **Desktop:** slim left rail with the magpie logo on top, icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D` `S` `H` `P` `M`, or `,` for Settings.
+- **Desktop:** slim left rail with the magpie logo on top, icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D`, `S`, `I` (Check-in), or `,` for Settings.
 - **Modules feed today:** Habits and People add one row of small chips at the top of today. Movies never does. No streaks, no badges on the dock.
 - Dock and rail labels must never be cut off, including "Someday" with all five items on. The user saw clipped labels in the mock. Measure after the fonts load, and again when they change.
 - The Habits, People and Movies pages are not designed yet.
@@ -135,6 +138,19 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - When an unfinished task rolls over to the next day its time goes, so nothing buzzes about the same task day after day.
 - In details, "Remind me" has a few usual times and an exact one. Exact times use the phone's own clock on the phone, and a time wheel on tablets and desktops; the wheel saves only when "Set 6:55pm" is pressed. On a repeat it changes this one and later ones.
 - The first time a task gets a time while reminders are off, a short message offers to turn them on. Once per device.
+
+## Check-in
+One page that says how the week is going and lets you do something about it. Tasks only. Honest in what it says, kind in how. From `mocks/tasks-9.html`.
+
+- **The panel** answers first, in its colour: red "Too much on your plate" or "Not much got done", blue "A steady week", green "You really showed up", amber for the first seven days, when it says nothing about you yet. Under it: done out of picked, a wave, each day, and last week by the same day.
+- **Today is never judged**; there is still time. On a Monday the page looks at all of last week.
+- **Picked** is every task a day started with. Moving one before its day starts costs nothing, and neither does moving one added the same day. Once the day started, leaving it undone or moving it away counts as missed for that day. Done later counts for the day it was done. Dropping a task keeps the days it was already missed on. Headings and Someday never count.
+- **The verdict:** 85% done is strong, 70% is steady. Under that it is too much when days held a lot for you, else a slow week.
+- **Tasks that keep moving:** missed three times or more, one card at a time, with a badge that gets spikier. Do it today, Another day, Someday, Drop it. Any of them settles it until it is missed again.
+- **The next seven days** as piles under one limit: green done, grey to do, red over the limit. Tap a day, tap what can wait, pick where it goes; every day says how full it would get. The cards and the piles are the same tasks.
+- **The limit** is the size of day after which your own days (last eight weeks) stop getting finished. 5 until they say otherwise, never under 3.
+- **When all is sorted** the panel turns green and one handful of shapes is thrown, once. After a strong week there is a quote for the day (`src/domain/check-in/quotes.ts`: only lines found in a page that names the book or episode) and a small dare for whoever wants more.
+- **Motion:** the waves always travel in place, only the main number counts up, a moved task glides from pile to pile. Reduced motion stops all of it.
 
 ## Undo **[change]**
 `Ctrl+Z` reverses any change to tasks or lists: add, edit, complete, move, delete, repeat. The mock only undoes deletes.
