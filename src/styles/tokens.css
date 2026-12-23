@@ -118,6 +118,12 @@
   --todo: #5f5a50;
 }
 
+/* The app icon's own colour (public/icons/icon.svg), the same in both themes. */
+:root {
+  --brand: #b9583f;
+  --on-brand: #ffffff;
+}
+
 /* Quiet colours on today's column, mixed from whichever theme is on. */
 :root {
   --today-muted: color-mix(in srgb, var(--primary) 16%, var(--text-muted));

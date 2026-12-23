@@ -31,6 +31,8 @@
   --color-amber-container: var(--amber-container);
   --color-on-amber-container: var(--on-amber-container);
   --color-today: var(--today);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-row-tools: var(--row-tools);
   --color-red-container: var(--red-container);
   --color-scrim: var(--scrim);
