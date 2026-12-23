@@ -1,7 +1,7 @@
 import type { Place } from '@/data/commands/queries'
 import type { TaskRef } from '@/data/commands/tasks'
 
-export type NavItem = { key: string; ref: TaskRef; done: boolean; kind: 'task' | 'heading' }
+export type NavItem = { key: string; ref: TaskRef; done: boolean; kind: 'task' | 'heading'; folded?: boolean }
 export type NavColumn = { id: string; place: Place; items: NavItem[] }
 export type Pos = { col: number; row: number }
 

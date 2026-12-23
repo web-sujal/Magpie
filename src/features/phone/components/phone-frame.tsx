@@ -1,10 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import LiquidGlass from '@/components/shared/liquid-glass'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
 import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/cn'
+import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
 import Composer from './composer'
 import Dock from './dock'
 import TaskToolbar from './task-toolbar'
@@ -16,6 +18,15 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
   const start = useUI((s) => s.start)
   const today = useToday()
   const path = usePathname()
+  const typing = useKeyboardOpen()
+  // Settings is a page you step into and back out of, so it has no dock.
+  const bars = path !== '/settings'
+
+  // Only once its page is here: the selection is a step for the back button, and it belongs on top of that page.
+  const found = useUI((s) => s.found)
+  useEffect(() => {
+    if (found && path === ('day' in found.place ? '/' : '/someday')) set({ selection: found, found: null })
+  }, [found, path, set])
 
   const add = () => {
     const list = useUI.getState().phoneList
@@ -31,11 +42,18 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
           set({ selection: null, editing: null })
       }}
     >
-      {/* Each page fades up as it opens. */}
-      <div key={path} className="flex min-h-0 flex-1 animate-rise flex-col">
-        {children}
-      </div>
-      {selection ? <TaskToolbar /> : <Dock onAdd={add} />}
+      {children}
+      {bars && (
+        <div
+          className={cn(
+            'pointer-events-none fixed inset-x-0 bottom-0 z-30 pb-[calc(14px+env(safe-area-inset-bottom))]',
+            // Hidden, not removed: the toolbar keeps its place in the back button's layers.
+            typing && 'hidden',
+          )}
+        >
+          {selection ? <TaskToolbar /> : <Dock onAdd={add} />}
+        </div>
+      )}
       <Composer />
       <LiquidGlass target={selection ? '#toolbar' : '#dock'} />
     </div>

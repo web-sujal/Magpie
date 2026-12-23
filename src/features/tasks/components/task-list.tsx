@@ -81,7 +81,13 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
     {
       id: placeKey(place),
       place,
-      items: [...view.visible, ...view.done].map((i) => ({ key: i.id, ref: i.ref, done: i.done_at !== null, kind: i.kind })),
+      items: [...view.visible, ...view.done].map((i) => ({
+        key: i.id,
+        ref: i.ref,
+        done: i.done_at !== null,
+        kind: i.kind,
+        folded: i.folded,
+      })),
     },
     order,
   )

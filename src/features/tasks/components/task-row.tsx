@@ -69,7 +69,7 @@ const TaskRow = ({
         data-key={item.id}
         onClick={onSelect}
         className={cn(
-          'group relative mt-3 flex items-center gap-2.5 rounded-xl py-1 pr-2.5 pl-3 transition-[background-color,border-radius] duration-150',
+          'group relative mt-3 flex items-center gap-2.5 rounded-xl py-1 pr-2.5 pl-3 transition-[background-color,border-radius] duration-150 phone:scroll-mb-32 [@media(hover:none)]:min-h-11 [@media(hover:none)]:select-none',
           selected ? SELECTED + ' rounded-[20px]' : 'hover:bg-surface-high/60',
           fresh && !selected && 'animate-enter',
         )}
@@ -117,7 +117,7 @@ const TaskRow = ({
       data-key={item.id}
       onClick={onSelect}
       className={cn(
-        'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row px-2 py-1.75 transition-[background-color,border-radius] duration-150 [@media(hover:none)]:py-2.75',
+        'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row px-2 py-1.75 transition-[background-color,border-radius] duration-150 phone:scroll-mb-32 [@media(hover:none)]:py-3 [@media(hover:none)]:select-none',
         tint || (!selected && 'hover:bg-surface-high/60'),
         selected && SELECTED,
         fresh && !selected && 'animate-enter',
@@ -133,7 +133,7 @@ const TaskRow = ({
             stays={item.scheduled_on !== null}
             onSave={onSave}
             onCancel={onCancel}
-            className="text-[15px] leading-6 font-medium"
+            className="text-[15px] leading-6 font-medium phone:text-[16px]"
           />
         ) : (
           <p
@@ -145,13 +145,15 @@ const TaskRow = ({
               }
             }}
             className={cn(
-              'text-[15px] leading-6 font-medium break-words transition-colors duration-150',
+              'text-[15px] leading-6 font-medium break-words transition-colors duration-150 phone:text-[16px]',
               done && !tint && 'text-text-muted',
             )}
           >
             <span className={cn(done && 'struck', justDone && 'struck-draw')} onAnimationEnd={settled}>
               <TaskText text={item.text} />
             </span>
+            {/* A space, not a margin: when the rest wraps to its own line it starts at the edge. */}
+            {meta && <span aria-hidden className="tracking-[4px] phone:before:content-['_']" />}
             {meta && <Meta item={item} />}
           </p>
         )}
@@ -163,7 +165,7 @@ const TaskRow = ({
 
 /** What else a task carries, small and quiet at the end of its text, so it never costs a line of its own. */
 const Meta = ({ item }: { item: Item }) => (
-  <span className="ml-2 inline-flex h-6 items-center gap-2 align-top text-[12px] font-semibold whitespace-nowrap text-text-muted [[class*=-container]_&]:text-current/75">
+  <span className="ml-2 inline-flex h-6 items-center gap-2 align-top text-[12px] font-semibold whitespace-nowrap text-text-muted phone:ml-0 [[class*=-container]_&]:text-current/75">
     {item.scheduled_on && item.at_time && (
       <span className="flex items-center gap-1">
         <Bell aria-hidden className="size-3.75" />

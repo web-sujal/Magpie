@@ -29,7 +29,7 @@ const Checkbox = ({ checked, onChange, label, size = 'md', tinted }: Props) => {
       className={cn(
         'relative grid shrink-0 place-items-center border-2 transition-morph active:scale-85',
         // A bigger touch target than the box itself.
-        'before:absolute before:-inset-2.5 before:content-[""]',
+        'before:absolute before:-inset-2.5 before:content-[""] [@media(hover:none)]:before:-inset-3',
         SIZES[size],
         just && 'animate-tick',
         checked

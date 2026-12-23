@@ -29,7 +29,7 @@ export const onScreen = (id: string) =>
 
 /** Register a column's visible items for keyboard navigation. */
 export const useRegisterColumn = (column: NavColumn, order: number) => {
-  const signature = `${order}|${column.items.map((i) => `${i.key}:${i.done ? 1 : 0}`).join(',')}`
+  const signature = `${order}|${column.items.map((i) => `${i.key}:${i.done ? 1 : 0}${i.folded ? 1 : 0}`).join(',')}`
   useEffect(() => {
     useBoardStore.getState().put({ ...column, order })
     return () => useBoardStore.getState().drop(column.id)
