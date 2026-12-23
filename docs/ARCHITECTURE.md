@@ -58,7 +58,7 @@ Import rules (enforced with ESLint `no-restricted-imports`):
 src/
 ├── app/
 │   ├── (auth)/sign-in/page.tsx
-│   ├── (app)/layout.tsx          # browser-only gate (no SSR), shell
+│   ├── (app)/layout.tsx          # browser-only gate (no SSR), shell (AppFrame)
 │   ├── (app)/page.tsx            # Days
 │   ├── (app)/someday/page.tsx    # phone index + full-size Someday
 │   ├── (app)/settings/page.tsx
@@ -190,6 +190,8 @@ every month      { freq: "month", interval: 1 }
 - *Secrets.* A VAPID key pair signs our messages. `reminder_secret` is shared by the timer and the app; the database checks it too, so the app needs no all-powerful database key.
 - Plain Postgres is in `20261222000001_reminders.sql`; the timer, Vault and access rules are Supabase-only, in the next file.
 - Known limit: a reminder made offline is unknown to the server until that device is online again.
+
+**Back button (phone).** Each open layer (sheet, selection, open list, search) adds a history entry through `useBackLayer`; back pops the newest. Layers closed another way drop their entries in one step. Opening a page right after closing a layer goes through `afterLayers`, so the two do not race. `AppFrame` lives in `(app)/layout.tsx` and stays while pages change; Next keeps earlier pages hidden, so nothing in a page may assume it is the only one.
 
 **Export.** `/api/export` and a device-side export both write one JSON file of every table. The data is never stuck.
 
