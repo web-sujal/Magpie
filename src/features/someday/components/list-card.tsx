@@ -57,7 +57,7 @@ const ListCard = ({
         if (!phone) setMenu(true)
       }}
       className={cn(
-        'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2 transition-[outline-color] duration-120',
+        'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2 transition-[outline-color] duration-120 [--row-bg:var(--surface-low)]',
         phone
           ? 'min-h-0 flex-1 rounded-t-column rounded-b-none bg-surface-low'
           : 'h-full max-w-[460px] min-w-[270px] flex-[1_0_270px] bg-surface-low',

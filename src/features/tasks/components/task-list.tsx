@@ -5,10 +5,12 @@ import { CSS } from '@dnd-kit/utilities'
 import { useState, type ReactNode } from 'react'
 import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
+import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useUI } from '@/features/shell/store'
 import type { Item, ListView } from '../hooks/items'
 import { useTaskActions } from '../hooks/useTaskActions'
 import TaskRow from './task-row'
+import TaskSwipe from './task-swipe'
 
 import { placeKey, type DragData } from '../hooks/drop'
 import { useDroppedOrder } from '../hooks/useDroppedOrder'
@@ -30,7 +32,7 @@ const Sortable = ({
   index: number
   /** Room held open above this row for one just dropped here from another list. */
   pushed: number
-  children: ReactNode
+  children: (isDragging: boolean) => ReactNode
 }) => {
   const data: DragData & { ref: Item['ref']; item: Item } = { kind: 'task', place, index, ref: item.ref, item }
   const {
@@ -64,7 +66,7 @@ const Sortable = ({
       {...listeners}
       role="listitem"
     >
-      {children}
+      {children(isDragging)}
     </div>
   )
 }
@@ -75,6 +77,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
   const selection = useUI((s) => s.selection)
   const editing = useUI((s) => s.editing)
   const set = useUI((s) => s.set)
+  const phone = usePhone()
   const [born] = useState(() => performance.now())
 
   useRegisterColumn(
@@ -119,6 +122,10 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
             if (selection?.key === item.id && matchMedia('(hover: none)').matches) openDetails()
             else set({ selection: self, editing: null })
           }
+          const remove = () => {
+            if (selection?.key === item.id) set({ selection: null })
+            void actions.remove(item.ref)
+          }
           const openIndex = view.open.findIndex((o) => o.id === item.id)
           return (
             <Sortable
@@ -128,27 +135,36 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
               index={openIndex < 0 ? view.open.length : openIndex}
               pushed={gap && i >= gap.at ? gap.height + ROW_GAP : 0}
             >
-              <TaskRow
-                item={item}
-                foldedCount={count}
-                listBorn={born}
-                selected={selection?.key === item.id}
-                editing={editing === item.id}
-                onSelect={select}
-                onEdit={() => set({ selection: self, editing: item.id })}
-                onSave={(text, dismissed) => {
-                  set({ editing: null })
-                  void actions.rename(item.ref, text, dismissed)
-                }}
-                onCancel={() => set({ editing: null })}
-                onToggle={(done) => void actions.setDone(item.ref, done)}
-                onFold={() => void actions.fold(item.id)}
-                onDetails={openDetails}
-                onDelete={() => {
-                  if (selection?.key === item.id) set({ selection: null })
-                  void actions.remove(item.ref)
-                }}
-              />
+              {(isDragging) => {
+                const row = (
+                  <TaskRow
+                    item={item}
+                    foldedCount={count}
+                    listBorn={born}
+                    selected={selection?.key === item.id}
+                    editing={editing === item.id}
+                    onSelect={select}
+                    onEdit={() => set({ selection: self, editing: item.id })}
+                    onSave={(text, dismissed) => {
+                      set({ editing: null })
+                      void actions.rename(item.ref, text, dismissed)
+                    }}
+                    onCancel={() => set({ editing: null })}
+                    onToggle={(done) => void actions.setDone(item.ref, done)}
+                    onFold={() => void actions.fold(item.id)}
+                    onDetails={openDetails}
+                    onDelete={remove}
+                  />
+                )
+                // On a heading a swipe turns the day.
+                return phone && item.kind === 'task' ? (
+                  <TaskSwipe self={self} onDelete={remove} disabled={isDragging || editing === item.id}>
+                    {row}
+                  </TaskSwipe>
+                ) : (
+                  row
+                )
+              }}
             </Sortable>
           )
         })}

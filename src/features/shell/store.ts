@@ -19,6 +19,8 @@ type UI = {
   start: Day | null
   selection: Selection | null
   editing: string | null
+  /** The task swiped aside on the phone, showing what can be done with it. One at a time. */
+  swiped: string | null
   /** Where the next "add" goes when the composer opens. */
   adding: Place | null
   somedaySize: SomedaySize
@@ -48,6 +50,7 @@ export const useUI = create<UI>((set) => ({
   start: null,
   selection: null,
   editing: null,
+  swiped: null,
   adding: null,
   somedaySize: 'half',
   lastTab: null,
