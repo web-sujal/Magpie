@@ -34,6 +34,14 @@
   --color-row-tools: var(--row-tools);
   --color-red-container: var(--red-container);
   --color-scrim: var(--scrim);
+  --color-alarm: var(--alarm);
+  --color-on-alarm: var(--on-alarm);
+  --color-good: var(--good);
+  --color-on-good: var(--on-good);
+  --color-good-container: var(--good-container);
+  --color-on-good-container: var(--on-good-container);
+  --color-done: var(--done);
+  --color-todo: var(--todo);
 
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-hanken);
@@ -60,6 +68,8 @@
   --animate-slide-r: slide-r 0.17s var(--ease-out);
   --animate-fade: fade 0.14s ease-out;
   --animate-wobble: wobble 6s ease-in-out infinite;
+  /* Check-in's badges: slow enough to be felt more than seen. */
+  --animate-turn: turn 48s linear infinite;
   --animate-in-right: in-right 0.22s var(--ease-out);
   --animate-in-left: in-left 0.22s var(--ease-out);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
@@ -384,6 +394,11 @@ html.lg .glass-bar::before {
 
 .nav-swing {
   animation: swing 0.18s var(--ease-out);
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
 @keyframes in-right {
   from {
