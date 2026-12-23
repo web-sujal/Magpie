@@ -68,6 +68,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 ## Navigation
 - **Items:** Days, Someday, Check-in; later Habits, People, Movies. Each can be switched off in Settings, except Days. Switching off hides, never deletes.
 - **Phone:** floating dock, with a separate `+` beside it. The active item widens to show its name and its icon swings (from `sh0p-ops`: emphasized easing, label animated to its measured width, no overshoot sideways).
+- **One hand:** swipe anywhere along the dock, `+` included, to change page (user, 2026-12-24: the far item is out of reach on a big phone). How far the thumb moves is what counts, not where it is. The highlight follows, each item is felt, letting go opens it.
 - **Desktop:** slim left rail with the magpie logo on top, icon and small label, avatar at the bottom for Settings. Days shows the planner; Someday makes Someday full size. `G` then `D`, `S`, `I` (Check-in), or `,` for Settings.
 - **Modules feed today:** Habits and People add one row of small chips at the top of today. Movies never does. No streaks, no badges on the dock.
 - Dock and rail labels must never be cut off, including "Someday" with all five items on. The user saw clipped labels in the mock. Measure after the fonts load, and again when they change.
@@ -107,6 +108,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **Details panel**, over a light blur and dim. Name, notes and steps read as one page without boxes. Remind me, Repeat and Highlight are rows with a tonal icon and a coloured value chip. Inside, the choices are chips; each highlight chip keeps its own colour, with a ring when picked. They open independently, and they stay that way between tasks. The next dates sit in a teal box. Arrows or `J`/`K` go to the previous or next task in the same list. `Esc` leaves a field first, then closes.
 - **Resources:** links in details, one per row: site icon, label, quiet domain. Pasting adds the link and selects a suggested label to type over. Rename and remove on hover, or under `⋮` on touch. Links typed in the task name show here too. Only http and https are accepted.
 - Site icons are bundled for well-known sites, with a coloured first letter for the rest. No request is made to the site or an icon service.
+- On Android, links to sites with a well-known app (YouTube, Spotify, Instagram, Reddit, X, LinkedIn, GitHub) open in that app, or in the browser when it is not installed. The list is in `src/domain/tasks/links.ts`.
 - Long notes are cut to about four lines. First click shows all, the next one edits.
 - Details opens right (default), left or centre, chosen in Settings. Always a bottom sheet on the phone.
 - **Sheets on the phone** have a small grip and drag down to close, from anywhere that is not itself scrolled. Tapping the grip closes too. A short drag springs back. Pulling down never refreshes the page while a sheet is open.

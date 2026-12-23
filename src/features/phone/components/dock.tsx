@@ -2,20 +2,32 @@
 
 import { Plus } from '@/components/icons'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import { useNavItems } from '@/features/shell/nav'
 import { useUI } from '@/features/shell/store'
 import { cn } from '@/lib/cn'
 import { feedback } from '@/lib/feedback'
 import { goHome } from '../hooks/home'
+import { useDockSwipe } from '../hooks/useDockSwipe'
 
-/** Floating glass dock with a separate `+`. Labels are measured after fonts load, so they are never cut off. */
+/** Floating glass dock with a separate `+`. Tap an item, or swipe anywhere along the bar. Labels are measured after fonts load, so they are never cut off. */
 const Dock = ({ onAdd }: { onAdd: () => void }) => {
   const path = usePathname()
+  const router = useRouter()
   const { items } = useNavItems()
   const set = useUI((s) => s.set)
   const bar = useRef<HTMLElement>(null)
+  const current = items.findIndex(({ href }) => (href === '/' ? path === '/' : path.startsWith(href)))
+  // The page takes a moment to change: until then the item swiped to stays lit.
+  const [going, setGoing] = useState<{ from: string; to: number } | null>(null)
+  const { preview, bind } = useDockSwipe(items.length, current, (to) => {
+    feedback('nav')
+    setGoing({ from: path, to })
+    const { href } = items[to]
+    if (href !== '/' || !goHome()) router.push(href)
+  })
+  const lit = preview ?? (going?.from === path ? going.to : current)
 
   useEffect(() => {
     const measure = () =>
@@ -29,14 +41,15 @@ const Dock = ({ onAdd }: { onAdd: () => void }) => {
   }, [items.length])
 
   return (
-    <div className="flex items-end justify-center gap-3">
+    <div {...bind} className="flex touch-none items-end justify-center gap-3">
       <nav ref={bar} id="dock" aria-label="Main" className="glass-bar pointer-events-auto relative flex gap-1 rounded-full p-1.5">
-        {items.map(({ key, href, label, icon: Icon }) => {
-          const active = href === '/' ? path === '/' : path.startsWith(href)
+        {items.map(({ key, href, label, icon: Icon }, i) => {
+          const active = i === lit
           return (
             <Link
               key={key}
               href={href}
+              draggable={false}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               onClick={(e) => {

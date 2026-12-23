@@ -1,5 +1,6 @@
 'use client'
 
+import ExternalLink from '@/components/shared/external-link'
 import { Link2, Pencil, X } from '@/components/icons'
 import { useState } from 'react'
 import {
@@ -201,19 +202,13 @@ const Resources = ({ links, taskText, onAdd, onEdit, onRemove }: Props) => {
           <LinkEditor key={link.id} link={link} onSave={(patch) => onEdit(link.id, patch)} onDone={() => setEditing(null)} />
         ) : (
           <div key={link.id} className={ROW}>
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={link.url}
-              className="flex min-w-0 flex-1 items-center gap-3 self-stretch"
-            >
+            <ExternalLink href={link.url} title={link.url} className="flex min-w-0 flex-1 items-center gap-3 self-stretch">
               <SiteIcon url={link.url} />
               <span className="truncate text-[15px] font-semibold group-hover:underline group-hover:underline-offset-3">{link.label}</span>
               <span className="ml-auto max-w-[45%] shrink-0 truncate pr-2 text-[13px] font-medium text-text-muted group-focus-within:hidden [@media(hover:hover)]:group-hover:hidden [@media(hover:none)]:hidden">
                 {host(link.url)}
               </span>
-            </a>
+            </ExternalLink>
             <span className="hidden group-focus-within:flex [@media(hover:hover)]:group-hover:flex [@media(hover:none)]:flex">
               <RowAction label="Edit link" title="Edit" onClick={() => setEditing(link.id)}>
                 <Pencil fill className="size-4.5" />
@@ -226,11 +221,11 @@ const Resources = ({ links, taskText, onAdd, onEdit, onRemove }: Props) => {
         ),
       )}
       {inText.map((href) => (
-        <a key={href} href={href} target="_blank" rel="noopener noreferrer" className={ROW}>
+        <ExternalLink key={href} href={href} className={ROW}>
           <SiteIcon url={href} />
           <span className="truncate text-[15px] font-semibold">{host(href)}</span>
           <span className="ml-auto pr-2 text-[13px] font-medium text-text-muted">in the task name</span>
-        </a>
+        </ExternalLink>
       ))}
       <label className={cn(ROW, 'text-text-muted')}>
         <span className="grid size-7.5 place-items-center">
