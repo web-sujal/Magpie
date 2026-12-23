@@ -72,6 +72,7 @@ src/
 │   ├── tasks/       # types, quick-add parsing (# heading, links, "every …")
 │   ├── repeat/      # rule type, parser, next dates, which occurrences exist
 │   ├── rollover/    # what moves to today; "been away" check
+│   ├── check-in/    # missed days, day totals, the limit, the week's verdict, quotes
 │   └── sync/        # hybrid clock, per-field merge, change type
 ├── data/                         # device store
 │   ├── db.ts        # Dexie schema, versioned
@@ -86,7 +87,7 @@ src/
 │   ├── supabase/    # adapters used now
 │   └── index.ts     # picks the adapter from env
 ├── features/
-│   ├── days/  someday/  details/  command-menu/  keyboard/
+│   ├── days/  someday/  check-in/  details/  command-menu/  keyboard/
 │   ├── dock/  settings/  composer/  auth/
 │   └── <feature>/components/  <feature>/hooks/
 ├── components/shared/   # Glass, ButtonGroup, Checkbox, Dialog: used by 2+ features
@@ -123,6 +124,8 @@ Every synced table also has the **sync columns**: `user_id`, `created_at`, `upda
 | `occurrence_on` | date, null | the date the series gave it; stays when moved |
 | `rolled_from` | date, null | first day it was missed, shows "from Tue" |
 | `at_time` | `HH:MM`, null | when to be reminded, on its day; also on `series` |
+| `missed_on` | jsonb, null | the days it was on and did not get done, oldest first; what Check-in counts |
+| `settled_at_miss` | integer, null | how many missed days it had when last decided on in Check-in |
 
 ### `steps`
 `id`, `task_id`, `text`, `done`, `position` + sync columns.
@@ -152,7 +155,7 @@ every month      { freq: "month", interval: 1 }
 `tabs`: `id`, `name`, `position`. `lists`: `id`, `tab_id`, `name`, `position`. Both + sync columns.
 
 ### `settings`: one row per setting key
-`id`, `key` (theme, dock, details position, Someday size, days shown, last tab), `value jsonb` + sync columns. One row per key, so two devices changing different settings never clash. Things that belong to one device (last opened date, device id) stay only in IndexedDB.
+`id`, `key` (theme, pages switched off, details position, Someday size, days shown, last tab), `value jsonb` + sync columns. One row per key, so two devices changing different settings never clash. Things that belong to one device (last opened date, device id) stay only in IndexedDB.
 
 ## How the tricky parts work
 
@@ -163,6 +166,8 @@ every month      { freq: "month", interval: 1 }
 **Repeats.** Only real occurrences are stored. Future ones are *projected*: computed from `series` for display, and saved as a row the moment you touch one (edit, complete, move, delete). An occurrence's id is derived from `series_id + occurrence_on` (UUID v5), so two devices creating it make the same row. The generator skips any date that already has a row, including deleted or moved ones, so they never come back. Missed occurrences do not pile up: only the latest due one is created. Moving one changes `scheduled_on` and keeps `occurrence_on` and `series_id`. Changing "this and later" ends the series the day before and starts a new one; later occurrences already stored move to the new series with it, so none is made twice. Storing an occurrence is not itself undone (`storing` on an `Edit`): undo puts its values back and leaves the row.
 
 **Rollover.** On open and at midnight, after a pull so it decides on fresh data (right away if offline): open tasks with `scheduled_on` before today move to today, above today's tasks, keeping their order, with `rolled_from` set the first time. Running it twice or on two devices gives the same result. If the last open was several days ago (number decided while building), ask first: keep on today, or move to Someday.
+
+**Missed days.** A move overwrites `scheduled_on`, so the day left behind is kept in `missed_on`. `data/write.ts` adds it to every user edit that takes an open task off a day that has started (`domain/check-in`: `missedAfter`), so no command can forget to. It is part of the same change, so undo and sync carry it. Every total in Check-in is computed on the device from the rows; none is stored, so a rule can change later and the past still counts right. Days before 2026-12-23 have no missed days.
 
 **Undo.** Every command in `data/commands` returns its inverse. `Ctrl+Z` applies the inverse as a new change, so undo also syncs. The stack lives in memory for the session.
 
