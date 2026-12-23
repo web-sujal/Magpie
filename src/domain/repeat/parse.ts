@@ -79,7 +79,15 @@ const RULES: Rule[] = [
       return { rule }
     },
   },
-  { re: phrase('once\\s+a\\s+(?<unit>day|week|month|year)'), read: ({ unit }) => ({ rule: every(unit!.toLowerCase(), 1) }) },
+  // twice a week, 3x a week, three times per week: that many, on any day
+  {
+    re: phrase(`(?:(?<word>once|twice|thrice)|(?<n>${COUNT})\\s*(?:x|times))(?:\\s*(?:a|per|each|every|/)\\s*week|\\s+weekly)`),
+    read: ({ word, n }) => {
+      const times = word ? ['once', 'twice', 'thrice'].indexOf(word.toLowerCase()) + 1 : toCount(n!)
+      return times >= 1 && times <= 7 ? { rule: { freq: 'week', interval: 1, times } } : null
+    },
+  },
+  { re: phrase('once\\s+a\\s+(?<unit>day|month|year)'), read: ({ unit }) => ({ rule: every(unit!.toLowerCase(), 1) }) },
   { re: phrase('(?:on\\s+)?alternate\\s+days'), read: () => ({ rule: { freq: 'day', interval: 2 } }) },
   {
     re: phrase(`${EVERY}(?<part>morning|afternoon|evening|night)`),

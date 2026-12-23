@@ -21,10 +21,11 @@ const orNull =
 const highlight = orNull((v) => (HIGHLIGHTS as readonly unknown[]).includes(v))
 const rule: Check = (v) => {
   if (typeof v !== 'object' || v === null) return false
-  const { freq, interval, weekdays } = v as Record<string, unknown>
+  const { freq, interval, weekdays, times } = v as Record<string, unknown>
   return (
     ['day', 'week', 'month', 'year'].includes(freq as string) &&
     Number.isInteger(interval) &&
+    (times === undefined || (Number.isInteger(times) && Number(times) >= 1 && Number(times) <= 7)) &&
     (weekdays === undefined ||
       (Array.isArray(weekdays) && weekdays.every((d) => ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(d as string))))
   )

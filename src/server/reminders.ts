@@ -57,7 +57,13 @@ export const actOnTask = async (
   if (!task) {
     const day = target.occurrence_on
     if (!series || series.deleted_at || !day || occurrenceId(series.id, day) !== target.id) return false
-    const [stored, ...details] = occurrenceRows(series, target.id, day, keyAfterLastOpen(await devices.dayOf(userId, day)))
+    // A weekly goal is done on the day it is ticked, not on the day that numbers its turn.
+    const on = series.rule.times ? splitMoment(momentIn(timezone, now)).day : day
+    const [stored, ...details] = occurrenceRows(
+      series,
+      { id: target.id, occurrence_on: day, day: on },
+      keyAfterLastOpen(await devices.dayOf(userId, on)),
+    )
     Object.assign(fields, stored.fields)
     rows.push(...details)
   }

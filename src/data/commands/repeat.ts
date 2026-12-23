@@ -1,7 +1,7 @@
 import { generateNKeysBetween } from 'fractional-indexing'
 import { addDays, type Day } from '@/domain/dates/dates'
 import type { Time } from '@/domain/dates/time'
-import type { RepeatRule } from '@/domain/repeat/rule'
+import { firstOccurrence, type RepeatRule } from '@/domain/repeat/rule'
 import { isCopyOf, templateRowId, type TemplateLink, type TemplateStep } from '@/domain/repeat/template'
 import { LIMITS, type Series, type Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
@@ -57,21 +57,25 @@ const updateRows = async (
  * Later days that are already stored come along, deleted ones too, so the new
  * series does not make them a second time. The open ones take the change
  * wherever they still had the old value.
+ * Between set days and a weekly goal occurrences mean something else, so that
+ * always starts a new series.
  */
 const changeLater = async (db: MagpieDB, series: Series, task: Task, changes: Changes, iso: string): Promise<Edit[]> => {
   const day = task.occurrence_on!
-  const split = day > series.starts_on
-  const id = split ? newId() : series.id
   const next = { ...series, ...changes }
+  const turned = !next.rule.times !== !series.rule.times
+  const starts_on = turned ? firstOccurrence(next.rule, task.scheduled_on ?? day) : day
+  const split = turned || day > series.starts_on
+  const id = split ? newId() : series.id
   const edits: Edit[] = split
     ? [
-        { table: 'series', id: series.id, fields: { ends_on: addDays(day, -1) } },
+        { table: 'series', id: series.id, fields: day > series.starts_on ? { ends_on: addDays(day, -1) } : { deleted_at: iso } },
         {
           table: 'series',
           id,
           fields: {
             rule: next.rule,
-            starts_on: day,
+            starts_on,
             ends_on: series.ends_on,
             text: next.text,
             highlight: next.highlight,
@@ -81,7 +85,7 @@ const changeLater = async (db: MagpieDB, series: Series, task: Task, changes: Ch
             links: next.links ?? null,
           },
         },
-        { table: 'tasks', id: task.id, fields: { series_id: id } },
+        { table: 'tasks', id: task.id, fields: { series_id: id, occurrence_on: starts_on } },
       ]
     : [{ table: 'series', id, fields: changes }]
 
@@ -113,6 +117,7 @@ export const setRepeat = (db: MagpieDB, ref: TaskRef, rule: RepeatRule | null, c
       if (!task.series_id) {
         if (!rule) return []
         const id = newId()
+        const occurrence_on = firstOccurrence(rule, task.scheduled_on)
         return [
           ...edits,
           {
@@ -120,7 +125,7 @@ export const setRepeat = (db: MagpieDB, ref: TaskRef, rule: RepeatRule | null, c
             id,
             fields: {
               rule,
-              starts_on: task.scheduled_on,
+              starts_on: occurrence_on,
               ends_on: null,
               text: task.text,
               highlight: task.highlight,
@@ -129,7 +134,7 @@ export const setRepeat = (db: MagpieDB, ref: TaskRef, rule: RepeatRule | null, c
               ...(await templateOf(db, task.id)),
             },
           },
-          { table: 'tasks', id: task.id, fields: { series_id: id, occurrence_on: task.scheduled_on } },
+          { table: 'tasks', id: task.id, fields: { series_id: id, occurrence_on } },
         ]
       }
 

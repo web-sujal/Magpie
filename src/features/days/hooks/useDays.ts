@@ -1,7 +1,7 @@
 'use client'
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { project, takenKey } from '@/domain/repeat/occurrences'
+import { project, takenBy } from '@/domain/repeat/occurrences'
 import type { Day } from '@/domain/dates/dates'
 import { db } from '@/data'
 import { buildList, projectedItem, toItem, type ListView } from '@/features/tasks/hooks/items'
@@ -22,13 +22,12 @@ export const useDays = (days: Day[], today: Day): DayView[] | undefined =>
       db.steps.where('task_id').anyOf(ids).toArray(),
       db.links.where('task_id').anyOf(ids).toArray(),
     ])
-    const taken = new Set(repeated.filter((t) => t.occurrence_on).map((t) => takenKey(t.series_id!, t.occurrence_on!)))
     const liveSeries = series.filter((s) => !s.deleted_at)
-    const projections = project(liveSeries, days, today, taken)
+    const projections = project(liveSeries, days, today, takenBy(repeated))
 
     return days.map((day) => {
-      const items = live.filter((t) => t.scheduled_on === day).map((t) => toItem(t, { steps, links }))
-      for (const p of projections.filter((x) => x.occurrence_on === day)) {
+      const items = live.filter((t) => t.scheduled_on === day).map((t) => toItem(t, { steps, links, series }))
+      for (const p of projections.filter((x) => x.day === day)) {
         items.push(
           projectedItem(
             p,

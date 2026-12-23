@@ -1,7 +1,7 @@
 import { generateNKeysBetween } from 'fractional-indexing'
 import { v5 as uuidv5 } from 'uuid'
-import type { Day } from '../dates/dates'
 import type { Link, Series, Step } from '../tasks/types'
+import type { Projection } from './occurrences'
 
 /** Fixed namespace so every device derives the same step and link ids. Never change it. */
 const TEMPLATE_NAMESPACE = 'b3b0f8a5-2f5e-4c0b-8a5a-51f3f0c7c9d2'
@@ -30,7 +30,11 @@ export const linksFor = (series: Pick<Series, 'links'>, taskId: string) => place
 type NewRow = { table: 'tasks' | 'steps' | 'links'; id: string; fields: Record<string, unknown> }
 
 /** Everything to store for one day of a repeat: the task first, then its steps and links. */
-export const occurrenceRows = (series: Series, taskId: string, day: Day, position: string): NewRow[] => [
+export const occurrenceRows = (
+  series: Series,
+  { id: taskId, occurrence_on, day }: Omit<Projection, 'series_id'>,
+  position: string,
+): NewRow[] => [
   {
     table: 'tasks',
     id: taskId,
@@ -44,7 +48,7 @@ export const occurrenceRows = (series: Series, taskId: string, day: Day, positio
       list_id: null,
       position,
       series_id: series.id,
-      occurrence_on: day,
+      occurrence_on,
     },
   },
   ...stepsFor(series, taskId).map(({ id, ...fields }): NewRow => ({ table: 'steps', id, fields })),

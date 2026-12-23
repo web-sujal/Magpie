@@ -1,7 +1,7 @@
 import { AWAY_DAYS } from '../rollover/rollover'
 import { addDays, diffDays, type Day } from '../dates/dates'
 import { addMinutes, isTime, minutesBetween, momentIn, momentOf, splitMoment, type Moment, type Time } from '../dates/time'
-import { project, replacedRepeats, takenKey } from '../repeat/occurrences'
+import { project, replacedRepeats, takenBy, takenKey } from '../repeat/occurrences'
 import type { RepeatRule } from '../repeat/rule'
 import { parseClock } from '../sync/clock'
 import type { Daily, ReminderKey } from './settings'
@@ -92,26 +92,29 @@ export const dueNotices = (input: DueInput, now: Date): Notice[] => {
 
   const setting = <T>(key: ReminderKey) => input.settings.find((s) => s.key === key) as { value: T; clocks: Clocks } | undefined
 
-  const taken = new Set(input.taken.map((t) => takenKey(t.series_id, t.occurrence_on)))
+  // A turn of a weekly goal can be numbered later than tomorrow, so what is on the days around today counts as well.
+  const taken = new Map([...input.taken.map((t) => [takenKey(t.series_id, t.occurrence_on), false] as const), ...takenBy(input.tasks)])
   const series = input.series.map((s) => ({ ...s, deleted_at: null }))
   const byId = new Map(series.map((s) => [s.id, s]))
   /** Repeats nobody has touched yet, as the tasks they would be. */
-  const projected = [addDays(today, -1), today, addDays(today, 1)].flatMap((day) =>
-    project(series, [day], day, taken).map((p): DueTask => {
-      const s = byId.get(p.series_id)!
-      return {
-        id: p.id,
-        kind: 'task',
-        text: s.text,
-        scheduled_on: day,
-        at_time: s.at_time,
-        done_at: null,
-        series_id: s.id,
-        occurrence_on: day,
-        clocks: { at_time: s.clocks.at_time },
-      }
-    }),
-  )
+  const [goals, fixed] = [series.filter((s) => s.rule.times), series.filter((s) => !s.rule.times)]
+  const projected = [
+    ...[addDays(today, -1), today, addDays(today, 1)].flatMap((day) => project(fixed, [day], day, taken)),
+    ...project(goals, [today, addDays(today, 1)], today, taken),
+  ].map((p): DueTask => {
+    const s = byId.get(p.series_id)!
+    return {
+      id: p.id,
+      kind: 'task',
+      text: s.text,
+      scheduled_on: p.day,
+      at_time: s.at_time,
+      done_at: null,
+      series_id: s.id,
+      occurrence_on: p.occurrence_on,
+      clocks: { at_time: s.clocks.at_time },
+    }
+  })
   const tasks = [...input.tasks, ...projected].filter((t) => t.kind === 'task')
   const open = tasks.filter((t) => !t.done_at)
 

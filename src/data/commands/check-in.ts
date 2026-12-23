@@ -1,8 +1,7 @@
-import { missedAfter } from '@/domain/check-in/check-in'
 import { dayOf } from '@/domain/dates/dates'
 import { keyAfterLastOpen } from '@/domain/order/order'
 import type { MagpieDB } from '../db'
-import { run, type Edit } from '../write'
+import { missedDays, run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
 import { placeFields, tasksIn, type Place } from './queries'
 import { ensureStored, type TaskRef } from './tasks'
@@ -27,7 +26,7 @@ export const decide = (db: MagpieDB, refs: readonly TaskRef[], to: Place | 'drop
         }
         const place = placeFields(to)
         const stays = task.scheduled_on === place.scheduled_on && task.list_id === place.list_id
-        const missed = missedAfter(task, place.scheduled_on, today) ?? task.missed_on
+        const missed = (await missedDays(db, task, place.scheduled_on, today)) ?? task.missed_on
         const settled_at_miss = missed?.length ?? null
         if (stays) {
           out.push({ table: 'tasks', id: task.id, fields: { settled_at_miss } })

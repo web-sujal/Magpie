@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { occurrenceId } from '@/domain/repeat/occurrences'
+import type { RepeatRule } from '@/domain/repeat/rule'
 import type { Change } from '@/domain/sync/merge'
 import type { DevicePort, DueDevice, PushOutcome, ReminderPort, StorePort } from './ports'
 import { actOnTask, runReminders } from './reminders'
@@ -79,13 +80,19 @@ describe('one run of the timer', () => {
 })
 
 describe('a button on a notification', () => {
-  const act = async (stored: Record<string, unknown> | null, action: 'done' | 'later', target = { id: 'bank' }, now = NOW) => {
+  const act = async (
+    stored: Record<string, unknown> | null,
+    action: 'done' | 'later',
+    target = { id: 'bank' },
+    now = NOW,
+    repeat = series,
+  ) => {
     const pushed: Change[] = []
     const store = {
       push: async (_: string, changes: Change[]) => (pushed.push(...changes), { accepted: changes.map((c) => c.id), rejected: [], rev: 1 }),
     } as unknown as StorePort
     const devices = {
-      find: async () => ({ task: stored, series }),
+      find: async () => ({ task: stored, series: repeat }),
       dayOf: async () => [],
     } as unknown as DevicePort
     const ok = await actOnTask({ store, devices }, 'me', { series_id: null, occurrence_on: null, ...target }, action, 'Asia/Calcutta', now)
@@ -93,6 +100,7 @@ describe('a button on a notification', () => {
   }
   const series = {
     id: '5d2f3f6e-1c57-4a53-9f43-0e6f6d1f1c11',
+    rule: { freq: 'day', interval: 1 } as RepeatRule,
     text: 'Gym',
     highlight: null,
     notes: '',
@@ -127,6 +135,14 @@ describe('a button on a notification', () => {
       { table: 'steps', fields: { task_id: target.id, text: 'Warm up', done: false }, clocks: { text: expect.any(String) } },
     ])
     expect((await act(null, 'done', { ...target, id: 'made-up' })).ok).toBe(false)
+  })
+
+  it('a weekly goal is ticked on the day it was done, whichever turn it was', async () => {
+    const first = '2026-12-21'
+    const target = { id: occurrenceId(series.id, first), series_id: series.id, occurrence_on: first }
+    const goal = { ...series, rule: { freq: 'week' as const, interval: 1, times: 2 } }
+    const { change } = await act(null, 'done', target, NOW, goal)
+    expect(change.fields).toMatchObject({ scheduled_on: '2026-12-22', occurrence_on: first })
   })
 
   it('leaves a task that is already done or deleted alone', async () => {

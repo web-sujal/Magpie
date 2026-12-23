@@ -1,5 +1,6 @@
 import { groupByHeadings, sortForDisplay, type HeadingGroup } from '@/domain/order/order'
 import type { Projection } from '@/domain/repeat/occurrences'
+import { turnOf } from '@/domain/repeat/rule'
 import type { Link, Series, Step, Task } from '@/domain/tasks/types'
 import type { TaskRef } from '@/data/commands/tasks'
 
@@ -12,6 +13,8 @@ export type Item = Task & {
   /** Links kept in details. One typed in the name is already on screen, so it does not count. */
   hasLinks: boolean
   repeats: boolean
+  /** Which turn of a weekly goal it is. */
+  turn: { nth: number; of: number } | null
 }
 
 export type ListView = {
@@ -23,9 +26,10 @@ export type ListView = {
   visible: Item[]
 }
 
-export type Extras = { steps: Step[]; links: Link[] }
+export type Extras = { steps: Step[]; links: Link[]; series?: Series[] }
 
 export const toItem = (task: Task, extras: Extras): Item => {
+  const series = extras.series?.find((s) => s.id === task.series_id)
   const steps = extras.steps.filter((s) => s.task_id === task.id && !s.deleted_at)
   return {
     ...task,
@@ -35,6 +39,7 @@ export const toItem = (task: Task, extras: Extras): Item => {
     hasNotes: task.notes.trim().length > 0,
     hasLinks: extras.links.some((l) => l.task_id === task.id && !l.deleted_at),
     repeats: task.series_id !== null && task.scheduled_on !== null,
+    turn: series && task.occurrence_on ? turnOf(series.rule, task.occurrence_on) : null,
   }
 }
 
@@ -45,7 +50,7 @@ export const projectedItem = (p: Projection, series: Series): Item => ({
   projected: true,
   kind: 'task',
   text: series.text,
-  scheduled_on: p.occurrence_on,
+  scheduled_on: p.day,
   list_id: null,
   position: '￿',
   done_at: null,
@@ -64,6 +69,7 @@ export const projectedItem = (p: Projection, series: Series): Item => ({
   hasNotes: series.notes.trim().length > 0,
   hasLinks: (series.links?.length ?? 0) > 0,
   repeats: true,
+  turn: turnOf(series.rule, p.occurrence_on),
 })
 
 export const buildList = (items: Item[]): ListView => {

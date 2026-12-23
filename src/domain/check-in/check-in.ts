@@ -1,5 +1,5 @@
 import { addDays, dayOf, daysFrom, diffDays, startOfWeek, type Day } from '../dates/dates'
-import { takenKey } from '../repeat/occurrences'
+import { takenBy, takenKey, turnsIn } from '../repeat/occurrences'
 import { occursOn } from '../repeat/rule'
 import type { Series, Task } from '../tasks/types'
 
@@ -33,13 +33,16 @@ export const missedAfter = (task: Slipping, to: Day | null, today: Day): Day[] |
 
 export type DayTally = { day: Day; picked: number; done: number }
 
-/** How much was picked for each day, and how much of it got done. A dropped task still counts for the days it was missed on. */
+/**
+ * How much was picked for each day, and how much of it got done. A dropped task still counts for the days it was missed on.
+ * A weekly goal counts on the days it is done; what is left of it counts once the week is over, on its Sunday.
+ */
 export const tally = (tasks: readonly Task[], series: readonly Series[], days: readonly Day[], today: Day): DayTally[] => {
   const byDay = new Map(days.map((day) => [day, { day, picked: 0, done: 0 }]))
-  const taken = new Set<string>()
+  const taken = takenBy(tasks)
+  const goals = new Set(series.filter((s) => s.rule.times).map((s) => s.id))
   for (const t of tasks) {
-    if (t.series_id && t.occurrence_on) taken.add(takenKey(t.series_id, t.occurrence_on))
-    if (t.kind !== 'task') continue
+    if (t.kind !== 'task' || (!t.done_at && t.series_id && goals.has(t.series_id))) continue
     const on = t.scheduled_on && byDay.get(t.scheduled_on)
     if (on && (t.done_at || !t.deleted_at)) {
       on.picked++
@@ -53,6 +56,15 @@ export const tally = (tasks: readonly Task[], series: readonly Series[], days: r
   // Past days of a repeat that nobody touched were never stored.
   for (const s of series) {
     if (s.deleted_at) continue
+    if (s.rule.times) {
+      for (const day of days) {
+        const monday = addDays(day, -6)
+        // The week it was added in was never a whole one.
+        if (day >= today || startOfWeek(day) !== monday || dayOf(new Date(s.created_at)) > monday) continue
+        byDay.get(day)!.picked += turnsIn(s, day).filter((turn) => taken.get(takenKey(s.id, turn)) ?? true).length
+      }
+      continue
+    }
     for (const day of days) if (day < today && occursOn(s, day) && !taken.has(takenKey(s.id, day))) byDay.get(day)!.picked++
   }
   return [...byDay.values()]
