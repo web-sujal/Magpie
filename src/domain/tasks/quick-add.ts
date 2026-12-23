@@ -1,6 +1,6 @@
 import { addDays, dayName, type Day } from '../dates/dates'
-import { DAY_NAME, findDates, lastPhrase, MONTH, type Phrase } from '../dates/parse'
-import { findSoon, findTimes, momentOf, timeLabel, type Time, type TimePhrase } from '../dates/time'
+import { DAY_NAME, findDates, findMonths, lastPhrase, MONTH, type Phrase } from '../dates/parse'
+import { findSoon, findTimes, findUnclearHours, momentOf, timeLabel, type Time, type TimePhrase } from '../dates/time'
 import { findRepeats } from '../repeat/parse'
 import { describeRule, firstDate, type RepeatRule } from '../repeat/rule'
 import { LIMITS } from './types'
@@ -136,17 +136,18 @@ export const parseQuickAdd = (
 
   const repeat = lastPhrase(repeats)
   if (repeat && day) {
-    const bound = (lead: RegExp) =>
+    const months = findMonths(input, today)
+    const bound = (lead: RegExp, edge: 'from' | 'until') =>
       lastPhrase(
-        dates.flatMap((d) => {
+        [...dates, ...months.map((m) => ({ ...m, day: m[edge] }))].flatMap((d) => {
           const full = withLead(input, d, lead)
           return full && free(full) && !overlaps(full, repeat) ? [full] : []
         }),
       )
-    const from = bound(FROM)
+    const from = bound(FROM, 'from')
     const first = firstDate(repeat.rule, from?.day ?? day, repeat.on)
     if (!first) return asTyped
-    const until = bound(UNTIL)
+    const until = bound(UNTIL, 'until')
     const ends = until && until.day >= first ? until : undefined
     return result(
       [repeat, from, ends].filter((p) => p !== undefined),
@@ -176,6 +177,30 @@ export const parseQuickAdd = (
   // A time alone means its next one: today, or tomorrow once it has passed. Several stay together while one is still ahead.
   const next = now && when.times.at(-1)! <= now ? addDays(today, 1) : today
   return result([], { day: stays || (day && day !== today) ? day : next })
+}
+
+/**
+ * "Dentist tomorrow at 5": a time that needs an answer, with the text each answer
+ * gives. Only where a time would end the sentence, so "look at 3 options" is left alone.
+ */
+export const unclearTime = (input: string, parsed: QuickAdd | null) => {
+  if (parsed?.kind !== 'task' || parsed.time) return null
+  const found = findUnclearHours(input).findLast(({ start, end }) => {
+    const rest = end + /^[\s,]*/.exec(input.slice(end))![0].length
+    return (
+      (rest === input.length || parsed.marks.some((m) => m.start === rest)) &&
+      !NOT_BEFORE.test(input.slice(0, start)) &&
+      !parsed.marks.some((m) => overlaps(m, { start, end }))
+    )
+  })
+  return (
+    found && {
+      choices: ['am', 'pm'].map((half) => ({
+        label: `${found.hour}${half}`,
+        value: `${input.slice(0, found.end)}${half}${input.slice(found.end)}`,
+      })),
+    }
+  )
 }
 
 /** The understood phrases, as they are remembered once dismissed. */

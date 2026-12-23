@@ -5,6 +5,7 @@ import type { Day } from '@/domain/dates/dates'
 import { LIMITS } from '@/domain/tasks/types'
 import { cn } from '@/lib/cn'
 import { useTyped } from '../hooks/useTyped'
+import TypedHint from './typed-hint'
 import { Marked } from './typed-input'
 
 type Props = {
@@ -83,14 +84,7 @@ const InlineInput = ({ initial, day, stays, plain, onSave, onCancel, className, 
         onBlur={() => finish(true)}
         className={cn('relative block w-full resize-none overflow-hidden bg-transparent outline-none', className)}
       />
-      {!plain && typed.hint && (
-        <span
-          role="status"
-          className="pointer-events-none absolute top-full left-0 z-10 mt-1.5 max-w-full animate-pop truncate rounded-full bg-tertiary-container px-2.5 py-1 text-[12px] leading-none font-bold text-on-tertiary-container shadow-md"
-        >
-          {typed.hint}
-        </span>
-      )}
+      {!plain && <TypedHint typed={typed} className="top-full left-0 z-10 mt-1.5 max-w-full shadow-md" />}
     </span>
   )
 }

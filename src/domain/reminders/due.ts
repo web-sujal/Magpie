@@ -1,7 +1,7 @@
 import { AWAY_DAYS } from '../rollover/rollover'
 import { addDays, diffDays, type Day } from '../dates/dates'
 import { addMinutes, isTime, minutesBetween, momentIn, momentOf, splitMoment, type Moment, type Time } from '../dates/time'
-import { project, takenKey } from '../repeat/occurrences'
+import { project, replacedRepeats, takenKey } from '../repeat/occurrences'
 import type { RepeatRule } from '../repeat/rule'
 import { parseClock } from '../sync/clock'
 import type { Daily, ReminderKey } from './settings'
@@ -154,7 +154,9 @@ export const dueNotices = (input: DueInput, now: Date): Notice[] => {
     if (isDue(at, name, [s.clocks.value])) notices.push({ keys: [name], ...words(), tag: key, day: opens, ttl: ttl(at) })
   }
   // What was left behind lands on today when the app opens. After a long gap it asks first, so it is not counted.
-  const forToday = open.filter((t) => t.scheduled_on === today || (t.scheduled_on < today && diffDays(t.scheduled_on, today) < AWAY_DAYS))
+  const left = open.filter((t) => t.scheduled_on < today && diffDays(t.scheduled_on, today) < AWAY_DAYS)
+  const replaced = replacedRepeats(left, series, today)
+  const forToday = [...open.filter((t) => t.scheduled_on === today), ...left.filter((t) => !replaced.has(t.id))]
   const tomorrow = addDays(today, 1)
   daily('remindMorning', () => morningWords(forToday.map((t) => t.text)), today)
   daily(

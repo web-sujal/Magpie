@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseDay } from '../dates/parse'
-import { allPhrases, describeQuickAdd, parseQuickAdd } from './quick-add'
+import { allPhrases, describeQuickAdd, parseQuickAdd, unclearTime } from './quick-add'
 
 const today = '2026-12-22' // a Tuesday
 const parse = (input: string, day: string | null = today, dismissed: string[] = []) => parseQuickAdd(input, { today, day, dismissed })
@@ -120,6 +120,20 @@ describe('typed times', () => {
   it.each(['Party tonight at 2', 'Movie night, meet at 5', 'Meet me at 8 to call the night manager', 'Done within 2 hours'])(
     'leaves the hour in "%s" alone',
     (input) => expect(parse(input)!.time).toBeNull(),
+  )
+
+  it.each([
+    ['Dentist tomorrow at 5', ['Dentist tomorrow at 5am', 'Dentist tomorrow at 5pm']],
+    ['Dentist at 5:30 tomorrow', ['Dentist at 5:30am tomorrow', 'Dentist at 5:30pm tomorrow']],
+    ['Send it by 11', ['Send it by 11am', 'Send it by 11pm']],
+  ])('asks which half of the day in "%s"', (input, answers) => {
+    expect(unclearTime(input, parse(input))!.choices.map((c) => c.value)).toEqual(answers)
+    for (const answer of answers) expect(parse(answer)!.time).not.toBeNull()
+  })
+
+  it.each(['Look at 3 options', 'Dinner tonight at 8', 'Dentist at 5pm', 'Pay rent by 11 dec', 'Shop from 4 to 5', '# Meet at 5'])(
+    'asks nothing in "%s"',
+    (input) => expect(unclearTime(input, parse(input)) ?? null).toBeNull(),
   )
 
   it('several times are one task each, together on one day', () => {
@@ -256,4 +270,16 @@ it('reads a whole text as one date', () => {
   expect(parseDay('28 dec', today)).toBe('2026-12-28')
   expect(parseDay('next fri', today)).toBe('2027-01-01')
   expect(parseDay('buy milk tomorrow', today)).toBeNull()
+})
+
+it.each([
+  ['Team call every monday until march', '2026-12-28', '2027-02-28'],
+  ['Team call every monday until end of march', '2026-12-28', '2027-03-31'],
+  ['Team call every monday till march 2028', '2026-12-28', '2028-02-29'],
+  ['Team call every monday until 5 march', '2026-12-28', '2027-03-05'],
+  ['Team call every monday until december', '2026-12-28', '2027-11-30'],
+  ['Team call every monday until end of december', '2026-12-28', '2026-12-31'],
+  ['Team call every monday starting february', '2027-02-01', null],
+])('%s', (input, day, ends_on) => {
+  expect(parse(input)).toMatchObject({ text: 'Team call', day, repeat: { ends_on } })
 })

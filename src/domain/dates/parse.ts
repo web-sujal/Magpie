@@ -170,6 +170,27 @@ export const findDates = (text: string, today: Day): DatePhrase[] =>
     }),
   )
 
+const NAMED_MONTH = phrase(`(?<end>(?:the\\s+)?end\\s+of\\s+)?(?<m>${MONTH})(?:\\s+(?<y>20\\d\\d))?`)
+/**
+ * Months named without a date, for "until march" and "starting march". Until a
+ * month means up to the day before it; until the end of it, all of it.
+ */
+export const findMonths = (text: string, today: Day): (Phrase & { from: Day; until: Day })[] =>
+  [...text.matchAll(NAMED_MONTH)].map((match) => {
+    const g = match.groups!
+    const month = toMonth(g.m)
+    const now = parts(today)
+    const passed = g.end ? month < now.month : month <= now.month
+    const first = fromParts(g.y ? Number(g.y) : now.year + (passed ? 1 : 0), month, 1)
+    return {
+      start: match.index,
+      end: match.index + match[0].length,
+      keep: '',
+      from: first,
+      until: g.end ? lastOfMonth(first) : addDays(first, -1),
+    }
+  })
+
 /** The phrase reaching furthest right, and the longest of those: a date usually comes last. */
 export const lastPhrase = <T extends Phrase>(found: T[]): T | undefined => [...found].sort((a, b) => b.end - a.end || a.start - b.start)[0]
 

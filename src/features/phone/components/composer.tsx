@@ -9,6 +9,7 @@ import { LIMITS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
+import { HalfChoice } from '@/features/tasks/components/typed-hint'
 import TypedInput from '@/features/tasks/components/typed-input'
 import { useTyped } from '@/features/tasks/hooks/useTyped'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
@@ -111,6 +112,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
               {describeRule(typed.parsed.repeat.rule, typed.parsed.day ?? undefined)}
             </span>
           )}
+          <HalfChoice typed={typed} className="h-9 px-3.5 text-[13px]" />
           <button
             type="button"
             aria-label="Close"

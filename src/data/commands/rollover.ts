@@ -1,5 +1,5 @@
 import type { Day } from '@/domain/dates/dates'
-import { missedToKeep, takenKey } from '@/domain/repeat/occurrences'
+import { missedToKeep, replacedRepeats, takenKey } from '@/domain/repeat/occurrences'
 import { beenAway, leftBehind, planMoveToSomeday, planRollover, type Move } from '@/domain/rollover/rollover'
 import { occurrenceRows } from '@/domain/repeat/template'
 import { DEFAULTS, type Task } from '@/domain/tasks/types'
@@ -13,32 +13,37 @@ const takenOccurrences = async (db: MagpieDB) => {
   return new Set(rows.map((t) => takenKey(t.series_id!, t.occurrence_on!)))
 }
 
-/** Missed repeats worth keeping, as new rows on the day they were due. */
-const missedRows = async (db: MagpieDB, today: Day): Promise<{ rows: Task[]; edits: Edit[] }> => {
-  const series = (await db.series.toArray()).filter((s) => !s.deleted_at)
-  const keep = missedToKeep(series, today, await takenOccurrences(db))
-  const rows: Task[] = []
-  const edits: Edit[] = []
-  for (const p of keep) {
-    const s = series.find((x) => x.id === p.series_id)!
-    const day = occurrenceRows(s, p.id, p.occurrence_on, 'a0').map((row): Edit => ({ ...row, storing: true }))
-    rows.push({ ...DEFAULTS.tasks, ...day[0].fields, id: p.id } as Task)
-    edits.push(...day)
-  }
-  return { rows, edits }
-}
-
 const asEdit = ({ id, ...fields }: Move): Edit => ({ table: 'tasks', id, fields })
 
-const pastOpen = async (db: MagpieDB, today: Day) =>
-  (await db.tasks.where('scheduled_on').below(today).toArray()).filter((t) => !t.deleted_at && !t.done_at)
+/**
+ * Everything unfinished from past days that should still be done, and the edits
+ * that store the missed repeats among it. A repeat counts once at most.
+ */
+const unfinished = async (db: MagpieDB, today: Day): Promise<{ rows: Task[]; edits: Edit[] }> => {
+  const series = await db.series.toArray()
+  const past = (await db.tasks.where('scheduled_on').below(today).toArray()).filter((t) => !t.deleted_at && !t.done_at)
+  const missed = missedToKeep(series, today, await takenOccurrences(db)).map((p) => {
+    const edits = occurrenceRows(
+      series.find((s) => s.id === p.series_id)!,
+      p.id,
+      p.occurrence_on,
+      'a0',
+    )
+    return { row: { ...DEFAULTS.tasks, ...edits[0].fields, id: p.id } as Task, edits }
+  })
+  const rows = [...past, ...missed.map((m) => m.row)]
+  const replaced = replacedRepeats(rows, series, today)
+  return {
+    rows: rows.filter((r) => !replaced.has(r.id)),
+    edits: missed.filter((m) => !replaced.has(m.row.id)).flatMap((m) => m.edits.map((e): Edit => ({ ...e, storing: true }))),
+  }
+}
 
 /** Does opening the app today need to ask "Want to start fresh?" first? */
 export const needsWelcomeBack = async (db: MagpieDB, today: Day) => {
   const last = (await db.getMeta('lastOpened')) ?? null
   if (!beenAway(last, today)) return false
-  const { rows } = await missedRows(db, today)
-  return leftBehind([...(await pastOpen(db, today)), ...rows], today).length > 0
+  return leftBehind((await unfinished(db, today)).rows, today).length > 0
 }
 
 /**
@@ -50,11 +55,11 @@ export const rollover = async (db: MagpieDB, today: Day, ctx: Ctx = {}) => {
   await run(
     db,
     async () => {
-      const missed = await missedRows(db, today)
+      const { rows, edits } = await unfinished(db, today)
       const todayRows = (await db.tasks.where('scheduled_on').equals(today).toArray()).filter((t) => !t.deleted_at)
-      const moves = planRollover([...(await pastOpen(db, today)), ...missed.rows, ...todayRows], today)
+      const moves = planRollover([...rows, ...todayRows], today)
       moved = moves.length
-      return [...missed.edits, ...moves.map(asEdit)]
+      return [...edits, ...moves.map(asEdit)]
     },
     { now: ctx.now },
   )
@@ -67,9 +72,9 @@ export const moveLeftBehindToSomeday = async (db: MagpieDB, today: Day, listId: 
   await run(
     db,
     async () => {
-      const missed = await missedRows(db, today)
-      const moves = planMoveToSomeday([...(await pastOpen(db, today)), ...missed.rows], today, listId, await tasksInList(db, listId))
-      return [...missed.edits, ...moves.map(asEdit)]
+      const { rows, edits } = await unfinished(db, today)
+      const moves = planMoveToSomeday(rows, today, listId, await tasksInList(db, listId))
+      return [...edits, ...moves.map(asEdit)]
     },
     { ...ctx, label: 'Move to Someday' },
   )

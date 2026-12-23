@@ -98,9 +98,47 @@ describe('rollover command', () => {
     await rollover(db, '2026-12-14', { now: at(1) }) // Monday, a month later
     const today = sortForDisplay(await tasksOnDay(db, '2026-12-14')).open
     expect(today.map((t) => [t.text, t.rolled_from])).toEqual([
-      ['Water plants', '2026-11-14'], // the first one, never done, rolled
-      ['Water plants', '2026-12-12'], // only the latest missed one, not five
+      ['Water plants', '2026-12-12'], // only the latest missed one, not five, nor the first one that was stored
     ])
+    expect(await tasksOnDay(db, '2026-11-14')).toHaveLength(1)
+  })
+})
+
+describe('a missed repeat', () => {
+  const sun = '2026-12-13'
+  const texts = async (db: MagpieDB, day: string) => (await tasksOnDay(db, day)).map((t) => t.text)
+
+  it('stays on its day when today has one of its own, so it is never there twice', async () => {
+    const { db } = freshDb()
+    await addTask(db, { day: sat }, 'Gym every day', { now: at() })
+    await addTask(db, { day: sat }, 'Pay rent', { now: at() })
+    expect(await rollover(db, sun, { now: at(1440) })).toBe(1)
+    expect(await texts(db, sun)).toEqual(['Pay rent'])
+    expect(await texts(db, sat)).toEqual(['Gym'])
+    await db.setMeta('lastOpened', sat)
+    await rollover(db, '2026-12-14', { now: at(2880) })
+    // Left behind for good, so it is no reason to ask "Want to start fresh?".
+    await deleteTask(db, (await tasksOnDay(db, '2026-12-14'))[0].id, { now: at(2881) })
+    await db.setMeta('lastOpened', sat)
+    expect(await needsWelcomeBack(db, '2026-12-20')).toBe(false)
+  })
+
+  it('also when its time was changed from the next day on', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day: sat }, 'Gym every day at 7am', { now: at() })
+    const seriesId = (await db.tasks.get(id!))!.series_id!
+    await setTime(db, { series_id: seriesId, occurrence_on: sun, id: occurrenceId(seriesId, sun) }, '08:00', { now: at(1) })
+    await rollover(db, sun, { now: at(1440) })
+    expect((await tasksOnDay(db, sun)).map((t) => t.at_time)).toEqual(['08:00'])
+  })
+
+  it('waits on the days between, and gives way to the next one', async () => {
+    const { db } = freshDb()
+    await addTask(db, { day: sat }, 'Water plants every sat', { now: at() })
+    await rollover(db, sun, { now: at(1440) })
+    expect(await tasksOnDay(db, sun)).toMatchObject([{ rolled_from: sat }])
+    await rollover(db, '2026-12-19', { now: at(1440 * 7) })
+    expect(await texts(db, '2026-12-19')).toEqual([])
   })
 })
 

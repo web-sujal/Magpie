@@ -6,6 +6,7 @@ import type { Day } from '@/domain/dates/dates'
 import { LIMITS } from '@/domain/tasks/types'
 import { useUI } from '@/features/shell/store'
 import { useTyped } from '../hooks/useTyped'
+import TypedHint from './typed-hint'
 import TypedInput from './typed-input'
 
 type Props = {
@@ -59,14 +60,7 @@ const AddTask = ({ onAdd, day, id }: Props) => {
         />
       </label>
       {/* On the field's top edge, so a narrow column keeps its whole width for typing. */}
-      {typed.hint && (
-        <span
-          role="status"
-          className="pointer-events-none absolute right-3 bottom-[calc(100%-7px)] max-w-[calc(100%-1.5rem)] animate-pop truncate rounded-full bg-tertiary-container px-2.5 py-1 text-[12px] leading-none font-bold text-on-tertiary-container"
-        >
-          {typed.hint}
-        </span>
-      )}
+      <TypedHint typed={typed} className="right-3 bottom-[calc(100%-7px)] max-w-[calc(100%-1.5rem)]" />
     </div>
   )
 }

@@ -282,3 +282,14 @@ test('a push shows a notification, and opening Magpie from it goes to its day', 
   await expect(today(page)).toHaveCount(0)
   await expect(page).toHaveURL('/')
 })
+
+test('"at 5" asks which half of the day', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  await add.pressSequentially('Dentist tomorrow at 5')
+  await today(page).getByRole('button', { name: '5pm' }).click()
+  await expect(add).toHaveValue('Dentist tomorrow at 5pm')
+  await expect(add).toBeFocused()
+  await expect(today(page).getByRole('status')).toHaveText('Tomorrow, 5pm')
+  await add.press('Enter')
+  await expect(page.locator('section[aria-label="2026-12-13"] [data-key]')).toHaveText('Dentist5pm')
+})

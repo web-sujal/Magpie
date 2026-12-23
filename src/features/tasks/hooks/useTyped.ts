@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Day } from '@/domain/dates/dates'
 import { timeOf } from '@/domain/dates/time'
-import { allPhrases, describeQuickAdd, parseQuickAdd, phrasesOf } from '@/domain/tasks/quick-add'
+import { allPhrases, describeQuickAdd, parseQuickAdd, phrasesOf, unclearTime } from '@/domain/tasks/quick-add'
 import { useToday } from '@/features/shell/hooks/useToday'
 
 type Field = HTMLInputElement | HTMLTextAreaElement
@@ -42,7 +42,7 @@ export const useTyped = (day: Day | null, initial = '', stays = false) => {
     requestAnimationFrame(() => el.setSelectionRange(mark.end, mark.end))
   }
 
-  return { value, set, onChange, marks, dismissed, parsed, hint: describeQuickAdd(parsed, today, day) }
+  return { value, set, onChange, marks, dismissed, parsed, unclear: unclearTime(value, parsed), hint: describeQuickAdd(parsed, today, day) }
 }
 
 export type Typed = ReturnType<typeof useTyped>

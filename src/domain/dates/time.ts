@@ -88,6 +88,11 @@ export const findTimes = (text: string): TimePhrase[] => {
   return [...full.filter((f) => !bare.some((b) => f.start < b.end && b.start < f.end)), ...bare].sort((a, b) => a.start - b.start)
 }
 
+const UNCLEAR = phrase('(?:at|by|@)\\s*(?<h>1[0-2]|[1-9])(?:[:.][0-5]\\d)?')
+/** Hours that could be either half of the day: "at 5". `end` is where "am" or "pm" would go. */
+export const findUnclearHours = (text: string) =>
+  [...text.matchAll(UNCLEAR)].map((m) => ({ start: m.index, end: m.index + m[0].length, hour: m[0].replace(/^\D+/, '') }))
+
 const HOURS = '\\s*(?:hours?|hrs?|h)'
 const MINUTES = '\\s*(?:minutes?|mins?)'
 const LENGTH = `(?:(?<half>half\\s+an\\s+hour)|(?<h>\\d+\\.\\d+|${COUNT})${HOURS}(?:\\s+(?:(?<more>and\\s+a\\s+half)|(?:and\\s+)?(?<m>${COUNT})${MINUTES}))?|(?<m2>${COUNT})${MINUTES})`
