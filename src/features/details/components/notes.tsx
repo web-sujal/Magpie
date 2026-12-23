@@ -1,5 +1,6 @@
 'use client'
 
+import ExternalLink from '@/components/shared/external-link'
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { safeUrl } from '@/domain/tasks/links'
@@ -114,14 +115,7 @@ const Notes = ({ value, onChange }: Props) => {
           skipHtml
           urlTransform={(url) => safeUrl(url) ?? ''}
           components={{
-            a: ({ href, children }) =>
-              href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer">
-                  {children}
-                </a>
-              ) : (
-                <span>{children}</span>
-              ),
+            a: ({ href, children }) => (href ? <ExternalLink href={href}>{children}</ExternalLink> : <span>{children}</span>),
           }}
         >
           {value}

@@ -38,6 +38,28 @@ export const splitLinks = (text: string): TextPart[] => {
   return parts
 }
 
+/** Android apps that open their own site's links. */
+const APPS: Record<string, string> = {
+  'youtube.com': 'com.google.android.youtube',
+  'youtu.be': 'com.google.android.youtube',
+  'music.youtube.com': 'com.google.android.apps.youtube.music',
+  'open.spotify.com': 'com.spotify.music',
+  'instagram.com': 'com.instagram.android',
+  'reddit.com': 'com.reddit.frontpage',
+  'x.com': 'com.twitter.android',
+  'twitter.com': 'com.twitter.android',
+  'linkedin.com': 'com.linkedin.android',
+  'github.com': 'com.github.android',
+}
+
+/** The same link as an Android intent for the site's own app, which opens the site when the app is missing. Null for other sites. */
+export const appLink = (href: string): string | null => {
+  const url = new URL(href)
+  const app = url.protocol === 'https:' ? APPS[url.hostname.replace(/^(?:www|m)\./, '')] : undefined
+  if (!app) return null
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=${app};S.browser_fallback_url=${encodeURIComponent(href)};end`
+}
+
 /** A short label for a pasted link: the site name without "www.". */
 export const suggestLabel = (href: string) => {
   try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeUrl, splitLinks } from './links'
+import { appLink, safeUrl, splitLinks } from './links'
 
 describe('links', () => {
   it('only http and https become links', () => {
@@ -17,5 +17,19 @@ describe('links', () => {
       { kind: 'link', text: 'https://example.com/post', href: 'https://example.com/post' },
       { kind: 'text', text: ', then reply' },
     ])
+  })
+})
+
+describe('links that have an Android app', () => {
+  it('open in the app, with the site to fall back on', () => {
+    expect(appLink('https://youtu.be/GSwL3Lgw6zI?si=a')).toBe(
+      'intent://youtu.be/GSwL3Lgw6zI?si=a#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fyoutu.be%2FGSwL3Lgw6zI%3Fsi%3Da;end',
+    )
+    expect(appLink('https://m.youtube.com/watch?v=a')).toContain('package=com.google.android.youtube;')
+  })
+
+  it('leave every other site alone', () => {
+    expect(appLink('https://daily.dev/posts/a')).toBeNull()
+    expect(appLink('https://notyoutube.com/a')).toBeNull()
   })
 })
