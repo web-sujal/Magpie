@@ -244,7 +244,7 @@ footer{padding:50px 0 80px;color:var(--mu);font-size:14px}
 
 <main>
 <div class="wrap hero">
-  <div class="eyebrow">Architecture · agreed plan · 11 Dec 2026</div>
+  <div class="eyebrow">Architecture · as built · 23 Dec 2026</div>
   <h1>How Magpie is <em>built</em>.</h1>
   <p class="lead">The screen is the part we'll redo. The rules underneath stay. The server can be swapped later without touching the app.</p>
   <div class="ideas">
@@ -313,7 +313,7 @@ footer{padding:50px 0 80px;color:var(--mu);font-size:14px}
       <h3>Rollover</h3>
       <p class="q">How long since you last opened Magpie?</p>
       <input type="range" min="1" max="10" value="1" id="away" aria-label="Days away">
-      <div class="row"><span class="chip" id="awayLbl">1 day</span><span class="chip" style="background:var(--amc);color:var(--onamc)">"away" = 4+ days, decided while building</span></div>
+      <div class="row"><span class="chip" id="awayLbl">1 day</span><span class="chip" style="background:var(--amc);color:var(--onamc)">"away" = 4+ days</span></div>
       <div class="out" id="rollOut"></div>
     </div>
     <div class="play">
@@ -376,8 +376,8 @@ $('#theme').onclick=()=>root.dataset.theme=root.dataset.theme==='dark'?'light':'
 /* ---------- layers ---------- */
 const L=[
  {id:'app',name:'app/',sub:'Routes, layouts, /api',tag:'thin',c:'var(--s4)',onc:'var(--tx)',
-  title:'Routes',path:'src/app/',what:['Pages only wire a feature in. No logic.','Server layout checks the session and renders the shell (SSR).','<code>/api/sync/push</code>, <code>/api/sync/pull</code>, <code>/api/export</code>.'],
-  may:'features, server (only in route handlers and server components)',tests:'Through e2e only'},
+  title:'Routes',path:'src/app/',what:['Pages only wire a feature in. No logic.','The browser renders everything; no SSR. Offline, the service worker serves the shell.','<code>/api/sync/push</code>, <code>/api/sync/pull</code>, <code>/api/export</code>, <code>/api/reminders/*</code>.'],
+  may:'features, server (only in route handlers and sign-in actions)',tests:'Through e2e only'},
  {id:'comp',name:'features/*/components',sub:'What you see',tag:'disposable',c:'var(--prc)',onc:'var(--onprc)',ui:1,
   title:'Components',path:'src/features/days/components/ …',what:['Days columns, Someday, details panel, dock, composer.','One <code>export default</code> per file.','Never touch Dexie, fetch or the server: only hooks.'],
   may:'own feature hooks, components/shared',tests:'Only the control that matters (Escape cancels, tick works)'},
@@ -475,9 +475,9 @@ const swaps={
  supa:{label:{adapter:'server/supabase/',db:'Supabase Postgres (free)',auth:'Supabase Auth',host:'Vercel Hobby'},chg:[],
    title:'Today',files:['Everything free for one person.','The browser only talks to <code>/api</code>. Supabase keys never reach feature code.','Row-level security is on as a second lock.','Supabase-only SQL (policies with <code>auth.uid()</code>) sits in one migration file.']},
  pg:{label:{adapter:'server/postgres/ (new)',db:'Any Postgres (Neon, RDS, own box)',auth:'Keep Supabase Auth, or swap later',host:'Vercel'},chg:['adapter','db'],
-   title:'Move to plain Postgres',files:['<b>Write:</b> <code>server/postgres/store.ts</code> (with <code>postgres</code> or Drizzle).','<b>Run:</b> the same <code>db/migrations</code>, minus the Supabase-only file.','<b>Change:</b> one line in <code>server/index.ts</code>.','<b>Prove:</b> the StorePort contract suite passes.','<b>Move data:</b> export JSON from old, import to new.','<b>Untouched:</b> UI, hooks, device DB, sync engine, API shape.']},
+   title:'Move to plain Postgres',files:['<b>Write:</b> <code>server/postgres/store.ts</code> (with <code>postgres</code> or Drizzle).','<b>Run:</b> the same <code>supabase/migrations</code>, minus the Supabase-only file.','<b>Change:</b> one line in <code>server/index.ts</code>.','<b>Prove:</b> the StorePort contract suite passes.','<b>Move data:</b> export JSON from old, import to new.','<b>Untouched:</b> UI, hooks, device DB, sync engine, API shape.']},
  own:{label:{adapter:'Your server (any language)',db:'Your Postgres',auth:'Your auth',host:'Anywhere'},chg:['adapter','db','auth','host'],
-   title:'Move to our own server',files:['<b>Build:</b> a server that serves the same three endpoints.','<b>Change:</b> the base URL in <code>sync/transport.ts</code> and the sign-in actions.','<b>Prove:</b> port the contract suite, point it at the new server.','<b>Untouched:</b> UI, hooks, device DB, sync engine, data shape.','Next.js can stay just for the shell, or go static.']},
+   title:'Move to our own server',files:['<b>Build:</b> a server that serves the same endpoints.','<b>Change:</b> the base URL in <code>sync/transport.ts</code> and the sign-in actions.','<b>Prove:</b> port the contract suite, point it at the new server.','<b>Untouched:</b> UI, hooks, device DB, sync engine, data shape.','Next.js can stay just for the shell, or go static.']},
 };
 const renderSwap=v=>{
   const s=swaps[v];
@@ -493,13 +493,13 @@ renderSwap('supa');
 /* ---------- data ---------- */
 const T=[
  {n:'tasks',k:'main',s:'Tasks and headings, on a day or in a list',cols:[
-  ['id','uuid','made on the device'],['kind','task | heading','headings fold, never tick'],['text','text','links stay inside'],['scheduled_on','date?','a day…'],['list_id','uuid?','…or a Someday list. Exactly one'],['position','text','fractional key: a move = one row'],['done_at','time?','done sort newest first'],['highlight','red|amber|blue|teal?',''],['notes','text','Markdown'],['folded','bool','headings only'],['series_id','uuid?','part of a repeat'],['occurrence_on','date?','the series date; stays when moved'],['rolled_from','date?','shows "from Tue"']]},
- {n:'series',k:'repeats',s:'Repeat rules; occurrences are tasks',cols:[['id','uuid',''],['rule','jsonb','freq, interval, weekdays'],['starts_on','date',''],['ends_on','date?','set when "this and later" splits'],['text / highlight / notes','','template for new ones']]},
+  ['id','uuid','made on the device'],['kind','task | heading','headings fold, never tick'],['text','text','links stay inside'],['scheduled_on','date?','a day…'],['list_id','uuid?','…or a Someday list. Exactly one'],['position','text','fractional key: a move = one row'],['done_at','time?','done sort newest first'],['highlight','red|amber|blue|teal?',''],['notes','text','Markdown'],['folded','bool','headings only'],['at_time','HH:MM?','when to be reminded'],['missed_on','jsonb?','days it was on and not done; what Check-in counts'],['settled_at_miss','int?','missed days it had when last decided on'],['series_id','uuid?','part of a repeat'],['occurrence_on','date?','the series date; stays when moved'],['rolled_from','date?','shows "from Tue"']]},
+ {n:'series',k:'repeats',s:'Repeat rules; occurrences are tasks',cols:[['id','uuid',''],['rule','jsonb','freq, interval, weekdays'],['starts_on','date',''],['ends_on','date?','set when "this and later" splits'],['text / highlight / notes / at_time','','template for new ones'],['steps, links','jsonb?','also part of the template']]},
  {n:'steps',k:'in a task',s:'Checklist inside a task',cols:[['id','uuid',''],['task_id','uuid',''],['text','text',''],['done','bool',''],['position','text','']]},
  {n:'links',k:'resources',s:'Saved links in details',cols:[['id','uuid',''],['task_id','uuid',''],['url','text','http/https only, checked twice'],['label','text','suggested, then yours'],['position','text','']]},
  {n:'tabs',k:'someday',s:'Someday tabs',cols:[['id','uuid',''],['name','text',''],['position','text','']]},
  {n:'lists',k:'someday',s:'Lists inside a tab',cols:[['id','uuid',''],['tab_id','uuid',''],['name','text',''],['position','text','']]},
- {n:'settings',k:'1 per user',s:'Theme, dock, details side, sizes',cols:[['user_id','uuid','primary key'],['data','jsonb','theme, dock items, details position, Someday size, days shown, last tab'],['(device only)','','last opened, device id: never synced']]},
+ {n:'settings',k:'1 per key',s:'Theme, pages, details side, sizes, reminders',cols:[['id','uuid','made from the key, so devices agree'],['key','text','theme, pages switched off, details position, Someday size, …'],['value','jsonb','one row each, so devices never clash'],['(device only)','','last opened, device id: never synced']]},
 ];
 const er=$('#er');
 T.forEach((t,i)=>{
@@ -521,7 +521,7 @@ const renderRoll=()=>{
       <div class="row" style="margin-top:10px"><button class="btn ghost" id="keep">Keep on today</button><button class="btn" id="toSome">Move to Someday</button></div>
       <div id="rr" style="margin-top:8px;font-size:13px;color:var(--mu)">${old.length} unfinished tasks are waiting. Nothing moves until you choose.</div>`;
     $('#keep').onclick=()=>$('#rr').innerHTML=old.map(o=>`<div class="task"><span class="cb"></span>${o[0]}<span class="from">from ${fromName(o[1])}</span></div>`).join('');
-    $('#toSome').onclick=()=>$('#rr').innerHTML='<b style="color:var(--tx)">Moved to Someday → "From before".</b> Today starts clean.';
+    $('#toSome').onclick=()=>$('#rr').innerHTML='<b style="color:var(--tx)">Moved to Someday → "Later".</b> Today starts clean.';
   } else {
     $('#rollOut').innerHTML=`<div style="font-size:12.5px;color:var(--mu);margin-bottom:4px">Today, Fri 11 Dec</div>`+
       old.map(o=>`<div class="task"><span class="cb"></span>${o[0]}<span class="from">from ${fromName(o[1])}</span></div>`).join('')+
@@ -568,7 +568,7 @@ $('#mSync').onclick=()=>{
 
 /* ---------- tests ---------- */
 const P=[
- {n:'e2e (Playwright)',s:'5 flows',w:'44%',c:'var(--s4)',onc:'var(--tx)',cases:['Add, tick, reorder, reload: same order','Keyboard only: N, type, Enter, J/K, X, Shift+L, Ctrl+Z','Offline add, reconnect, reaches the server','Phone size: dock, + composer, Someday index','Two windows, one user: edit here, see it there']},
+ {n:'e2e (Playwright)',s:'29 tests',w:'44%',c:'var(--s4)',onc:'var(--tx)',cases:['Add, tick, reorder, reload: same order','Keyboard only: N, type, Enter, J/K, X, Shift+L, Ctrl+Z','Opens and works offline','Phone: dock, composer, swipes, hold to drag, back','Check-in: a heavy week put right, and undone']},
  {n:'components',s:'only key controls',w:'58%',c:'var(--prc)',onc:'var(--onprc)',cases:['Escape cancels an edit, Enter saves','Single keys do nothing while typing','G then S opens Someday']},
  {n:'hooks',s:'over a fake DB',w:'70%',c:'var(--sec)',onc:'var(--onsec)',cases:['Day hook gives open then done, headings grouped','Selection moves with J/K across days','Folding keeps the day count']},
  {n:'server contract',s:'every adapter runs it',w:'82%',c:'var(--se)',onc:'var(--bg)',cases:['Push twice = one result','Pull pages until done; cursor moves after save','Per-field merge on the server','User B cannot see user A (row-level security)','A new adapter is ready when this passes']},
@@ -589,7 +589,7 @@ const showTests=i=>{
 showTests(P.length-1);
 
 /* ---------- tools ---------- */
-const tools=[['Next.js','App Router, SSR shell, /api'],['TypeScript','everywhere'],['Dexie','IndexedDB, live queries'],['Zustand','small UI state'],['Tailwind v4','tokens as CSS vars'],['dnd-kit','drag, touch, keyboard'],['fractional-indexing','stable order'],['react-markdown','safe notes'],['Serwist','offline, installable'],['Zod','checks at the API'],['Supabase','Postgres + email-code sign-in'],['Vercel Hobby','free hosting'],['Vitest','unit tests'],['fake-indexeddb','real DB code in tests'],['Playwright','5 e2e flows']];
+const tools=[['Next.js','App Router, no SSR, /api'],['TypeScript','everywhere'],['Dexie','IndexedDB, live queries'],['Zustand','small UI state'],['Tailwind v4','tokens as CSS vars'],['dnd-kit','drag, touch, keyboard'],['fractional-indexing','stable order'],['react-markdown','safe notes'],['Service worker','hand-written: offline, notifications'],['motion','one spring for what moves'],['web-push','reminders'],['Zod','checks at the API'],['Supabase','Postgres + email-code sign-in'],['Vercel Hobby','free hosting'],['Vitest','unit tests'],['fake-indexeddb','real DB code in tests'],['Playwright','29 browser tests']];
 $('#tools').innerHTML=tools.map(t=>`<div class="tool"><b>${t[0]}</b><small>${t[1]}</small></div>`).join('');
 </script>
 </body>

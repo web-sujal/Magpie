@@ -1,7 +1,12 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+The database behind `StorePort` and `AuthPort`. How it all fits: `docs/ARCHITECTURE.md`.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+- `migrations/`: plain Postgres, except the files ending in `_supabase.sql` (row-level security, the reminder timer, Vault).
+- `tests/`: SQL tests for merging, access rules and reminders. `pnpm test:db`.
+- `templates/code.html`: the sign-in email with the code.
+- `config.jsonc`: local setup and the auth settings pushed to the live project.
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Local: `pnpm db:start`, `pnpm db:stop`. Live: `pnpm exec supabase db push --remote` (add `--dry-run` to look first). It sometimes fails with a network error before doing anything; run it again.
+
+Never commit `.temp/` or files with secrets.

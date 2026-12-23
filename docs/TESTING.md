@@ -21,12 +21,13 @@ A test exists to fail when someone breaks something the user would notice: order
 | Playwright | a few end-to-end flows, desktop and phone sizes |
 | Supabase CLI (local, Docker) | optional: store adapter and row-level security tests |
 
-Commands (to be added in step 1):
+Commands:
 ```bash
 pnpm test           # all unit tests, once
 pnpm test:watch
 pnpm test:e2e       # Playwright against a production build
-pnpm test:db        # adapter + RLS tests; needs `supabase start`
+pnpm test:db        # merge and row-level security, in SQL; needs `pnpm db:start`
+pnpm test:contract  # the server adapters against local Supabase; needs `pnpm db:start`
 pnpm typecheck && pnpm lint
 ```
 `pnpm test` never needs the network or a database.
@@ -42,7 +43,7 @@ pnpm typecheck && pnpm lint
 | `features/*/components` | Low | only the control that matters |
 | `e2e/` | A few | flows that cross screens or need a real browser |
 
-Tests sit next to their file: `rollover.ts` → `rollover.test.ts`. Shared fixtures and the fake remote live in `src/test/`. A fixture used by one file stays in that file.
+Tests sit next to their file: `rollover.ts` → `rollover.test.ts`. The seeded device store lives in `src/test/`, the fake server in `src/sync/fake-server.ts`. A fixture used by one file stays in that file.
 
 ## Must-have cases
 
@@ -75,6 +76,15 @@ Tests sit next to their file: `rollover.ts` → `rollover.test.ts`. Shared fixtu
 - Outbox entries leave only when the server confirms them.
 - A task added to a list deleted on another device lands in "Found after sync".
 
+**Check-in**
+- Moving a task off a day that has started counts as missed; before that, or on the day it was added, it does not.
+- Today is never judged; on Monday it is last week that is.
+- Undo takes the missed day back.
+
+**Reminders**
+- Two runs at once never both send. A failed send is tried again.
+- A task done, moved or deleted stays quiet.
+
 **Undo**: each command's undo restores the exact rows, and the undo itself syncs.
 
 **Safety**
@@ -95,11 +105,14 @@ One test file, `server/store.contract.ts`, exports the cases above that touch th
 A new adapter is ready when this suite passes. This is what makes swapping the server safe.
 
 ## End-to-end (Playwright), keep it short
-1. Add, tick, reorder, reload: same order.
-2. Keyboard only: `N`, type, Enter, `J`/`K`, `X`, `Shift+L`, `Ctrl+Z`.
-3. Offline: add a task offline, reconnect, it reaches the server.
-4. Phone size (390×844): dock, `+` composer, Someday index.
-5. Two browser contexts as one user: edit in one, see it in the other after sync.
+29 tests in `e2e/`, on a production build:
+- `planner.spec.ts`: order after reload, keyboard only, drag, typed dates and times, search, backup and restore, repeats, offline, a push notification.
+- `phone.spec.ts`: dock, composer, sheets, swipes, hold to drag, back button, search, sharing from another app.
+- `check-in.spec.ts`, `check-in.phone.spec.ts`: a heavy week put right and undone, a strong one, the first days.
+
+Not covered here, only checked by hand: offline then reconnect to the real server, and two devices as one user. `sync/engine` tests cover the rules behind both.
+
+If the offline, push and sharing tests time out, a dev server is answering on the test port: the service worker is only in production builds.
 
 ## Manual checks (jsdom cannot)
 Real Android phone: install, swipe, long-press drag, back button, keyboard over the composer. Safari: frosted glass fallback. Dock labels never cut off. Reduced motion and reduced transparency. Write down what was checked and what was not.

@@ -1,13 +1,13 @@
 # Magpie architecture
 
-Status: agreed plan, 2026-12-11. Database and app scaffold built 2026-12-12. Visual version: `docs/architecture.html`. Tests: `docs/TESTING.md`. Look and behaviour: `DESIGN.md` (wins on behaviour).
+Status: agreed 2026-12-11, built, live. Describes the app as it is on 2026-12-23. Visual version: `docs/architecture.html`. Tests: `docs/TESTING.md`. Look and behaviour: `DESIGN.md` (wins on behaviour).
 
 Adapted from two of the user's work docs (sh0p admin and storefront `nextjs-arch.md`). Kept: "UI is disposable, logic is permanent", feature folders, thin routes, grouped hook returns, one default export per component, colocated tests. Changed: no axios or TanStack Query, because the screen reads from a database on the device, not from the network.
 
 ## The idea in four lines
 1. **The device is the first copy.** Every change is written to IndexedDB at once and the screen redraws from it. No spinners while typing, works offline.
 2. **Sync happens later, in the background**, through *our own* API (`/api/sync/*`), never by the browser talking to Supabase tables directly.
-3. **The server is behind two ports**, `AuthPort` and `StorePort`. Today both are Supabase. Later: our own Postgres and server, by writing one new adapter. The client does not change.
+3. **The server is behind ports**, mainly `AuthPort` and `StorePort`. Today they are Supabase. Later: our own Postgres and server, by writing one new adapter. The client does not change.
 4. **The rules live in plain TypeScript** (`domain/`): ordering, rollover, repeats, merging. No React, no IO. That is where most tests go.
 
 ## Stack
@@ -17,14 +17,16 @@ Adapted from two of the user's work docs (sh0p admin and storefront `nextjs-arch
 | Device store | IndexedDB via Dexie, `useLiveQuery` | Instant, offline, reactive |
 | UI state | Zustand (selection, open panels, Someday size) | Small, no providers |
 | Styling | Tailwind v4 with the `DESIGN.md` colours as CSS variables; plain CSS for glass | Same as the user's other projects |
+| Motion | `motion`, and `src/lib/motion.ts` on top of it | One spring for everything that moves |
 | Drag | dnd-kit | Mouse, touch long-press and keyboard |
 | Ordering | `fractional-indexing` | Moving a task changes one row |
 | Markdown | `react-markdown` (raw HTML off) | Safe notes |
+| Reminders | Web push (`web-push`), a timer in Postgres | Free, and works with the app closed |
 | Offline | Hand-written service worker (`public/sw.js`), web manifest | Installable PWA |
 | Server data | Supabase Postgres + Auth (emailed code) | Free tier |
 | Hosting | Vercel Hobby | Free for personal use, made for Next.js |
 
-Free-tier notes: a Supabase project pauses after about a week without use; daily use keeps it awake. Turn public sign-ups off.
+Free-tier notes: a Supabase project pauses after about a week without use; daily use keeps it awake. Sign-ups stay on (user's call, 2026-12-12); each account only sees its own rows.
 
 **No SSR (decided 2026-12-11).** Every page is client-rendered: a static shell that reads the device copy, so there are no hydration mismatches. The Next.js server only runs `/api/*` and the sign-in actions. Signing in is optional (Settings → Account); signed out, the app works on the device alone. Offline, the service worker serves the cached shell.
 
@@ -57,44 +59,52 @@ Import rules (enforced with ESLint `no-restricted-imports`):
 ```
 src/
 ├── app/
-│   ├── (auth)/sign-in/page.tsx
 │   ├── (app)/layout.tsx          # browser-only gate (no SSR), shell (AppFrame)
 │   ├── (app)/page.tsx            # Days
 │   ├── (app)/someday/page.tsx    # phone index + full-size Someday
-│   ├── (app)/settings/page.tsx
+│   ├── (app)/check-in/page.tsx
+│   ├── (app)/settings/page.tsx  # sign-in lives here too
+│   ├── actions/account.ts        # sign-in server actions
 │   ├── api/sync/pull/route.ts
 │   ├── api/sync/push/route.ts
 │   ├── api/export/route.ts
+│   ├── api/reminders/            # device, act, run
 │   └── manifest.ts
 ├── domain/                       # PERMANENT, pure
-│   ├── dates/       # 'YYYY-MM-DD' helpers, today in the user's zone
+│   ├── dates/       # 'YYYY-MM-DD' helpers, typed dates and times
 │   ├── order/       # fractional keys, open/done grouping, heading folds
-│   ├── tasks/       # types, quick-add parsing (# heading, links, "every …")
+│   ├── tasks/       # types, limits, quick-add parsing, search, what other apps share
 │   ├── repeat/      # rule type, parser, next dates, which occurrences exist
+│   ├── reminders/   # what is due, and the words
 │   ├── rollover/    # what moves to today; "been away" check
 │   ├── check-in/    # missed days, day totals, the limit, the week's verdict, quotes
 │   └── sync/        # hybrid clock, per-field merge, change type
 ├── data/                         # device store
 │   ├── db.ts        # Dexie schema, versioned
 │   ├── commands/    # every write: addTask, moveTask, complete… (returns its inverse)
+│   ├── write.ts     # the one way to save: row + outbox in one transaction, missed days
 │   ├── undo.ts      # undo stack of inverses
-│   └── outbox.ts    # changes waiting to sync
+│   └── export.ts  backup.ts  # "Download everything", and reading it back
 ├── sync/
 │   ├── engine.ts    # push outbox, pull since cursor, retry with backoff
 │   └── transport.ts # fetch to /api/sync/*
 ├── server/
-│   ├── ports.ts     # AuthPort, StorePort (interfaces only)
+│   ├── ports.ts     # AuthPort, StorePort, DevicePort, ReminderPort, PushPort (interfaces only)
+│   ├── push.ts  reminders.ts  # sending a notification; one run of the timer
 │   ├── supabase/    # adapters used now
 │   └── index.ts     # picks the adapter from env
 ├── features/
-│   ├── days/  someday/  check-in/  details/  command-menu/  keyboard/
-│   ├── dock/  settings/  composer/  auth/
+│   ├── days/  someday/  check-in/  details/  tasks/  command-menu/  keyboard/
+│   ├── shell/       # frame, rail, header, menu items, UI state
+│   ├── phone/       # dock, composer, sheets, week strip, back button
+│   ├── account/  settings/  reminders/  rollover/
 │   └── <feature>/components/  <feature>/hooks/
 ├── components/shared/   # Glass, ButtonGroup, Checkbox, Dialog: used by 2+ features
-├── components/react-bits/ # copied from React Bits and adapted: SpringCheck, JellyRadio, SwipeRow (licence inside)
-├── lib/                 # cn(), env, ids
+├── components/react-bits/ # copied and adapted: SpringCheck, JellyRadio, SwipeRow, CountUp (licence inside)
+├── components/icons/  vendor/  # generated by scripts/gen-icons.mjs; the time wheel
+├── lib/                 # cn(), motion, sound and vibration, push, theme
 ├── styles/tokens.css
-└── test/                # setup, fixtures, fake remote
+└── test/                # setup, a seeded device store
 supabase/migrations/*.sql  # plain Postgres, portable (Supabase-only bits in one file)
 e2e/                     # Playwright flows
 ```
@@ -155,7 +165,7 @@ every month      { freq: "month", interval: 1 }
 `tabs`: `id`, `name`, `position`. `lists`: `id`, `tab_id`, `name`, `position`. Both + sync columns.
 
 ### `settings`: one row per setting key
-`id`, `key` (theme, pages switched off, details position, Someday size, days shown, last tab), `value jsonb` + sync columns. One row per key, so two devices changing different settings never clash. Things that belong to one device (last opened date, device id) stay only in IndexedDB.
+`id`, `key` (theme, pages switched off, details position, Someday size, days shown, last tab, name, picture, reminders), `value jsonb` + sync columns. One row per key, so two devices changing different settings never clash. Things that belong to one device (last opened date, device id) stay only in IndexedDB.
 
 ## How the tricky parts work
 
@@ -165,7 +175,7 @@ every month      { freq: "month", interval: 1 }
 
 **Repeats.** Only real occurrences are stored. Future ones are *projected*: computed from `series` for display, and saved as a row the moment you touch one (edit, complete, move, delete). An occurrence's id is derived from `series_id + occurrence_on` (UUID v5), so two devices creating it make the same row. The generator skips any date that already has a row, including deleted or moved ones, so they never come back. Missed occurrences do not pile up: only the latest due one is created. Moving one changes `scheduled_on` and keeps `occurrence_on` and `series_id`. Changing "this and later" ends the series the day before and starts a new one; later occurrences already stored move to the new series with it, so none is made twice. Storing an occurrence is not itself undone (`storing` on an `Edit`): undo puts its values back and leaves the row.
 
-**Rollover.** On open and at midnight, after a pull so it decides on fresh data (right away if offline): open tasks with `scheduled_on` before today move to today, above today's tasks, keeping their order, with `rolled_from` set the first time. Running it twice or on two devices gives the same result. If the last open was several days ago (number decided while building), ask first: keep on today, or move to Someday.
+**Rollover.** On open and at midnight, after a pull so it decides on fresh data (right away if offline): open tasks with `scheduled_on` before today move to today, above today's tasks, keeping their order, with `rolled_from` set the first time. Running it twice or on two devices gives the same result. If the last open was several days ago (4 or more, `AWAY_DAYS`), ask first: keep on today, or move to Someday.
 
 **Missed days.** A move overwrites `scheduled_on`, so the day left behind is kept in `missed_on`. `data/write.ts` adds it to every user edit that takes an open task off a day that has started (`domain/check-in`: `missedAfter`), so no command can forget to. It is part of the same change, so undo and sync carry it. Every total in Check-in is computed on the device from the rows; none is stored, so a rule can change later and the past still counts right. Days before 2026-12-23 have no missed days.
 
@@ -211,7 +221,7 @@ The client knows only these endpoints:
 
 | Endpoint | Body | Returns |
 |---|---|---|
-| `POST /api/sync/push` | `{ changes: Change[] }` | `{ accepted: id[], rev }` |
+| `POST /api/sync/push` | `{ changes: Change[] }` | `{ accepted: id[], rejected, rev }` |
 | `GET /api/sync/pull?since=<rev>` | | `{ rows: Row[], rev, more }` |
 | `GET /api/export` | | JSON file |
 | `POST /api/reminders/device`, `DELETE` | a browser's push address | `{ ok }` |
@@ -224,24 +234,25 @@ Route handlers check input with Zod, get the user from `AuthPort`, and call `Sto
 ```ts
 // server/ports.ts
 export interface AuthPort {
-  currentUser(): Promise<{ id: string; email: string } | null>
+  currentUser(): Promise<Account | null> // { id, email }
   sendCode(email: string): Promise<void>
-  verifyCode(email: string, code: string): Promise<void>
+  verifyCode(email: string, code: string): Promise<Account>
   signOut(): Promise<void>
 }
 
 export interface StorePort {
-  push(userId: string, changes: Change[]): Promise<{ accepted: string[]; rev: number }>
+  push(userId: string, changes: Change[]): Promise<{ accepted: string[]; rejected: Rejected[]; rev: number }>
   pull(userId: string, since: number, limit: number): Promise<{ rows: Row[]; rev: number; more: boolean }>
   exportAll(userId: string): Promise<ExportFile>
 }
+// Reminders add DevicePort, ReminderPort and PushPort: see the file.
 ```
 
 **Now:** `server/supabase/` implements both with `@supabase/ssr`, using the signed-in user's session so row-level security also applies. The per-field merge is one plain Postgres function, `magpie_apply(changes jsonb)`, in `supabase/migrations`.
 
 **Later (own server or plain Postgres):**
 - Postgres only: write `server/postgres/store.ts` (for example with `postgres` or Drizzle) against the same migrations. Keep Supabase Auth or switch auth too.
-- Own server: point `transport.ts` at it and serve the same three endpoints.
+- Own server: point `transport.ts` at it and serve the same endpoints.
 - Either way: run the `StorePort` contract tests against the new adapter, export from the old one, import into the new one.
 
 To keep that cheap, the migrations use plain Postgres only. Supabase-only parts (`auth.uid()` in policies, `auth.users`) stay in one migration file of their own.
