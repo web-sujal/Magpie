@@ -81,7 +81,7 @@ const DeviceSwitch = ({ kind, label, hint }: { kind: 'sound' | 'haptics'; label:
 const SettingsPage = () => {
   const { choice, setTheme } = useTheme()
   const [position, setPosition] = useSetting<DetailsPosition>('detailsPosition', 'right')
-  const { dock, setDock } = useNavItems()
+  const { isOn, toggle } = useNavItems()
   const download = useExport()
   const phone = usePhone()
   const router = useRouter()
@@ -117,13 +117,11 @@ const SettingsPage = () => {
         <Section title={phone ? 'Dock' : 'Dock and rail'}>
           <div className="flex flex-col gap-1">
             {NAV.map(({ key, label, icon: Icon }) => {
-              const fixed = key === 'days'
-              const on = fixed || dock.includes(key)
               return (
                 <label key={key} className="flex h-12 items-center gap-3">
                   <Icon className="size-5 text-text-muted" />
                   <span className="flex-1 text-[15px] font-semibold">{label}</span>
-                  <Switch on={on} disabled={fixed} onChange={(next) => setDock(next ? [...dock, key] : dock.filter((d) => d !== key))} />
+                  <Switch on={isOn(key)} disabled={key === 'days'} onChange={(on) => toggle(key, on)} />
                 </label>
               )
             })}

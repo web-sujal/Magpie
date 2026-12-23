@@ -5,7 +5,7 @@ import { run } from '../write'
 import type { Ctx } from './context'
 
 /** Settings that follow the user across devices. One row per key, so devices never clash. */
-export type SettingKey = 'theme' | 'dock' | 'detailsPosition' | 'somedaySize' | 'daysShown' | 'lastTab' | 'name' | 'avatar' | ReminderKey
+export type SettingKey = 'theme' | 'navOff' | 'detailsPosition' | 'somedaySize' | 'daysShown' | 'lastTab' | 'name' | 'avatar' | ReminderKey
 
 const SETTINGS_NAMESPACE = '0b8f6c3a-2d41-4e9b-a7c5-1f2e3d4c5b6a'
 export const settingId = (key: SettingKey) => uuidv5(key, SETTINGS_NAMESPACE)
