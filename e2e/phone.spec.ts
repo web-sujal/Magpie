@@ -262,3 +262,26 @@ test('search finds a task on another day and goes there', async ({ page }) => {
   await expect(page.locator('section[aria-label="2026-12-13"]').getByText('Call the bank')).toBeVisible()
   await expect(page.getByRole('toolbar')).toBeVisible()
 })
+
+test('a swipe anywhere along the dock changes page, without reaching for the item', async ({ page }) => {
+  const swipe = await finger(page)
+  const lit = page.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]')
+  const plus = (await page.getByRole('button', { name: 'New task' }).boundingBox())!
+  const thumb = { x: plus.x + plus.width / 2, y: plus.y + plus.height / 2 }
+  const by = (dx: number) => ({ x: thumb.x + dx, y: thumb.y })
+
+  await swipe({ ...thumb, x: thumb.x - 80 }, thumb)
+  await expect(page).toHaveURL(/check-in/)
+  await swipe(thumb, by(-40))
+  await expect(page).toHaveURL(/someday/)
+  await expect(lit).toHaveText('Someday')
+  await swipe(thumb, by(-200))
+  await expect(page).toHaveURL(/\/$/)
+  await expect(lit).toHaveText('Days')
+
+  // Too short to mean it: nothing changes, and `+` was not tapped.
+  await swipe(thumb, by(-12))
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('button', { name: 'New task' }).tap()
+  await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible()
+})
