@@ -53,8 +53,8 @@
   --animate-pop: pop 0.16s var(--ease-out);
   --animate-rise: rise 0.18s var(--ease-out);
   --animate-dock-in: dock-in 0.18s var(--ease-out);
+  --animate-dock-swap: dock-swap 0.18s var(--ease-out);
   --animate-enter: enter 0.16s var(--ease-out);
-  --animate-tick: tick 0.18s var(--ease-spring);
   --animate-lift: lift 0.12s var(--ease-out);
   --animate-slide-l: slide-l 0.17s var(--ease-out);
   --animate-slide-r: slide-r 0.17s var(--ease-out);
@@ -62,7 +62,6 @@
   --animate-wobble: wobble 6s ease-in-out infinite;
   --animate-in-right: in-right 0.22s var(--ease-out);
   --animate-in-left: in-left 0.22s var(--ease-out);
-  --animate-sheet: sheet 0.26s var(--ease-out);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -110,19 +109,6 @@ html {
   --outline-faint: var(--today-line);
   --surface: var(--today-fill);
   --surface-high: var(--today-fill);
-}
-
-/* A done task's line. A background, not text-decoration, so it can be drawn left to right across every line. */
-.struck {
-  background: linear-gradient(currentcolor, currentcolor) 0 56% / 100% 1.5px no-repeat;
-}
-.struck-draw {
-  animation: strike 0.18s var(--ease-out);
-}
-
-/* The tick is drawn just after its box fills. */
-.check-draw {
-  animation: check-draw 0.14s 0.04s var(--ease-out) backwards;
 }
 
 /* A list that scrolls fades out at its lower edge instead of being cut through a line of text. */
@@ -336,6 +322,12 @@ html.lg .glass-bar::before {
     transform: translateY(calc(100% + 24px));
   }
 }
+/* No fading: glass inside something that fades has nothing behind it to bend until the fade is over, then it blinks on. */
+@keyframes dock-swap {
+  from {
+    transform: translateY(12px);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -346,16 +338,6 @@ html.lg .glass-bar::before {
   from {
     opacity: 0;
     transform: translateY(-4px);
-  }
-}
-@keyframes strike {
-  from {
-    background-size: 0 1.5px;
-  }
-}
-@keyframes check-draw {
-  from {
-    clip-path: inset(0 100% 0 0);
   }
 }
 @keyframes lift {
@@ -413,10 +395,5 @@ html.lg .glass-bar::before {
   from {
     opacity: 0;
     transform: translateX(-24px);
-  }
-}
-@keyframes sheet {
-  from {
-    transform: translateY(60%);
   }
 }

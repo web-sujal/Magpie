@@ -1,13 +1,12 @@
 'use client'
 
 import { Bell, ChevronDown, ChevronRight, EditNote, Link2, ListChecks, NotebookText, Repeat2, Trash2 } from '@/components/icons'
-import { useState } from 'react'
+import { useState, type AnimationEvent } from 'react'
 import { weekdayOf } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
 import type { Highlight } from '@/domain/tasks/types'
-import Checkbox from '@/components/shared/checkbox'
+import SpringCheck, { SpringStrike, SpringWord, useSpringCheck } from '@/components/react-bits/spring-check'
 import { cn } from '@/lib/cn'
-import { useJustChecked } from '@/lib/useJustChecked'
 import type { Item } from '../hooks/items'
 import InlineInput from './inline-input'
 import TaskText from './task-text'
@@ -19,8 +18,17 @@ export const HIGHLIGHT_CLASS: Record<Highlight, string> = {
   teal: 'bg-tertiary-container text-on-tertiary-container',
 }
 
-/** Rows that appear after their list settled are new (added, moved in, undone): they pop in. */
-const useFresh = (listBorn: number) => useState(() => typeof performance !== 'undefined' && performance.now() - listBorn > 700)[0]
+/**
+ * Rows that appear after their list settled are new (added, moved in, undone): they pop in, once. The class goes when
+ * it has played: left on, it would play again whenever the row changes place in the page or is deselected.
+ */
+const useFresh = (listBorn: number) => {
+  const [fresh, setFresh] = useState(() => typeof performance !== 'undefined' && performance.now() - listBorn > 700)
+  return {
+    className: fresh ? 'animate-enter' : undefined,
+    onAnimationEnd: (e: AnimationEvent) => e.animationName === 'enter' && setFresh(false),
+  }
+}
 
 const SELECTED = 'z-[1] rounded-[24px] shadow-[0_0_0_2.5px_var(--primary)]'
 
@@ -61,17 +69,18 @@ const TaskRow = ({
 }: Props) => {
   const done = item.done_at !== null
   const fresh = useFresh(listBorn)
-  const [justDone, settled] = useJustChecked(done)
+  const t = useSpringCheck(done)
 
   if (item.kind === 'heading') {
     return (
       <div
         data-key={item.id}
         onClick={onSelect}
+        onAnimationEnd={fresh.onAnimationEnd}
         className={cn(
           'group relative mt-3 flex items-center gap-2.5 rounded-xl py-1 pr-2.5 pl-3 transition-[background-color,border-radius] duration-150 phone:scroll-mb-32 [@media(hover:none)]:min-h-11 [@media(hover:none)]:select-none',
           selected ? SELECTED + ' rounded-[20px]' : 'hover:bg-surface-high/60',
-          fresh && !selected && 'animate-enter',
+          fresh.className,
         )}
       >
         {editing ? (
@@ -116,14 +125,15 @@ const TaskRow = ({
     <div
       data-key={item.id}
       onClick={onSelect}
+      onAnimationEnd={fresh.onAnimationEnd}
       className={cn(
         'group relative grid grid-cols-[26px_minmax(0,1fr)] items-start gap-2.5 rounded-row px-2 py-1.75 transition-[background-color,border-radius] duration-150 phone:scroll-mb-32 [@media(hover:none)]:py-3 [@media(hover:none)]:select-none',
         tint || (!selected && 'hover:bg-surface-high/60'),
         selected && SELECTED,
-        fresh && !selected && 'animate-enter',
+        fresh.className,
       )}
     >
-      <Checkbox checked={done} onChange={onToggle} label={done ? 'Mark as not done' : 'Mark as done'} tinted={!!item.highlight} />
+      <SpringCheck t={t} checked={done} onChange={onToggle} label={done ? 'Mark as not done' : 'Mark as done'} tinted={!!item.highlight} />
       <div className="min-w-0 [@media(hover:hover)]:group-hover:mask-[linear-gradient(to_left,transparent_64px,black_104px)]">
         {editing ? (
           <InlineInput
@@ -144,14 +154,13 @@ const TaskRow = ({
                 onEdit()
               }
             }}
-            className={cn(
-              'text-[15px] leading-6 font-medium break-words transition-colors duration-150 phone:text-[16px]',
-              done && !tint && 'text-text-muted',
-            )}
+            className="text-[15px] leading-6 font-medium break-words phone:text-[16px]"
           >
-            <span className={cn(done && 'struck', justDone && 'struck-draw')} onAnimationEnd={settled}>
-              <TaskText text={item.text} />
-            </span>
+            <SpringWord t={t} keep={!!tint}>
+              <SpringStrike t={t}>
+                <TaskText text={item.text} />
+              </SpringStrike>
+            </SpringWord>
             {/* A space, not a margin: when the rest wraps to its own line it starts at the edge. */}
             {meta && <span aria-hidden className="tracking-[4px] phone:before:content-['_']" />}
             {meta && <Meta item={item} />}

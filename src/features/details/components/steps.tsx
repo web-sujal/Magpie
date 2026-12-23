@@ -4,8 +4,7 @@ import { Check, Pencil, Plus, X } from '@/components/icons'
 import { useRef, useState } from 'react'
 import type { Step } from '@/domain/tasks/types'
 import { LIMITS } from '@/domain/tasks/types'
-import Checkbox from '@/components/shared/checkbox'
-import { cn } from '@/lib/cn'
+import SpringCheck, { SpringStrike, SpringWord, useSpringCheck } from '@/components/react-bits/spring-check'
 import RowAction from './row-action'
 
 type Props = {
@@ -19,30 +18,41 @@ type Props = {
 /** A step: tick, text you can edit in place, and edit or remove on hover. */
 const StepRow = ({ step, onToggle, onRename, onDelete }: { step: Step } & Omit<Props, 'steps' | 'onAdd'>) => {
   const input = useRef<HTMLInputElement>(null)
+  const t = useSpringCheck(step.done)
+  // What is typed now: the line is as long as this.
+  const [text, setText] = useState(step.text)
   return (
     <div className="group -mx-2.5 flex min-h-10 items-center gap-3 rounded-[12px] pr-1 pl-2.5 transition-colors duration-150 focus-within:bg-current/[0.05] hover:bg-current/[0.05] phone:min-h-12">
-      <Checkbox
+      <SpringCheck
+        t={t}
         size="sm"
         checked={step.done}
         onChange={(done) => onToggle(step.id, done)}
         label={step.done ? 'Mark step as not done' : 'Mark step as done'}
       />
-      <input
-        ref={input}
-        aria-label="Step"
-        defaultValue={step.text}
-        maxLength={LIMITS.stepText}
-        onBlur={(e) => e.target.value.trim() && e.target.value !== step.text && onRename(step.id, e.target.value)}
-        enterKeyHint="done"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
-        }}
-        className={cn(
-          'min-w-0 flex-1 bg-transparent text-[14.5px] font-medium outline-none [@media(hover:none)]:text-[16px]',
-          step.done && 'text-text-muted line-through',
-        )}
-      />
+      <SpringWord t={t} className="relative min-w-0 flex-1 text-[14.5px] font-medium [@media(hover:none)]:text-[16px]">
+        <input
+          ref={input}
+          aria-label="Step"
+          onChange={(e) => setText(e.target.value)}
+          defaultValue={step.text}
+          maxLength={LIMITS.stepText}
+          onBlur={(e) => e.target.value.trim() && e.target.value !== step.text && onRename(step.id, e.target.value)}
+          enterKeyHint="done"
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+          }}
+          className="w-full bg-transparent outline-none"
+        />
+        {/* A field cannot be struck through like text, so its line is drawn on the same words, unseen, on top. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-transparent [--strike:var(--text-muted)]"
+        >
+          <SpringStrike t={t}>{text}</SpringStrike>
+        </span>
+      </SpringWord>
       <span className="hidden group-focus-within:flex [@media(hover:hover)]:group-hover:flex [@media(hover:none)]:flex">
         <RowAction label="Edit step" title="Edit" onClick={() => input.current?.select()} className="phone:hidden">
           <Pencil fill className="size-4.5" />
