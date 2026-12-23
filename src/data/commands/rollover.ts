@@ -1,5 +1,5 @@
 import type { Day } from '@/domain/dates/dates'
-import { missedToKeep, replacedRepeats, takenKey } from '@/domain/repeat/occurrences'
+import { missedToKeep, replacedRepeats, takenBy } from '@/domain/repeat/occurrences'
 import { beenAway, leftBehind, planMoveToSomeday, planRollover, type Move } from '@/domain/rollover/rollover'
 import { occurrenceRows } from '@/domain/repeat/template'
 import { DEFAULTS, type Task } from '@/domain/tasks/types'
@@ -7,11 +7,6 @@ import type { MagpieDB } from '../db'
 import { run, type Edit } from '../write'
 import type { Ctx } from './context'
 import { tasksInList } from './queries'
-
-const takenOccurrences = async (db: MagpieDB) => {
-  const rows = await db.tasks.filter((t) => t.series_id !== null && t.occurrence_on !== null).toArray()
-  return new Set(rows.map((t) => takenKey(t.series_id!, t.occurrence_on!)))
-}
 
 const asEdit = ({ id, ...fields }: Move): Edit => ({ table: 'tasks', id, fields })
 
@@ -22,11 +17,10 @@ const asEdit = ({ id, ...fields }: Move): Edit => ({ table: 'tasks', id, fields 
 const unfinished = async (db: MagpieDB, today: Day): Promise<{ rows: Task[]; edits: Edit[] }> => {
   const series = await db.series.toArray()
   const past = (await db.tasks.where('scheduled_on').below(today).toArray()).filter((t) => !t.deleted_at && !t.done_at)
-  const missed = missedToKeep(series, today, await takenOccurrences(db)).map((p) => {
+  const missed = missedToKeep(series, today, takenBy(await db.tasks.toArray())).map((p) => {
     const edits = occurrenceRows(
       series.find((s) => s.id === p.series_id)!,
-      p.id,
-      p.occurrence_on,
+      p,
       'a0',
     )
     return { row: { ...DEFAULTS.tasks, ...edits[0].fields, id: p.id } as Task, edits }

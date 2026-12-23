@@ -4,6 +4,7 @@ import { timeOf } from '@/domain/dates/time'
 import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, type Projection } from '@/domain/repeat/occurrences'
 import { occurrenceRows } from '@/domain/repeat/template'
+import { firstOccurrence } from '@/domain/repeat/rule'
 import { parseQuickAdd } from '@/domain/tasks/quick-add'
 import { DEFAULTS, LIMITS, type Highlight, type Task } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
@@ -24,8 +25,8 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
   const stored = await db.tasks.get(ref.id)
   if (stored) return { task: stored, edits: [] }
   const series = await mustGet(db.series.get(ref.series_id), 'Repeat')
-  const position = keyAfterLastOpen(await tasksIn(db, { day: ref.occurrence_on }))
-  const edits = occurrenceRows(series, ref.id, ref.occurrence_on, position).map((row): Edit => ({ ...row, storing: true }))
+  const position = keyAfterLastOpen(await tasksIn(db, { day: ref.day }))
+  const edits = occurrenceRows(series, ref, position).map((row): Edit => ({ ...row, storing: true }))
   const task = { ...DEFAULTS.tasks, ...edits[0].fields, id: ref.id } as Task
   return { task, edits }
 }
@@ -60,12 +61,13 @@ export const addTask = async (db: MagpieDB, place: Place, input: string, ctx: Ty
       return times.flatMap((at_time, i): Edit[] => {
         const base = { ...placeFields(to), position: positions[i], text, kind, at_time }
         const seriesId = repeat && day ? newId() : null
-        const id = seriesId ? occurrenceId(seriesId, day!) : newId()
+        const occurrence_on = repeat && day ? firstOccurrence(repeat.rule, day) : null
+        const id = seriesId ? occurrenceId(seriesId, occurrence_on!) : newId()
         first ??= id
         if (!seriesId) return [{ table: 'tasks', id, fields: base }]
         return [
-          { table: 'series', id: seriesId, fields: { ...repeat, starts_on: day, text, highlight: null, notes: '', at_time } },
-          { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on: day } },
+          { table: 'series', id: seriesId, fields: { ...repeat, starts_on: occurrence_on, text, highlight: null, notes: '', at_time } },
+          { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on } },
         ]
       })
     },
@@ -98,6 +100,7 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
         Object.assign(fields, placeFields({ day }), { position: keyAfterLastOpen(await tasksIn(db, { day })), rolled_from: null })
       if (!repeat || !day) return [...edits, { table: 'tasks', id: task.id, fields }]
       const seriesId = newId()
+      const occurrence_on = firstOccurrence(repeat.rule, day)
       return [
         ...edits,
         {
@@ -105,7 +108,7 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
           id: seriesId,
           fields: {
             ...repeat,
-            starts_on: day,
+            starts_on: occurrence_on,
             text,
             highlight: task.highlight,
             notes: task.notes,
@@ -113,7 +116,7 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
             ...(await templateOf(db, task.id)),
           },
         },
-        { table: 'tasks', id: task.id, fields: { ...fields, series_id: seriesId, occurrence_on: day } },
+        { table: 'tasks', id: task.id, fields: { ...fields, series_id: seriesId, occurrence_on } },
       ]
     },
     { ...ctx, label: 'Edit' },

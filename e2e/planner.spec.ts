@@ -214,6 +214,32 @@ test('a typed time shows on the task, and can be changed in details', async ({ p
   await expect(task).toHaveText('Call the bank')
 })
 
+test('a weekly goal stays on today until its turns are done, and can be changed in details', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  await add.fill('System design twice a week')
+  await add.press('Enter')
+  await add.press('Escape')
+  const row = today(page).locator('[data-key]')
+  await expect(row).toHaveText(/System design.*1 of 2/)
+  await row.getByRole('checkbox').click()
+  await expect(row).toHaveCount(2)
+  await expect(row.first()).toHaveText(/2 of 2/)
+  await row.first().getByRole('checkbox').click()
+  await expect(today(page).getByRole('checkbox', { checked: true })).toHaveCount(2)
+  await expect(row).toHaveCount(2)
+  await expect(page.locator('section[aria-label="2026-12-13"] [data-key]')).toHaveCount(0)
+  const monday = page.locator('section[aria-label="2026-12-14"] [data-key]')
+  await expect(monday).toHaveText(/1 of 2/)
+
+  await monday.click()
+  await page.keyboard.press('d')
+  await page.getByRole('button', { name: /Repeat/ }).click()
+  await page.getByRole('button', { name: 'More times' }).click()
+  await expect(page.getByText('3 times a week, any day')).toBeVisible()
+  await page.getByRole('button', { name: 'Close details' }).click()
+  await expect(monday).toHaveText(/1 of 3/)
+})
+
 test('a step on a repeat stays on its day until it is given to later ones', async ({ page }) => {
   const add = today(page).getByLabel('Add a task')
   await add.fill('Gym every day')

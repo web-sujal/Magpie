@@ -91,7 +91,7 @@ describe('task commands', () => {
     const { db } = freshDb()
     const id = await addTask(db, { day }, 'Water plants every weekend', { now: at() })
     const seriesId = (await db.tasks.get(id!))!.series_id!
-    const sunday = { series_id: seriesId, occurrence_on: '2026-12-13', id: occurrenceId(seriesId, '2026-12-13') }
+    const sunday = { series_id: seriesId, occurrence_on: '2026-12-13', day: '2026-12-13', id: occurrenceId(seriesId, '2026-12-13') }
     await setDone(db, sunday, true, { now: at(1) })
     const stored = await db.tasks.get(sunday.id)
     expect(stored).toMatchObject({ text: 'Water plants', series_id: seriesId, occurrence_on: '2026-12-13' })

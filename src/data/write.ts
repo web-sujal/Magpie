@@ -24,10 +24,16 @@ export const clockState = async (db: MagpieDB): Promise<ClockState> => {
   return { wall: 0, counter: 0, device }
 }
 
+/** The missed days after a task leaves its day, or null when nothing was missed. A weekly goal was never promised for a day. */
+export const missedDays = async (db: MagpieDB, task: Task, to: Day | null, today: Day) => {
+  const series = task.series_id ? await db.series.get(task.series_id) : undefined
+  return series?.rule.times ? null : missedAfter(task, to, today)
+}
+
 /** Taking an open task off a day it was promised for is remembered with the move itself, so undo and sync carry it too. */
-const withMissedDay = (edit: Edit, existing: unknown, today: Day): Edit['fields'] => {
+const withMissedDay = async (db: MagpieDB, edit: Edit, existing: unknown, today: Day): Promise<Edit['fields']> => {
   if (edit.table !== 'tasks' || !existing || !('scheduled_on' in edit.fields)) return edit.fields
-  const missed_on = missedAfter(existing as Task, edit.fields.scheduled_on as Day | null, today)
+  const missed_on = await missedDays(db, existing as Task, edit.fields.scheduled_on as Day | null, today)
   return missed_on ? { ...edit.fields, missed_on } : edit.fields
 }
 
@@ -49,7 +55,7 @@ export const applyEdits = async (db: MagpieDB, edits: readonly Edit[], now = Dat
       const stamp = formatClock(clock)
       const store = db.store(edit.table)
       const existing = await store.get(edit.id)
-      const fields = byUser ? withMissedDay(edit, existing, dayOf(new Date(now))) : edit.fields
+      const fields = byUser ? await withMissedDay(db, edit, existing, dayOf(new Date(now))) : edit.fields
 
       const clocks: Record<string, string> = {}
       for (const field of Object.keys(fields)) clocks[field] = stamp

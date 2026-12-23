@@ -150,7 +150,7 @@ Every synced table also has the **sync columns**: `user_id`, `created_at`, `upda
 | Column | Notes |
 |---|---|
 | `id` | |
-| `rule` | jsonb: `{ freq: day\|week\|month\|year, interval, weekdays? }`, samples below |
+| `rule` | jsonb: `{ freq: day\|week\|month\|year, interval, weekdays?, times? }`, samples below |
 | `starts_on`, `ends_on` | `ends_on` is set when "this and later" splits a series |
 | `text`, `highlight`, `notes` | three fields: the template copied into each new occurrence |
 | `steps`, `links` | jsonb, null: `[{ id, text }]` and `[{ id, url, label }]`, also part of the template. A day's copy gets the id UUID v5 of `task + template id`, so two devices make the same rows (`domain/repeat/template.ts`) |
@@ -160,6 +160,7 @@ Rule samples. Missing parts come from `starts_on`; the 31st becomes the last day
 every day        { freq: "day",   interval: 1 }
 every weekday    { freq: "week",  interval: 1, weekdays: ["mon","tue","wed","thu","fri"] }
 every weekend    { freq: "week",  interval: 1, weekdays: ["sat","sun"] }
+twice a week     { freq: "week",  interval: 1, times: 2 }
 every 2 weeks    { freq: "week",  interval: 2 }
 every month      { freq: "month", interval: 1 }
 ```
@@ -177,6 +178,8 @@ every month      { freq: "month", interval: 1 }
 `position` is text, sorted as text: the midpoint key between the two neighbours from `fractional-indexing` (`a0`, `a1` → `a0V`), so a move changes one row. Same neighbours give the same key; the `id` tie-break keeps order identical on every device. Keys only grow when tasks keep landing in the same gap; past 50 characters, re-key that one day or list.
 
 **Repeats.** Only real occurrences are stored. Future ones are *projected*: computed from `series` for display, and saved as a row the moment you touch one (edit, complete, move, delete). An occurrence's id is derived from `series_id + occurrence_on` (UUID v5), so two devices creating it make the same row. The generator skips any date that already has a row, including deleted or moved ones, so they never come back. Missed occurrences do not pile up: only the latest due one is created. Moving one changes `scheduled_on` and keeps `occurrence_on` and `series_id`. Changing "this and later" ends the series the day before and starts a new one; later occurrences already stored move to the new series with it, so none is made twice. Storing an occurrence is not itself undone (`storing` on an `Edit`): undo puts its values back and leaves the row.
+
+**Weekly goals** (`times`). `occurrence_on` numbers the turn instead of naming the day: Monday is the first turn of that week, Tuesday the second. `scheduled_on` is the day it was shown or done on. One turn is projected at a time, on today. So ids, sync and "this and later" work as for any repeat.
 
 **Rollover.** On open and at midnight, after a pull so it decides on fresh data (right away if offline): open tasks with `scheduled_on` before today move to today, above today's tasks, keeping their order, with `rolled_from` set the first time. Running it twice or on two devices gives the same result. If the last open was several days ago (4 or more, `AWAY_DAYS`), ask first: keep on today, or move to Someday.
 

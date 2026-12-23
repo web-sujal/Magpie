@@ -1,5 +1,5 @@
 import { v5 as uuidv5 } from 'uuid'
-import { addDays, type Day } from '../dates/dates'
+import { addDays, daysFrom, startOfWeek, type Day } from '../dates/dates'
 import { latestBefore, occursOn, type SeriesDates } from './rule'
 
 /** Fixed namespace so every device derives the same occurrence id. Never change it. */
@@ -10,23 +10,52 @@ export const occurrenceId = (seriesId: string, day: Day) => uuidv5(`${seriesId}:
 
 export type SeriesLike = SeriesDates & { id: string; text: string; deleted_at: string | null }
 
-/** `${series_id}|${occurrence_on}` for every stored occurrence, deleted or moved ones included. */
-export type TakenOccurrences = ReadonlySet<string>
 export const takenKey = (seriesId: string, day: Day) => `${seriesId}|${day}`
 
-export type Projection = { series_id: string; occurrence_on: Day; id: string }
+/** Every stored occurrence, deleted or moved ones included, by `takenKey`: true while it is still to do. */
+export type TakenOccurrences = ReadonlyMap<string, boolean>
+export const takenBy = (
+  rows: readonly { series_id: string | null; occurrence_on: Day | null; done_at: string | null; deleted_at?: string | null }[],
+): TakenOccurrences =>
+  new Map(
+    rows.flatMap((r) => (r.series_id && r.occurrence_on ? [[takenKey(r.series_id, r.occurrence_on), !r.done_at && !r.deleted_at]] : [])),
+  )
+
+/** An occurrence not stored yet. `day` is where it shows; for a weekly goal that is not its `occurrence_on`. */
+export type Projection = { series_id: string; occurrence_on: Day; id: string; day: Day }
+
+const projection = (s: SeriesLike, occurrence_on: Day, day = occurrence_on): Projection => ({
+  series_id: s.id,
+  occurrence_on,
+  id: occurrenceId(s.id, occurrence_on),
+  day,
+})
+
+/** The turns a weekly goal has in the week of `day`. */
+export const turnsIn = (s: SeriesDates, day: Day): Day[] => daysFrom(startOfWeek(day), 7).filter((d) => occursOn(s, d))
+
+/** The next turn of a weekly goal: one at a time, so none while another of that week is still to do. */
+const nextTurn = (s: SeriesLike, day: Day, taken: TakenOccurrences): Day | undefined => {
+  if (s.ends_on !== null && day > s.ends_on) return undefined
+  const turns = turnsIn(s, day)
+  return turns.some((d) => taken.get(takenKey(s.id, d))) ? undefined : turns.find((d) => !taken.has(takenKey(s.id, d)))
+}
 
 /**
  * Occurrences to show on `days` that are not stored yet.
  * Only today and later: past days show only what was really stored.
+ * A weekly goal stays on today until the week's turns are done, and waits on the Monday of later weeks.
  */
 export const project = (series: readonly SeriesLike[], days: readonly Day[], today: Day, taken: TakenOccurrences): Projection[] => {
   const out: Projection[] = []
   for (const day of days) {
     if (day < today) continue
     for (const s of series) {
-      if (s.deleted_at || !occursOn(s, day) || taken.has(takenKey(s.id, day))) continue
-      out.push({ series_id: s.id, occurrence_on: day, id: occurrenceId(s.id, day) })
+      if (s.deleted_at) continue
+      if (s.rule.times) {
+        const turn = day === today || day === startOfWeek(day) ? nextTurn(s, day, taken) : undefined
+        if (turn) out.push(projection(s, turn, day))
+      } else if (occursOn(s, day) && !taken.has(takenKey(s.id, day))) out.push(projection(s, day))
     }
   }
   return out
@@ -45,7 +74,8 @@ const continued = <T extends SeriesLike>(series: T, all: readonly T[]): T => {
 /**
  * Unfinished past days of repeats that no longer matter: today has one of its
  * own, or a later one was missed too. They stay on their day instead of
- * joining today, so "Gym" is never there twice.
+ * joining today, so "Gym" is never there twice. A weekly goal starts over each
+ * week, so what is left of an older week stays there.
  */
 export const replacedRepeats = (
   rows: readonly { id: string; series_id: string | null; occurrence_on: Day | null }[],
@@ -58,6 +88,10 @@ export const replacedRepeats = (
     const own = series.find((s) => s.id === series_id)
     if (!own || !on) continue
     const now = continued(own, series)
+    if (now.rule.times) {
+      if (startOfWeek(on) !== startOfWeek(today)) replaced.add(id)
+      continue
+    }
     const other = latest.get(now.id)
     if (!now.deleted_at && occursOn(now, today)) replaced.add(id)
     else if (!other || on > other.on) {
@@ -71,14 +105,15 @@ export const replacedRepeats = (
 /**
  * Missed repeats do not pile up: only the latest missed one is kept, and only
  * when today has no occurrence of its own. It is then stored and rolls over.
+ * A weekly goal is on today by itself, so it never has one.
  */
 export const missedToKeep = (series: readonly SeriesLike[], today: Day, taken: TakenOccurrences): Projection[] => {
   const out: Projection[] = []
   for (const s of series) {
-    if (s.deleted_at || occursOn(continued(s, series), today)) continue
+    if (s.deleted_at || s.rule.times || occursOn(continued(s, series), today)) continue
     const last = latestBefore(s, today)
     if (last && !taken.has(takenKey(s.id, last))) {
-      out.push({ series_id: s.id, occurrence_on: last, id: occurrenceId(s.id, last) })
+      out.push(projection(s, last))
     }
   }
   return out

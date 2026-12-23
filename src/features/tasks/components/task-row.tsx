@@ -181,8 +181,13 @@ const Meta = ({ item }: { item: Item }) => (
         {timeLabel(item.at_time)}
       </span>
     )}
-    {item.rolled_from && <span>from {WEEKDAY_LABEL[weekdayOf(item.rolled_from)]}</span>}
-    {item.repeats && <Repeat2 aria-label="Repeats" className="size-3.75" />}
+    {item.rolled_from && !item.turn && <span>from {WEEKDAY_LABEL[weekdayOf(item.rolled_from)]}</span>}
+    {item.repeats && (
+      <span className="flex items-center gap-1">
+        <Repeat2 aria-label="Repeats" className="size-3.75" />
+        {item.turn && (item.turn.of === 1 ? 'this week' : `${item.turn.nth} of ${item.turn.of}`)}
+      </span>
+    )}
     {item.steps.total > 0 && (
       <span className="flex items-center gap-1">
         <ListChecks aria-hidden className="size-3.75" />

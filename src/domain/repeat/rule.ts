@@ -3,8 +3,12 @@ import { addDays, addMonths, daysFrom, diffDays, parts, startOfWeek, WEEKDAYS, w
 
 export type Freq = 'day' | 'week' | 'month' | 'year'
 
-/** Missing parts come from `starts_on`: the weekday for weekly rules, the date for monthly and yearly ones. */
-export type RepeatRule = { freq: Freq; interval: number; weekdays?: Weekday[] }
+/**
+ * Missing parts come from `starts_on`: the weekday for weekly rules, the date for monthly and yearly ones.
+ * `times` makes it a weekly goal: that many times a week, on any day. Its first days of the week, from Monday,
+ * only number the turns ("1 of 2"); they are not the days to do it on.
+ */
+export type RepeatRule = { freq: Freq; interval: number; weekdays?: Weekday[]; times?: number }
 
 export type SeriesDates = { rule: RepeatRule; starts_on: Day; ends_on: Day | null }
 
@@ -22,7 +26,8 @@ export const occursOn = ({ rule, starts_on, ends_on }: SeriesDates, day: Day): b
     case 'day':
       return diffDays(starts_on, day) % interval === 0
     case 'week': {
-      const weekdays = rule.weekdays?.length ? rule.weekdays : [weekdayOf(starts_on)]
+      const fixed = rule.weekdays?.length ? rule.weekdays : [weekdayOf(starts_on)]
+      const weekdays = rule.times ? WEEKDAYS.slice(0, rule.times) : fixed
       if (!weekdays.includes(weekdayOf(day))) return false
       const weeks = diffDays(startOfWeek(starts_on), startOfWeek(day)) / 7
       return weeks % interval === 0
@@ -36,6 +41,13 @@ export const occursOn = ({ rule, starts_on, ends_on }: SeriesDates, day: Day): b
     }
   }
 }
+
+/** The occurrence a repeat begins with when its first one is on `day`. A weekly goal counts whole weeks. */
+export const firstOccurrence = (rule: RepeatRule, day: Day): Day => (rule.times ? startOfWeek(day) : day)
+
+/** Which turn of a weekly goal an occurrence is: the first of two. */
+export const turnOf = (rule: RepeatRule, occurrence: Day) =>
+  rule.times ? { nth: WEEKDAYS.indexOf(weekdayOf(occurrence)) + 1, of: rule.times } : null
 
 /** The date a typed repeat is pinned to: "the 5th", or "15 Jan". */
 export type Anchor = { date: number; month?: number }
@@ -102,6 +114,7 @@ export const describeRule = (rule: RepeatRule, starts_on?: Day): string => {
     case 'day':
       return every('day')
     case 'week': {
+      if (rule.times) return `${['Once', 'Twice'][rule.times - 1] ?? `${rule.times} times`} a week, any day`
       const days = rule.weekdays?.length ? rule.weekdays : starts_on ? [weekdayOf(starts_on)] : []
       const sorted = WEEKDAYS.filter((d) => days.includes(d))
       if (n === 1 && sameSet(sorted, ['mon', 'tue', 'wed', 'thu', 'fri'])) return 'Every weekday'

@@ -44,23 +44,31 @@ describe('occurrences', () => {
   })
 
   it('shows future ones only, never past days', () => {
-    const shown = project([weekend], ['2026-12-12', '2026-12-13', '2026-12-14'], '2026-12-13', new Set())
+    const shown = project([weekend], ['2026-12-12', '2026-12-13', '2026-12-14'], '2026-12-13', new Map())
     expect(shown.map((p) => p.occurrence_on)).toEqual(['2026-12-13'])
   })
 
   it('a deleted or moved occurrence never comes back', () => {
-    const taken = new Set([takenKey('s1', '2026-12-13')]) // moved to Monday, or deleted
+    const taken = new Map([[takenKey('s1', '2026-12-13'), false]]) // moved to Monday, or deleted
     expect(project([weekend], ['2026-12-13'], '2026-12-13', taken)).toEqual([])
   })
 
   it('keeps only the latest missed one, and none when today has its own', () => {
     const weekly = live('w', s({ freq: 'week', interval: 1, weekdays: ['sat'] }, '2026-10-03'))
     // Away for a month: only Sat 12 Dec is kept, not five Saturdays.
-    expect(missedToKeep([weekly], '2026-12-14', new Set()).map((p) => p.occurrence_on)).toEqual(['2026-12-12'])
+    expect(missedToKeep([weekly], '2026-12-14', new Map()).map((p) => p.occurrence_on)).toEqual(['2026-12-12'])
     // Done already: nothing to keep.
-    expect(missedToKeep([weekly], '2026-12-14', new Set([takenKey('w', '2026-12-12')]))).toEqual([])
+    expect(missedToKeep([weekly], '2026-12-14', new Map([[takenKey('w', '2026-12-12'), false]]))).toEqual([])
     // Daily: today has its own, so yesterday's is dropped.
     const daily = live('d', s({ freq: 'day', interval: 1 }, '2026-12-01'))
-    expect(missedToKeep([daily], '2026-12-14', new Set())).toEqual([])
+    expect(missedToKeep([daily], '2026-12-14', new Map())).toEqual([])
+  })
+
+  it('a weekly goal is on today and later Mondays, never on other days, and ends when it should', () => {
+    const goal = live('g', s({ freq: 'week', interval: 1, times: 2 }, '2026-12-07', '2026-12-23'))
+    const days = ['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-21', '2026-12-28']
+    expect(project([goal], days, '2026-12-10', new Map()).map((p) => p.day)).toEqual(['2026-12-10', '2026-12-14', '2026-12-21'])
+    expect(project([goal], ['2026-12-24'], '2026-12-24', new Map())).toEqual([])
+    expect(missedToKeep([goal], '2026-12-17', new Map())).toEqual([])
   })
 })

@@ -54,6 +54,30 @@ describe('tally', () => {
   })
 })
 
+describe('a weekly goal in the tally', () => {
+  const goal = {
+    id: 'g',
+    rule: { freq: 'week', interval: 1, times: 3 },
+    starts_on: '2026-12-07',
+    ends_on: null,
+    deleted_at: null,
+    created_at: '2026-12-01T09:00:00Z',
+  } as Series
+  const week = Array.from({ length: 7 }, (_, i) => addDays('2026-12-07', i))
+  const done = task({ series_id: 'g', occurrence_on: '2026-12-07', scheduled_on: '2026-12-10', done_at: 'x' })
+  const open = task({ series_id: 'g', occurrence_on: '2026-12-08', scheduled_on: '2026-12-11' })
+  const picked = (series: Series, today: Day) => tally([done, open], [series], week, today).map((d) => d.picked)
+
+  it('counts where it was done, and what is left only once the week is over', () => {
+    expect(picked(goal, '2026-12-13')).toEqual([0, 0, 0, 1, 0, 0, 0])
+    expect(picked(goal, '2026-12-14')).toEqual([0, 0, 0, 1, 0, 0, 2])
+  })
+
+  it('asks nothing of the week it was added in', () => {
+    expect(picked({ ...goal, created_at: '2026-12-10T09:00:00Z' }, '2026-12-14')).toEqual([0, 0, 0, 1, 0, 0, 0])
+  })
+})
+
 describe('dayLimit', () => {
   it('is the size after which days stop getting finished', () => {
     const history = days([...times(4, [3, 3]), ...times(4, [5, 4]), ...times(4, [6, 4]), ...times(4, [7, 4]), ...times(4, [9, 3])])

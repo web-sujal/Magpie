@@ -117,7 +117,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 ## Repeating tasks
 - Set in details, or typed while adding: `every day`, `every weekday`, `every weekend`, `every 2 weeks`, `every mon, thu`, `every month`. A hint shows what was understood before saving.
 - A typed repeat starts on its first real day: "every mon, thu" typed on a Tuesday starts on Thursday, and nothing lands on Tuesday. It can start and end: `every day starting monday until 31 dec`. `until march` is up to the end of February; `until end of march` is all of it.
-- Daily, weekdays, weekly (any days), monthly or yearly, with an interval. Details shows the next three dates.
+- Daily, weekdays, weekly (set days), monthly or yearly, with an interval. Details shows the next three dates.
+- **Weekly goals:** `twice a week`, `once a week`, `3x a week`, for things that matter weekly but not on which day (user, 2026-12-24: set days "never worked with me"). It stays on today, one turn at a time, with a quiet "1 of 2" ("this week" when it is only once). Ticking one brings the next, also on the same day. After the last it is gone until Monday, when it starts over; nothing carries over. Not doing it on a day is not a miss: Check-in counts what is left once the week is over, and never for the week it was added in. In details: Weekly, then "Any day". `every week` still means the same weekday.
 - Changing the repeat rule affects this one and later ones. Completing or deleting affects only this one.
 - **[change]** Moving one to another day moves only that one, and it stays part of the series. The mock detaches it.
 - **[change]** Renaming one asks: "Just this one" or "This and later ones".

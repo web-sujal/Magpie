@@ -170,6 +170,22 @@ describe('the daily notes', () => {
     expect(at('08:30', { tasks: [missed], series: [running], taken })).toEqual(fresh)
   })
 
+  it('counts a weekly goal today while turns are left, and never for tomorrow', () => {
+    const goal = {
+      id: '5d2f3f6e-1c57-4a53-9f43-0e6f6d1f1c12',
+      rule: { freq: 'week' as const, interval: 1, times: 1 },
+      starts_on: '2026-12-21',
+      ends_on: null,
+      text: 'Meditate',
+      at_time: null,
+      clocks: {},
+    }
+    expect(at('08:30', { tasks: [], series: [goal] })[0].body).toBe('Just one thing today: Meditate')
+    const done = task({ scheduled_on: '2026-12-21', done_at: 'x', series_id: goal.id, occurrence_on: '2026-12-21' })
+    expect(at('08:30', { tasks: [done], series: [goal] })[0].body).toBe('Nothing planned today. Enjoy the space.')
+    expect(at('21:30', { tasks: [], series: [goal] })[0].body).toBe('Whatever’s left can wait. Want to give tomorrow a little shape?')
+  })
+
   it('each comes once a day, and only while switched on', () => {
     expect(at('08:31', { sent: [`remindMorning:${TODAY}`] })).toEqual([])
     expect(at('08:30', { settings: settings(false, false) })).toEqual([])
