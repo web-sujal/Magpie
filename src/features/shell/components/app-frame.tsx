@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import ToastHost from '@/components/shared/toast-host'
 import WelcomeBack from '@/features/rollover/components/welcome-back'
 import { useRollover } from '@/features/rollover/hooks/useRollover'
@@ -15,6 +15,9 @@ import { useNotified } from '@/features/reminders/hooks/useNotified'
 import { useShared } from '@/features/someday/hooks/useShared'
 import { useKeepReminders } from '@/features/reminders/hooks/useReminders'
 import LiquidGlass from '@/components/shared/liquid-glass'
+import { useTheme } from '@/features/settings/hooks/useTheme'
+import { useTapHaptics } from '@/features/phone/hooks/useTapHaptics'
+import { paintStatusBar } from '@/lib/theme'
 import { useServiceWorker } from '@/lib/service-worker'
 import { usePersistedUI } from '../hooks/usePersistedUI'
 import { useToday } from '../hooks/useToday'
@@ -22,7 +25,7 @@ import PhoneFrame from '@/features/phone/components/phone-frame'
 import { usePhone } from '../hooks/useMedia'
 import Rail from './rail'
 
-/** Desktop: rail on the left, the page filling the rest. Phone: dock frame. Global dialogs and shortcuts either way. */
+/** Around every page, and it stays while pages change. Desktop: rail on the left, the page filling the rest. Phone: dock frame. Global dialogs and shortcuts either way. */
 const AppFrame = ({ children }: { children: ReactNode }) => {
   useShortcuts()
   usePersistedUI()
@@ -33,6 +36,9 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
   useShared()
   const welcome = useRollover(useToday(), pullFirst)
   const phone = usePhone()
+  const { choice } = useTheme()
+  useEffect(() => paintStatusBar(choice), [choice])
+  useTapHaptics()
   return (
     <>
       {phone ? (
