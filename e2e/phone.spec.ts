@@ -169,6 +169,61 @@ test('swiping sideways turns the day, and a short one does not', async ({ page }
   await expect(page.locator('section[data-place]')).toHaveCount(1)
 })
 
+test('swiping a task moves the task, never the day', async ({ page }) => {
+  await add(page, 'One', 'Two', 'Three')
+  const swipe = await finger(page)
+  const row = (task: string) => page.locator('[data-swipe-row]', { hasText: task })
+  const left = async (task: string, by: number) => {
+    const { y } = await middle(page, task)
+    await swipe({ x: 380, y }, { x: 380 - by, y }, { rest: 120 })
+  }
+
+  // A short swipe shows what can be done, one task at a time. A tap elsewhere puts it back.
+  await left('One', 130)
+  await expect(row('One').getByRole('button', { name: 'Move' })).toBeVisible()
+  await left('Two', 130)
+  await expect(row('Two').getByRole('button', { name: 'Delete' })).toBeVisible()
+  await expect(row('One').getByRole('button', { name: 'Move' })).toBeHidden()
+  await row('Two').getByRole('button', { name: 'Move' }).tap()
+  await page.getByRole('dialog', { name: 'Move to' }).getByRole('button', { name: 'Brain dump' }).tap()
+  await expect(page.getByText('Moved to Brain dump')).toBeVisible()
+  await expect(page.locator('[data-key] p')).toHaveText(['One', 'Three'])
+
+  // All the way deletes, and Undo brings it back.
+  await left('One', 340)
+  await expect(page.getByText('Task deleted')).toBeVisible()
+  await expect(page.locator('[data-key] p')).toHaveText(['Three'])
+  await page.getByRole('button', { name: 'Undo' }).tap()
+  await expect(page.locator('[data-key] p')).toHaveText(['One', 'Three'])
+  await expect(page.locator(`section[aria-label="${TODAY}"]`)).toBeVisible()
+
+  // Below the tasks the same swipe turns the day.
+  await swipe({ x: 380, y: 620 }, { x: 120, y: 620 })
+  await expect(page.locator('section[aria-label="2026-12-13"]')).toBeVisible()
+  await expect(page.locator('section[data-place]')).toHaveCount(1)
+})
+
+test('a chip is picked, and can be none again', async ({ page }) => {
+  await add(page, 'Water the plants')
+  const task = page.locator('[data-key]', { hasText: 'Water the plants' })
+  await task.tap()
+  await page.getByRole('toolbar').getByText('Details').tap()
+  await page.getByRole('button', { name: /Remind me/ }).tap()
+  const times = page.getByRole('radiogroup', { name: 'Usual times' })
+  await expect(times.getByRole('radio', { checked: true })).toHaveCount(0)
+  await times.getByRole('radio', { name: '5pm' }).tap()
+  await expect(times.getByRole('radio', { name: '5pm' })).toBeChecked()
+  await expect(page.getByRole('button', { name: /Remind me/ })).toContainText('5pm')
+  await page.getByRole('button', { name: 'Remove the time' }).tap()
+  await expect(times.getByRole('radio', { checked: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /Highlight/ }).tap()
+  await page.getByRole('radio', { name: 'Teal' }).tap()
+  await expect(page.getByRole('radio', { name: 'Teal' })).toBeChecked()
+  await page.getByRole('button', { name: 'Close details' }).tap()
+  await expect(task).toHaveClass(/bg-tertiary-container/)
+})
+
 test('back closes one thing at a time, and Days is the start', async ({ page }) => {
   await add(page, 'Water the plants')
   const task = page.locator('[data-key]', { hasText: 'Water the plants' })
