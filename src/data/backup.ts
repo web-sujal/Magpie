@@ -65,13 +65,15 @@ const SHAPE: Record<TableName, Record<string, Check>> = {
     occurrence_on: orNull(day),
     rolled_from: orNull(day),
     at_time: orNull(isTime),
+    missed_on: orNull((v) => Array.isArray(v) && v.every(isDay)),
+    settled_at_miss: orNull(Number.isInteger),
   },
   steps: { task_id: uuid, text, done: flag, position: text },
   links: { task_id: uuid, url: link, label: text, position: text },
   settings: { key: text, value: () => true },
 }
 
-const LATER_FIELDS = new Set(['at_time', 'steps', 'links'])
+const LATER_FIELDS = new Set(['at_time', 'steps', 'links', 'missed_on', 'settled_at_miss'])
 
 const readRow = (table: TableName, raw: unknown): BackupRow | null => {
   if (typeof raw !== 'object' || raw === null) return null
@@ -79,7 +81,7 @@ const readRow = (table: TableName, raw: unknown): BackupRow | null => {
   if (!uuid(row.id)) return null
   const fields: Record<string, unknown> = {}
   for (const [name, check] of Object.entries(SHAPE[table])) {
-    // Older files have no times, and no steps or links on their repeats.
+    // Older files have no times, no missed days, and no steps or links on their repeats.
     const value = LATER_FIELDS.has(name) ? (row[name] ?? null) : row[name]
     if (!check(value)) return null
     fields[name] = value

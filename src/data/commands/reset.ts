@@ -19,8 +19,13 @@ export const resetAll = (db: MagpieDB, ctx: Ctx = {}) =>
       const kept = new Set(starter.map((e) => e.id))
       const edits: Edit[] = []
       for (const table of CONTENT)
-        for (const row of await db.store(table).toArray())
-          if (!row.deleted_at && !kept.has(row.id)) edits.push({ table, id: row.id, fields: { deleted_at } })
+        for (const row of await db.store(table).toArray()) {
+          if (kept.has(row.id)) continue
+          // Starting over also clears what Check-in looks back on.
+          if (table === 'tasks' && (row.done_at || row.missed_on))
+            edits.push({ table, id: row.id, fields: { deleted_at, done_at: null, missed_on: null } })
+          else if (!row.deleted_at) edits.push({ table, id: row.id, fields: { deleted_at } })
+        }
       return [...edits, ...starter]
     },
     { ...ctx, label: 'Reset' },
