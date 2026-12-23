@@ -90,6 +90,7 @@ src/
 │   ├── dock/  settings/  composer/  auth/
 │   └── <feature>/components/  <feature>/hooks/
 ├── components/shared/   # Glass, ButtonGroup, Checkbox, Dialog: used by 2+ features
+├── components/react-bits/ # copied from React Bits and adapted: SpringCheck, JellyRadio, SwipeRow (licence inside)
 ├── lib/                 # cn(), env, ids
 ├── styles/tokens.css
 └── test/                # setup, fixtures, fake remote
@@ -192,6 +193,10 @@ every month      { freq: "month", interval: 1 }
 - Known limit: a reminder made offline is unknown to the server until that device is online again.
 
 **Back button (phone).** Each open layer (sheet, selection, open list, search) adds a history entry through `useBackLayer`; back pops the newest. Layers closed another way drop their entries in one step. Opening a page right after closing a layer goes through `afterLayers`, so the two do not race. `AppFrame` lives in `(app)/layout.tsx` and stays while pages change; Next keeps earlier pages hidden, so nothing in a page may assume it is the only one.
+
+**Motion.** What changes place goes through `glide` in `src/lib/motion.ts`: the way home is worked out once from motion's spring and handed to the browser as one animation of `translate`, so it stays smooth while React is busy, and a new glide starts from where the last one is, with its speed. Never measure an element's place while it moves without taking `offsetOf` off. Fingers use `hold` and `place` on the same value. `transform` belongs to dnd-kit. A CSS entrance animation must lose its class once played, or it plays again when React moves the row.
+
+**Whose swipe is it (phone).** A sideways swipe on a task is the row's (`react-bits/swipe-row`, marked `data-swipe-row`); anywhere else it is the pager's. Holding still for 280ms hands the finger to dnd-kit, and the row lets go. Up and down is always the browser's.
 
 **Export.** `/api/export` and a device-side export both write one JSON file of every table. The data is never stuck.
 
