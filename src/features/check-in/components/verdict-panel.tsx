@@ -52,7 +52,7 @@ const VerdictPanel = ({ checkIn }: { checkIn: CheckIn }) => {
     <section
       aria-label="Your week"
       className={cn(
-        'flex shrink-0 flex-col justify-between gap-7 rounded-b-[40px] px-5.5 pt-[calc(34px+env(safe-area-inset-top))] pb-7 transition-colors duration-260 ease-out lg:h-full lg:overflow-y-auto lg:rounded-[40px] lg:px-[clamp(28px,3.4vw,56px)] lg:pt-9 lg:pb-8',
+        'flex shrink-0 flex-col justify-between gap-7 rounded-[40px] px-5.5 pt-[calc(34px+env(safe-area-inset-top))] pb-7 transition-colors duration-260 ease-out lg:h-full lg:overflow-y-auto lg:px-[clamp(28px,3.4vw,56px)] lg:pt-9 lg:pb-8 phone:rounded-t-none',
         MOODS[mood],
       )}
     >

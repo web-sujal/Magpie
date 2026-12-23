@@ -47,7 +47,7 @@ const CheckInPage = () => {
           layoutScroll
           className="px-4 pt-11 pb-[calc(124px+env(safe-area-inset-bottom))] lg:min-h-0 lg:overflow-y-auto lg:px-1 lg:pt-8 lg:pb-16"
         >
-          <div className="grid max-w-155 gap-14">
+          <div className="mx-auto grid max-w-155 gap-14 lg:mx-0">
             <LayoutGroup>
               {week.verdict === 'first' ? (
                 <>
