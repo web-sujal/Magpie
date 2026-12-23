@@ -4,13 +4,15 @@ import { Minus, Plus } from '@/components/icons'
 import { parts, WEEKDAYS, weekdayOf, type Day, type Weekday } from '@/domain/dates/dates'
 import { describeRule, nextDates, type Freq, type RepeatRule } from '@/domain/repeat/rule'
 import type { Series } from '@/domain/tasks/types'
+import type { JellyItem } from '@/components/react-bits/jelly-radio'
 import { cn } from '@/lib/cn'
+import ChoiceChips, { PLAIN } from './choice-chips'
 
-const FREQS: { key: Freq; label: string }[] = [
-  { key: 'day', label: 'Daily' },
-  { key: 'week', label: 'Weekly' },
-  { key: 'month', label: 'Monthly' },
-  { key: 'year', label: 'Yearly' },
+const FREQS: (JellyItem & { value: Freq })[] = [
+  { ...PLAIN, value: 'day', label: 'Daily' },
+  { ...PLAIN, value: 'week', label: 'Weekly' },
+  { ...PLAIN, value: 'month', label: 'Monthly' },
+  { ...PLAIN, value: 'year', label: 'Yearly' },
 ]
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const SHORT: Record<Weekday, string> = { mon: 'M', tue: 'T', wed: 'W', thu: 'T', fri: 'F', sat: 'S', sun: 'S' }
@@ -30,22 +32,12 @@ const RepeatEditor = ({ series, day, onChange }: Props) => {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="choices flex flex-wrap gap-1" role="group" aria-label="How often">
-        {FREQS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={rule?.freq === f.key}
-            onClick={() => set({ freq: f.key, weekdays: f.key === 'week' ? rule?.weekdays : undefined })}
-            className={cn(
-              'h-9 rounded-full px-3.5 text-[13px] font-bold',
-              rule?.freq === f.key ? 'bg-primary text-on-primary' : 'bg-surface-high hover:bg-surface-highest',
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <ChoiceChips
+        label="How often"
+        items={FREQS}
+        value={rule?.freq ?? null}
+        onChange={(freq) => set({ freq: freq as Freq, weekdays: freq === 'week' ? rule?.weekdays : undefined })}
+      />
 
       {rule && (
         <div className="flex items-center gap-2 text-[14px] font-semibold">

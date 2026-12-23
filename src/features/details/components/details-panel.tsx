@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn'
 import type { DetailChanges } from '@/data/commands/repeat'
 import { useDetails } from '../hooks/useDetails'
 import { useDetailsActions } from '../hooks/useDetailsActions'
+import ChoiceChips from './choice-chips'
 import Notes from './notes'
 import OptionRow from './option-row'
 import RepeatEditor, { repeatLabel } from './repeat-editor'
@@ -32,6 +33,17 @@ import TimeEditor from './time-editor'
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const HIGHLIGHT_NAME: Record<Highlight, string> = { red: 'Red', amber: 'Amber', blue: 'Blue', teal: 'Teal' }
+
+/** Each keeps its own colour; a ring says which is picked. */
+const HIGHLIGHT_CHOICES = [
+  { value: 'none', label: 'None', className: 'bg-surface-high', activeClassName: 'bg-text text-bg' },
+  ...HIGHLIGHTS.map((h) => ({
+    value: h,
+    label: HIGHLIGHT_NAME[h],
+    className: HIGHLIGHT_CLASS[h],
+    activeClassName: cn(HIGHLIGHT_CLASS[h], 'shadow-[inset_0_0_0_2px_currentcolor]'),
+  })),
+]
 
 const UNCHANGED: DetailChanges = { notes: false, highlight: false, steps: [], links: [] }
 
@@ -339,31 +351,12 @@ const Panel = () => {
               open={rows.highlight}
               onToggle={() => set({ detailsRows: { ...rows, highlight: !rows.highlight } })}
             >
-              <div className="choices flex gap-1.5" role="group" aria-label="Highlight">
-                <button
-                  type="button"
-                  aria-pressed={!task.highlight}
-                  onClick={() => edit({ highlight: null })}
-                  className={cn('h-9 rounded-full px-3.5 text-[13px] font-bold', !task.highlight ? 'bg-text text-bg' : 'bg-surface-high')}
-                >
-                  None
-                </button>
-                {HIGHLIGHTS.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    aria-pressed={task.highlight === h}
-                    onClick={() => edit({ highlight: h })}
-                    className={cn(
-                      'h-9 rounded-full px-3.5 text-[13px] font-bold outline-2 outline-offset-1',
-                      HIGHLIGHT_CLASS[h],
-                      task.highlight === h ? 'outline-current' : 'outline-transparent',
-                    )}
-                  >
-                    {HIGHLIGHT_NAME[h]}
-                  </button>
-                ))}
-              </div>
+              <ChoiceChips
+                label="Highlight"
+                items={HIGHLIGHT_CHOICES}
+                value={task.highlight ?? 'none'}
+                onChange={(h) => edit({ highlight: HIGHLIGHTS.find((known) => known === h) ?? null })}
+              />
             </OptionRow>
           </div>
         </div>
