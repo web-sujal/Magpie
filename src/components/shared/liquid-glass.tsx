@@ -33,9 +33,14 @@ const LiquidGlass = ({ target }: { target: string }) => {
       clearTimeout(timer)
       timer = window.setTimeout(draw, last ? 120 : 0)
     })
+    let seen: HTMLElement | null = null
     const watch = () => {
       const bar = document.querySelector<HTMLElement>(target)
-      if (bar) ro.observe(bar)
+      // Only a new bar: observing the same one again would measure it on every change anywhere on the page.
+      if (!bar || bar === seen) return
+      if (seen) ro.unobserve(seen)
+      seen = bar
+      ro.observe(bar)
     }
     watch()
     const mo = new MutationObserver(watch)

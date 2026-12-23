@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
-import { glide } from '@/lib/motion'
+import { glide, offsetOf } from '@/lib/motion'
 import type { SomedaySize } from '@/features/shell/store'
 
 /** Full size is another page, so the panel is a new element there: remember where the last one was, briefly. */
 const HANDOVER_MS = 300
 let last: { top: number; at: number } | null = null
+
+/** Where its top edge belongs, also while it is still gliding there. */
+const topOf = (el: HTMLElement) => el.getBoundingClientRect().top - offsetOf(el).y
 
 /** Someday slides between hidden, half and full from wherever its top edge was, including where a drag let go. */
 export const useDockGlide = (size: SomedaySize, dragging: boolean) => {
@@ -15,7 +18,7 @@ export const useDockGlide = (size: SomedaySize, dragging: boolean) => {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const seen = new ResizeObserver(() => (last = { top: el.getBoundingClientRect().top, at: Infinity }))
+    const seen = new ResizeObserver(() => (last = { top: topOf(el), at: Infinity }))
     seen.observe(el)
     return () => {
       seen.disconnect()
@@ -26,7 +29,7 @@ export const useDockGlide = (size: SomedaySize, dragging: boolean) => {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || dragging || !last || performance.now() - last.at > HANDOVER_MS) return
-    const by = last.top - el.getBoundingClientRect().top
+    const by = last.top - topOf(el)
     if (Math.abs(by) > 1) glide(el, { y: by })
   }, [size, dragging])
 

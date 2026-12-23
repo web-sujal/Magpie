@@ -1,8 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { glide } from '@/lib/motion'
 
-/** Rows travelling further than this pass over others, so they start faint to keep the text readable. */
+/** Rows travelling further than this pass over others. */
 const FAR = 60
+
+/** The rows and where they belong, also while they are still gliding there: offsetTop does not count `translate`. */
+const places = (list: HTMLElement | null, ids: string[]) =>
+  new Map(([...(list?.children ?? [])] as HTMLElement[]).map((row, i) => [ids[i], { row, top: row.offsetTop }]))
+const topsOf = (at: ReturnType<typeof places>) => new Map([...at].map(([id, { top }]) => [id, top]))
 
 /**
  * When rows change place (ticked, moved, undone, one added above), they glide there instead of jumping.
@@ -12,18 +17,28 @@ const FAR = 60
 export const useReorderGlide = (ids: string[], order: string, still: boolean) => {
   const ref = useRef<HTMLDivElement>(null)
   const tops = useRef(new Map<string, number>())
+  const now = useRef(ids)
 
   useLayoutEffect(() => {
-    const rows = [...(ref.current?.children ?? [])] as HTMLElement[]
-    const next = new Map(rows.map((row, i) => [ids[i], row.offsetTop]))
-    rows.forEach((row, i) => {
-      const from = tops.current.get(ids[i])
-      const by = from === undefined ? 0 : from - row.offsetTop
-      if (by && !still) glide(row, { y: by, opacity: Math.abs(by) > FAR ? 0.35 : 1 })
-    })
-    tops.current = next
+    now.current = ids
+    const at = places(ref.current, ids)
+    for (const [id, { row, top }] of at) {
+      const by = (tops.current.get(id) ?? top) - top
+      if (by && !still) glide(row, { y: by, faint: Math.abs(by) > FAR })
+    }
+    tops.current = topsOf(at)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `order` covers `ids` (a new array each render); `still` only matters when it changes
   }, [order])
+
+  // Rows also move without being reordered: text that wraps, a row folding away, a narrower window. Without this the
+  // next glide would start from a place they left long ago.
+  useLayoutEffect(() => {
+    const list = ref.current
+    if (!list || typeof ResizeObserver === 'undefined') return
+    const seen = new ResizeObserver(() => (tops.current = topsOf(places(list, now.current))))
+    seen.observe(list)
+    return () => seen.disconnect()
+  }, [])
 
   return ref
 }
