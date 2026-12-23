@@ -26,6 +26,7 @@ import Calendar from '@/components/shared/calendar'
 import Dialog from '@/components/shared/dialog'
 import { useTheme } from '@/features/settings/hooks/useTheme'
 import MoveSheet from '@/features/phone/components/move-sheet'
+import SearchView from '@/features/phone/components/search-view'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
@@ -50,7 +51,7 @@ type Entry = {
   run: () => void | Promise<unknown>
 }
 
-/** Blurred backdrop. Finds tasks, runs commands, adds what was typed, or moves the selected task (a sheet on the phone). */
+/** Blurred backdrop. Finds tasks, runs commands, adds what was typed, or moves the selected task. The phone has a search page and a sheet instead. */
 const CommandMenu = () => {
   const open = useUI((s) => s.commandOpen)
   const moving = useUI((s) => (s.commandMode === 'move' ? s.selection : null))
@@ -58,7 +59,8 @@ const CommandMenu = () => {
   const phone = usePhone()
   const close = () => set({ commandOpen: false })
   if (!open) return null
-  return phone && moving ? <MoveSheet selection={moving} onClose={close} /> : <Menu close={close} />
+  if (!phone) return <Menu close={close} />
+  return moving ? <MoveSheet selection={moving} onClose={close} /> : <SearchView onClose={close} />
 }
 
 const Menu = ({ close }: { close: () => void }) => {
@@ -71,7 +73,6 @@ const Menu = ({ close }: { close: () => void }) => {
   const set = useUI((s) => s.set)
   const [, setSomedaySize] = useSomedaySize()
   const moveTo = useMoveTo()
-  const phone = usePhone()
   const typed = useTyped(today)
   const query = typed.value
   // null until an arrow or the mouse picks one: Enter then takes the best match.
@@ -99,8 +100,7 @@ const Menu = ({ close }: { close: () => void }) => {
     if ('day' in place) {
       set({ start: place.day === today ? null : place.day, selection })
       router.push('/')
-    } else if (phone) set({ selection, details: selection })
-    else {
+    } else {
       const tab = results?.destinations.find((l) => l.id === place.listId)?.tabId
       setSomedaySize('half', { selection, ...(tab ? { lastTab: tab } : {}) })
     }
