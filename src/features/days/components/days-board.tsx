@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 
 import { daysFrom } from '@/domain/dates/dates'
 import Header from '@/features/shell/components/header'
+import { useDimmed } from '@/features/shell/hooks/useDimmed'
 import { useNarrowDesktop } from '@/features/shell/hooks/useMedia'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI, type DaysShown } from '@/features/shell/store'
@@ -16,6 +17,7 @@ import DayStrip from './day-strip'
 const DaysBoard = ({ compact = false }: { compact?: boolean }) => {
   const today = useToday()
   const narrow = useNarrowDesktop()
+  const dimmed = useDimmed()
   const maxDays: DaysShown = narrow ? 3 : 5
   const daysShown = Math.min(
     useUI((s) => s.daysShown),
@@ -63,7 +65,12 @@ const DaysBoard = ({ compact = false }: { compact?: boolean }) => {
             // Its own place in the grid, so days that stay on screen do not shuffle while a new one loads.
             const at = days.indexOf(view.day)
             return (
-              <div key={view.day} className="row-start-1 flex min-h-0 flex-col" style={{ gridColumnStart: at + 1 }}>
+              <div
+                key={view.day}
+                data-theme={dimmed ? 'light' : undefined}
+                className="row-start-1 flex min-h-0 flex-col"
+                style={{ gridColumnStart: at + 1 }}
+              >
                 <DayColumn view={view} today={today} order={at} wide={daysShown < 5} />
               </div>
             )

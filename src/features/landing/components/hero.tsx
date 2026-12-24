@@ -1,7 +1,10 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
+import ExternalLink from '@/components/shared/external-link'
+import GithubMark from '@/components/shared/github-mark'
 import Logo from '@/components/shared/logo'
 import BrowserOnly from '@/lib/browser-only'
+import { REPO } from '@/lib/repo'
 import { InstallButton, StartButton } from './actions'
 import { LeavingBird } from './bird'
 import TryIt from './try-it'
@@ -14,12 +17,21 @@ const Hero = () => (
           <Logo className="h-9 [&_circle]:fill-current" />
           Magpie
         </span>
-        <Link
-          href="/"
-          className="inline-flex h-11 items-center rounded-[22px] bg-black/18 px-5 text-[15px] font-bold transition-morph hover:rounded-[14px] focus-visible:outline-current"
-        >
-          <span>Open Magpie</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <ExternalLink
+            href={REPO}
+            aria-label="Magpie on GitHub"
+            className="grid size-11 place-items-center rounded-[22px] bg-black/18 transition-morph hover:rounded-[14px] focus-visible:outline-current max-[350px]:hidden"
+          >
+            <GithubMark className="size-5.5" />
+          </ExternalLink>
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center rounded-[22px] bg-black/18 px-5 text-[15px] font-bold transition-morph hover:rounded-[14px] focus-visible:outline-current max-sm:px-4"
+          >
+            <span>Open Magpie</span>
+          </Link>
+        </div>
       </header>
 
       <h1 className="pt-6 font-display text-[clamp(56px,8.1vw,104px)] leading-[0.92] font-extrabold tracking-[-0.035em] lg:pt-3">

@@ -36,7 +36,7 @@ test('keyboard only', async ({ page }) => {
   await expect(today(page).locator('[data-key]')).toHaveCount(2)
   await page.keyboard.press('Escape')
   await page.keyboard.press('j')
-  await expect(page.locator('[aria-selected=true], [data-selected=true]')).toHaveCount(1)
+  await expect(page.locator('[data-key][data-selected=true]')).toHaveCount(1)
   await page.keyboard.press('Shift+L')
   await expect(page.locator(`section[aria-label="2026-12-13"] [data-key]`)).toHaveCount(1)
   await page.keyboard.press('Control+z')

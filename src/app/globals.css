@@ -123,6 +123,18 @@ html {
   --surface-high: var(--today-fill);
 }
 
+/* Around a single day (.dimmed) the rail, the header and Someday are out of focus. Each one sharpens while it is
+   in use: pointed at, reached by keyboard, its menu open, one of its tasks selected, or a task being dragged.
+   Only with a mouse: on touch there is no pointing first. */
+@media (hover: hover) {
+  .recedes {
+    transition: filter 180ms var(--ease-out);
+  }
+  .dimmed:not(:has([data-lifted])) .recedes:not(:hover, :has(:focus-visible, [aria-expanded='true'], [data-key][data-selected='true'])) {
+    filter: blur(5px);
+  }
+}
+
 /* A list that scrolls fades out at its lower edge instead of being cut through a line of text. */
 .scroll-fade {
   mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);

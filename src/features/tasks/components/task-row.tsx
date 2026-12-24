@@ -75,6 +75,7 @@ const TaskRow = ({
     return (
       <div
         data-key={item.id}
+        data-selected={selected}
         onClick={onSelect}
         onAnimationEnd={fresh.onAnimationEnd}
         className={cn(
@@ -124,6 +125,7 @@ const TaskRow = ({
   return (
     <div
       data-key={item.id}
+      data-selected={selected}
       onClick={onSelect}
       onAnimationEnd={fresh.onAnimationEnd}
       className={cn(

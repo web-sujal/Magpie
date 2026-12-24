@@ -1,6 +1,9 @@
 'use client'
 
-import { ChevronLeft } from '@/components/icons'
+import { ArrowRight, ChevronLeft } from '@/components/icons'
+import ExternalLink from '@/components/shared/external-link'
+import GithubMark from '@/components/shared/github-mark'
+import Logo from '@/components/shared/logo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Switch from '@/components/shared/switch'
@@ -12,6 +15,7 @@ import { NAV, useNavItems } from '@/features/shell/nav'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
+import { REPO } from '@/lib/repo'
 import type { Theme } from '@/lib/theme'
 import ResetData from './reset-data'
 import RestoreData from './restore-data'
@@ -76,6 +80,19 @@ const DeviceSwitch = ({ kind, label, hint }: { kind: 'sound' | 'haptics'; label:
     </label>
   )
 }
+
+const ABOUT_ROW =
+  'group -mx-2 flex min-h-14 items-center gap-3 rounded-row px-2 transition-morph hover:bg-surface-high active:bg-surface-high'
+
+const AboutText = ({ label, hint }: { label: string; hint: string }) => (
+  <>
+    <span className="flex-1">
+      <span className="block text-[15px] font-semibold">{label}</span>
+      <span className="block text-[13px] text-text-muted">{hint}</span>
+    </span>
+    <ArrowRight className="size-5 text-text-muted transition-transform duration-160 ease-out group-hover:translate-x-0.5" />
+  </>
+)
 
 /** Account, dock items, theme and details position. Plain words; later options go here too. */
 const SettingsPage = () => {
@@ -174,6 +191,19 @@ const SettingsPage = () => {
             </button>
             <RestoreData />
             <ResetData />
+          </div>
+        </Section>
+
+        <Section title="About">
+          <div className="flex flex-col gap-1">
+            <Link href="/landing-page" className={ABOUT_ROW}>
+              <Logo className="w-6 text-secondary" />
+              <AboutText label="What Magpie can do" hint="The tour, with everything to try." />
+            </Link>
+            <ExternalLink href={REPO} className={ABOUT_ROW}>
+              <GithubMark className="size-6" />
+              <AboutText label="Magpie on GitHub" hint="Open source. Leave a star if you like it." />
+            </ExternalLink>
           </div>
         </Section>
       </div>

@@ -117,6 +117,7 @@ const DragLayer = ({ children }: { children: ReactNode }) => {
 /** The row in your hand: the same row, lifted off the page. dnd-kit gives it the size of the one it left. */
 const Lifted = ({ item, aside }: { item: Item; aside: boolean }) => (
   <div
+    data-lifted
     className={cn(
       'flex h-full rotate-[0.8deg] animate-lift cursor-grabbing items-start gap-3 rounded-row px-2 py-1.75 shadow-[0_14px_30px_-10px_rgb(40_20_10/0.38)] [@media(hover:none)]:py-3',
       item.highlight ? HIGHLIGHT_CLASS[item.highlight] : 'bg-bg',

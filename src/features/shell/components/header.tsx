@@ -46,7 +46,7 @@ const Header = ({ days, today, maxDays, onNewTask }: Props) => {
   const go = (delta: number) => set({ start: addDays(start, delta) === today ? null : addDays(start, delta) })
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-4 max-[1320px]:gap-x-3">
+    <header className="recedes flex flex-wrap items-center gap-x-4 gap-y-3 pb-4 max-[1320px]:gap-x-3">
       <div className="mr-auto">
         <h1 className="font-display text-[34px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap max-[1320px]:text-[28px]">
           <button

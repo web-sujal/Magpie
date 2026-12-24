@@ -40,6 +40,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - Task highlights: red, amber, blue, teal, using the primary, amber, secondary and tertiary containers.
 - Primary: the year, today, New task, active tab, selected chips, selection and ticks. Active view and theme use the primary container, so New task is the only solid red in the toolbar; Someday size and weekdays use secondary.
 - On today's column, muted text, outlines and quiet fills are mixed with primary (`.on-today`), because the paper greys look muddy on pink.
+- **One day at a time, light theme:** everything around the day's card is dimmed to a dusty rose, today's pink turned down (`.dimmed` in tokens.css), the installed app's title bar too, and the rail, header and Someday are blurred, so only the day is bright and sharp. Each of them sharpens while it is pointed at, used by keyboard, or a task is dragged. No blur on touch screens. Not on the phone, and not in the dark theme.
 - Follow the system theme at first, then remember the user's choice.
 
 ## Type
@@ -183,7 +184,7 @@ Single keys never fire while typing.
 - Nothing may depend on hover where there is no mouse.
 
 ## Settings
-A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data. Later options go here too.
+A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (links to the landing page and GitHub). Later options go here too.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
 - **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.
