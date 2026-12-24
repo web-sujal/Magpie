@@ -1,6 +1,7 @@
 import { InstallButton, StartButton } from './actions'
 import { ReturningBird } from './bird'
 import Field, { Heading, Lead } from './field'
+import StarUs from './star-us'
 
 const STEPS = [
   ['iPhone or iPad', 'In Safari, tap Share, then Add to Home Screen.'],
@@ -30,6 +31,7 @@ const Closing = () => (
           </div>
         ))}
       </dl>
+      <StarUs />
       <p className="mt-10 text-[15px] font-medium">Magpie, a calm daily planner.</p>
     </div>
   </Field>
