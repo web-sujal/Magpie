@@ -12,7 +12,7 @@ const Rail = () => {
   const path = usePathname()
   const { items } = useNavItems()
   return (
-    <nav aria-label="Main" className="flex w-24 shrink-0 flex-col items-center gap-2 py-6">
+    <nav aria-label="Main" className="recedes flex w-24 shrink-0 flex-col items-center gap-2 py-6">
       <Logo className="mb-4 w-11 text-secondary" />
       {items.map(({ href, label, icon: Icon }) => {
         const active = path === href

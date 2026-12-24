@@ -17,9 +17,11 @@ import { useKeepReminders } from '@/features/reminders/hooks/useReminders'
 import LiquidGlass from '@/components/shared/liquid-glass'
 import { useTheme } from '@/features/settings/hooks/useTheme'
 import { useTapHaptics } from '@/features/phone/hooks/useTapHaptics'
+import { cn } from '@/lib/cn'
 import { paintStatusBar } from '@/lib/theme'
 import { useServiceWorker } from '@/lib/service-worker'
 import { usePersistedUI } from '../hooks/usePersistedUI'
+import { useDimmed } from '../hooks/useDimmed'
 import { useToday } from '../hooks/useToday'
 import PhoneFrame from '@/features/phone/components/phone-frame'
 import { usePhone } from '../hooks/useMedia'
@@ -37,14 +39,17 @@ const AppFrame = ({ children }: { children: ReactNode }) => {
   const welcome = useRollover(useToday(), pullFirst)
   const phone = usePhone()
   const { choice } = useTheme()
-  useEffect(() => paintStatusBar(choice), [choice])
+  const dimmed = useDimmed()
+  useEffect(() => paintStatusBar(choice, dimmed), [choice, dimmed])
   useTapHaptics()
   return (
     <>
       {phone ? (
         <PhoneFrame>{children}</PhoneFrame>
       ) : (
-        <div className="flex h-dvh overflow-hidden">
+        <div
+          className={cn('flex h-dvh overflow-hidden transition-[background-color] duration-180 ease-out', dimmed && 'dimmed bg-(--dim)')}
+        >
           <Rail />
           <main className="flex min-w-0 flex-1 flex-col gap-3 py-5 pr-5">{children}</main>
           <TaskToolbar />

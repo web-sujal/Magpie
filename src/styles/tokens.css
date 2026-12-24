@@ -118,6 +118,20 @@
   --todo: #5f5a50;
 }
 
+/* One day on the light theme: everything around its card takes today's pink, turned down (app-frame). The card
+   itself sets data-theme='light' and keeps the colours above. Menus and lifted rows keep the paper background. */
+.dimmed {
+  --dim: #cdaea2;
+  --surface-low: #d4b8ad;
+  --surface: #c5a498;
+  --surface-high: #bf9d91;
+  --surface-highest: #b38f82;
+  --text-muted: #4d332c;
+  --outline: #7a594f;
+  --outline-faint: #aa897d;
+  --primary-container: var(--today);
+}
+
 /* The app icon's own colour (public/icons/icon.svg), the same in both themes. */
 :root {
   --brand: #b9583f;

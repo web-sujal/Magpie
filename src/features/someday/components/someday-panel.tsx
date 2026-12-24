@@ -57,7 +57,7 @@ const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React
     <section
       ref={panel}
       aria-label="Someday"
-      className={cn('relative flex min-h-0 flex-col rounded-someday bg-surface', size === 'hidden' ? 'flex-none' : 'flex-1')}
+      className={cn('recedes relative flex min-h-0 flex-col rounded-someday bg-surface', size === 'hidden' ? 'flex-none' : 'flex-1')}
     >
       {onDragEdge && (
         <div
