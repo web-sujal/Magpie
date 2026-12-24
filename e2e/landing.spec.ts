@@ -10,3 +10,12 @@ test('a task typed on the landing page lands on its day, and the button opens th
   await page.getByRole('link', { name: 'Start planning' }).first().click()
   await expect(page).toHaveURL('/')
 })
+
+test('a shared link has a picture, from both addresses', async ({ page, request }) => {
+  for (const url of ['/', '/landing-page']) {
+    await page.goto(url)
+    const picture = await page.locator('meta[property="og:image"]').getAttribute('content')
+    const { pathname, search } = new URL(picture!)
+    expect((await request.get(pathname + search)).headers()['content-type']).toBe('image/png')
+  }
+})
