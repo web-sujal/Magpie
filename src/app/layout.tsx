@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google'
 import { BACKGROUND, themeScript } from '@/lib/theme'
+import { PITCH, SITE, TAGLINE } from '@/lib/site'
 import './globals.css'
 
 // next/font downloads these at build time and serves them from our own origin,
@@ -9,8 +10,11 @@ const bricolage = Bricolage_Grotesque({ variable: '--font-bricolage', subsets: [
 const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'] })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: 'Magpie',
-  description: 'A calm daily planner.',
+  description: PITCH,
+  openGraph: { title: TAGLINE, description: PITCH, siteName: 'Magpie', type: 'website' },
+  twitter: { card: 'summary_large_image' },
   // Listing any icon here turns off Next's own link to app/icon.svg, so it is listed too. The PNG is for browsers without SVG icons.
   icons: {
     icon: [

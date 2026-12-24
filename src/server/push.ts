@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { sendNotification, WebPushError } from 'web-push'
+import { SITE } from '@/lib/site'
 import type { PushPort } from './ports'
 
 /**
@@ -18,7 +19,7 @@ export const sendPush: PushPort = async (to, message, { tag, ttlMinutes }) => {
   if (!publicKey || !privateKey) throw new Error('Push keys are not set')
   try {
     await sendNotification({ endpoint: to.endpoint, keys: { p256dh: to.p256dh, auth: to.auth } }, JSON.stringify(message), {
-      vapidDetails: { subject: 'https://magpie.websujal.com', publicKey, privateKey },
+      vapidDetails: { subject: SITE, publicKey, privateKey },
       TTL: ttlMinutes * 60,
       // Wakes a sleeping phone. Without it Android may hold the message until the screen is on.
       urgency: 'high',

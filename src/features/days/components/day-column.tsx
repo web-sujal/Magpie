@@ -8,6 +8,7 @@ import { placeKey } from '@/features/tasks/hooks/drop'
 import { useDropTarget } from '@/features/tasks/hooks/useDropTarget'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import type { DayView } from '../hooks/useDays'
+import { useNewHere } from '../hooks/useNewHere'
 import EmptyDay from './empty-day'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -23,6 +24,9 @@ const subLabel = (day: Day, today: Day) => {
 
 /** The last open task can be ticked at breakfast, so the send-off follows the clock. */
 const restOfDay = () => (new Date().getHours() < 17 ? 'day' : 'evening')
+
+/** The one thing worth knowing on a first visit: the date can be typed. */
+const FIRST_HINT = 'Type it how you’d say it, like “Call mum tomorrow at 6pm”.'
 
 const DayColumn = ({
   view,
@@ -40,6 +44,7 @@ const DayColumn = ({
 }) => {
   const actions = useTaskActions()
   const isToday = view.day === today
+  const newHere = useNewHere()
   const empty = view.open.length === 0 && view.done.length === 0
   const { setNodeRef: dropRef, isOver } = useDropTarget({ day: view.day }, view.open.length)
 
@@ -82,7 +87,11 @@ const DayColumn = ({
       </header>
 
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-1', phone ? 'pb-40' : 'scroll-fade pb-4.5')}>
-        {empty ? <EmptyDay active={isOver} /> : <TaskList view={view} place={{ day: view.day }} order={order} />}
+        {empty ? (
+          <EmptyDay active={isOver} hint={isToday && newHere ? FIRST_HINT : undefined} />
+        ) : (
+          <TaskList view={view} place={{ day: view.day }} order={order} />
+        )}
         {isToday && view.open.length === 0 && view.done.length > 0 && (
           <p className="animate-rise px-2 pt-5 font-display text-[16px] leading-snug font-bold text-balance">
             That&apos;s everything. Go enjoy your {restOfDay()}.

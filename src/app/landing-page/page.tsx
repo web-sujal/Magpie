@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
+import { TAGLINE } from '@/lib/site'
 import LandingPage from '@/features/landing/components/landing-page'
 
-const title = 'Magpie, a calm daily planner'
-const description = 'Type a task the way you’d say it and it lands on the right day. Free, works offline, no account needed.'
-
-export const metadata: Metadata = { title, description, openGraph: { title, description, type: 'website' } }
+export const metadata: Metadata = { title: TAGLINE }
 
 const Page = () => <LandingPage />
 

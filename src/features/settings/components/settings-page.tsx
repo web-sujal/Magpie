@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, ChevronLeft } from '@/components/icons'
+import { ArrowRight, Chat, ChevronLeft } from '@/components/icons'
 import ExternalLink from '@/components/shared/external-link'
 import GithubMark from '@/components/shared/github-mark'
 import Logo from '@/components/shared/logo'
@@ -15,7 +15,7 @@ import { NAV, useNavItems } from '@/features/shell/nav'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
-import { REPO } from '@/lib/repo'
+import { FEEDBACK, REPO } from '@/lib/repo'
 import type { Theme } from '@/lib/theme'
 import ResetData from './reset-data'
 import RestoreData from './restore-data'
@@ -200,6 +200,10 @@ const SettingsPage = () => {
               <Logo className="w-6 text-secondary" />
               <AboutText label="What Magpie can do" hint="The tour, with everything to try." />
             </Link>
+            <ExternalLink href={FEEDBACK} className={ABOUT_ROW}>
+              <Chat className="size-6" />
+              <AboutText label="Tell me what’s annoying" hint="Or what’s missing. Opens on GitHub." />
+            </ExternalLink>
             <ExternalLink href={REPO} className={ABOUT_ROW}>
               <GithubMark className="size-6" />
               <AboutText label="Magpie on GitHub" hint="Open source. Leave a star if you like it." />

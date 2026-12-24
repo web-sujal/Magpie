@@ -10,6 +10,7 @@ const ICONS = {
   Clock: 'schedule',
   CalendarDays: 'calendar_month',
   CalendarToday: 'today',
+  Chat: 'chat_bubble',
   Check: 'check',
   CheckCircle: 'check_circle',
   ChevronDown: 'keyboard_arrow_down',

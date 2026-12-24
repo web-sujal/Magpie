@@ -80,7 +80,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **Day header:** date, weekday, and how far off it is (Today, Tomorrow, In 3 days; the month past two weeks).
 - **Days:** 1, 3 or 5 columns. Seven is left out because the columns get too thin.
 - Today's column is 1.35 times as wide as the others.
-- **Empty day:** full-size star blob in neutral colours, only "A quiet day" below. It takes colour only while a task is dragged over it; the whole column accepts the drop and gets an outline.
+- **Empty day:** full-size star blob in neutral colours, only "A quiet day" below. It takes colour only while a task is dragged over it; the whole column accepts the drop and gets an outline. Until the first task is ever written, today also says how to write one: "Type it how you'd say it, like “Call mum tomorrow at 6pm”."
 - **Add a task** is plain text until hover or focus.
 - **Someday:** tabs, each holding lists. Half, full or hidden, by button, `S`, or dragging the top edge. At full size the days become a strip of drop targets. Lists scroll sideways, and end with a "New list" card.
 - **Shared from other apps:** on Android, Magpie is in the Share menu once installed. What is shared becomes a task in a Someday list of its own, "Shared from other apps", made the first time. The title is the name, the link goes to resources and the rest to notes. Nothing in it is read as a date. The list can be renamed or moved and still gets them.
@@ -184,7 +184,7 @@ Single keys never fire while typing.
 - Nothing may depend on hover where there is no mouse.
 
 ## Settings
-A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (links to the landing page and GitHub). Later options go here too.
+A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (the landing page, feedback as a GitHub issue, and GitHub). Later options go here too.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
 - **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.

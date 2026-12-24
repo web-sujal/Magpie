@@ -46,6 +46,7 @@ test('one day on the light theme dims and blurs everything but its card', async 
 test('Settings links to the landing page and GitHub', async ({ page }) => {
   await page.goto('/settings')
   await expect(page.getByRole('link', { name: 'Magpie on GitHub' })).toHaveAttribute('href', 'https://github.com/web-sujal/Magpie')
+  await expect(page.getByRole('link', { name: 'Tell me what’s annoying' })).toHaveAttribute('href', /Magpie\/issues\/new\?title=Feedback/)
   await page.getByRole('link', { name: 'What Magpie can do' }).click()
   await expect(page).toHaveURL('/landing-page')
   await expect(page.getByRole('link', { name: 'Star on GitHub' })).toHaveAttribute('href', 'https://github.com/web-sujal/Magpie')

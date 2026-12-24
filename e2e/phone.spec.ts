@@ -293,8 +293,8 @@ test('a swipe anywhere along the dock changes page, without reaching for the ite
   await expect(page).toHaveURL(/\/$/)
   await expect(lit).toHaveText('Days')
 
-  // Too short to mean it: nothing changes, and `+` was not tapped.
-  await swipe(thumb, by(-12))
+  // Too short to mean it: nothing changes, and `+` was not tapped. (Below about 15px Chrome still calls it a tap.)
+  await swipe(thumb, by(-20))
   await expect(page).toHaveURL(/\/$/)
   await page.getByRole('button', { name: 'New task' }).tap()
   await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible()
