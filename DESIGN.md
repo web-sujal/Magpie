@@ -184,7 +184,7 @@ Single keys never fire while typing.
 - Nothing may depend on hover where there is no mouse.
 
 ## Settings
-A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (links to the landing page and GitHub). Later options go here too.
+A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (the landing page, feedback as a GitHub issue, and GitHub). Later options go here too.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
 - **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.
