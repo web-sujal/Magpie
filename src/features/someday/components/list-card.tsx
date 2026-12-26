@@ -2,7 +2,7 @@
 
 import { ChevronLeft, MoreVertical } from '@/components/icons'
 import { useState } from 'react'
-import { LIMITS } from '@/domain/tasks/types'
+import { LIMITS, type Tab } from '@/domain/tasks/types'
 import Menu from '@/components/shared/menu'
 import EmptyDay from '@/features/days/components/empty-day'
 import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
@@ -19,6 +19,7 @@ import RenameField from './rename-field'
 /** A Someday list. ⋮ replaces the count on hover or focus; right-click or tapping the name opens it too. */
 const ListCard = ({
   list,
+  tabs,
   order,
   renaming,
   onRenamed,
@@ -26,6 +27,8 @@ const ListCard = ({
   onBack,
 }: {
   list: ListWithTasks
+  /** Every tab: the menu offers to move the list to the others. */
+  tabs: readonly Tab[]
   order: number
   renaming: boolean
   onRenamed: () => void
@@ -45,6 +48,11 @@ const ListCard = ({
   const remove = async () => {
     await someday.deleteList(list.id)
     toast({ message: `Deleted “${list.name}”`, action: { label: 'Undo', run: () => void someday.undo() } })
+  }
+
+  const moveTo = async (tab: Tab) => {
+    await someday.moveList(list.id, tab.id)
+    toast({ message: `Moved “${list.name}” to ${tab.name}`, action: { label: 'Undo', run: () => void someday.undo() } })
   }
 
   return (
@@ -109,6 +117,7 @@ const ListCard = ({
           align="end"
           items={[
             { label: 'Rename', onSelect: () => setEditing(true) },
+            ...tabs.filter((t) => t.id !== list.tab_id).map((t) => ({ label: `Move to ${t.name}`, onSelect: () => void moveTo(t) })),
             { label: 'Delete list', onSelect: () => void remove(), danger: true },
           ]}
         >

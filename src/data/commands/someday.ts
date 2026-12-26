@@ -75,16 +75,13 @@ export const renameList = (db: MagpieDB, id: string, name: string, ctx: Ctx = {}
     { ...ctx, label: 'Rename list' },
   )
 
-export const moveList = (db: MagpieDB, id: string, tabId: string, index: number, ctx: Ctx = {}) =>
+/** Put a list in a tab, at the end of it. */
+export const moveList = (db: MagpieDB, id: string, tabId: string, ctx: Ctx = {}) =>
   run(
     db,
     async () => {
       const others = (await liveLists(db, tabId)).filter((l) => l.id !== id)
-      const { position, rekeyed } = placeAt(others, index)
-      return [
-        ...rekeyed.map((r): Edit => ({ table: 'lists', id: r.id, fields: { position: r.position } })),
-        { table: 'lists', id, fields: { tab_id: tabId, position } },
-      ]
+      return [{ table: 'lists', id, fields: { tab_id: tabId, position: endKey(others) } }]
     },
     { ...ctx, label: 'Move list' },
   )

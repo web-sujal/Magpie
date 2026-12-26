@@ -16,7 +16,7 @@ export const useSomedayActions = () =>
       addList: (tabId: string, name: string) => addList(db, tabId, name, { undo }),
       renameList: (id: string, name: string) => renameList(db, id, name, { undo }),
       deleteList: (id: string) => deleteList(db, id, { undo }),
-      moveList: (id: string, tabId: string, index: number) => moveList(db, id, tabId, index, { undo }),
+      moveList: (id: string, tabId: string) => moveList(db, id, tabId, { undo }),
       undo: () => undo.undo(db),
       /** Signed in but never pulled: wait, the sync engine makes the starting tab after the first pull. */
       ensureFirst: () => {
