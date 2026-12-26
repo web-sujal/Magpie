@@ -10,7 +10,7 @@ import { tasksInList, tasksOnDay, templateOf } from './queries'
 import { carryForward, renameOccurrence, setRepeat, setTime, type DetailChanges } from './repeat'
 import { moveLeftBehindToSomeday, needsWelcomeBack, rollover } from './rollover'
 import { getSetting, setSetting } from './settings'
-import { addList, addShared, addTab, deleteList, deleteTab, ensureSomeday, renameList, SHARED_LIST_ID } from './someday'
+import { addList, addShared, addTab, deleteList, deleteTab, ensureSomeday, moveList, renameList, SHARED_LIST_ID } from './someday'
 import { addTask, deleteTask, moveTask, renameTask, sendToDay, setDone, updateTask } from './tasks'
 
 const sat = '2026-12-12'
@@ -133,6 +133,24 @@ describe('a missed repeat', () => {
     expect((await tasksOnDay(db, sun)).map((t) => t.at_time)).toEqual(['08:00'])
   })
 
+  it('also when a weekly goal of the same name takes over later on', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day: sat }, 'Knee holds every day', { now: at() })
+    const daily = (await db.series.get((await db.tasks.get(id!))!.series_id!))!
+    await db.series.bulkPut([
+      { ...daily, ends_on: '2026-12-20' },
+      { ...daily, id: 'goal', rule: { freq: 'week', interval: 1, times: 3 }, starts_on: '2026-12-21' },
+    ])
+    // Sunday, still in the daily one: neither the stored Saturday nor an untouched one may join it.
+    await rollover(db, sun, { now: at(1440) })
+    expect(await texts(db, sun)).toEqual([])
+    await rollover(db, '2026-12-16', { now: at(1440 * 4) })
+    expect(await texts(db, '2026-12-16')).toEqual([])
+    // The goal has taken over, so the last daily one stays behind too.
+    await rollover(db, '2026-12-24', { now: at(1440 * 12) })
+    expect(await texts(db, '2026-12-24')).toEqual([])
+  })
+
   it('waits on the days between, and gives way to the next one', async () => {
     const { db } = freshDb()
     await addTask(db, { day: sat }, 'Water plants every sat', { now: at() })
@@ -191,6 +209,23 @@ describe('repeat commands', () => {
 })
 
 describe('Someday and details', () => {
+  it('a list moves to the end of another tab, keeps its tasks, and undo puts it back', async () => {
+    const { db, undo } = freshDb()
+    const [from, to] = [await addTab(db, 'My lists', { now: at() }), await addTab(db, 'Entertainment', { now: at(1) })]
+    const games = await addList(db, from, 'PC games', { now: at(2) })
+    await addList(db, to, 'Movies', { now: at(3) })
+    await addTask(db, { listId: games }, 'Hollow Knight', { now: at(4) })
+    const inTab = async (id: string) => {
+      const lists = await db.lists.where('tab_id').equals(id).toArray()
+      return lists.sort((a, b) => (a.position < b.position ? -1 : 1)).map((l) => l.name)
+    }
+    await moveList(db, games, to, { now: at(5), undo })
+    expect([await inTab(from), await inTab(to)]).toEqual([[], ['Movies', 'PC games']])
+    expect((await tasksInList(db, games)).map((t) => t.text)).toEqual(['Hollow Knight'])
+    await undo.undo(db)
+    expect([await inTab(from), await inTab(to)]).toEqual([['PC games'], ['Movies']])
+  })
+
   it('deleting a tab takes its lists and tasks, and undo brings them all back', async () => {
     const { db, undo } = freshDb()
     const tab = await addTab(db, 'Home', { now: at() })

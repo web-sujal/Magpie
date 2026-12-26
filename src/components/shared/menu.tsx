@@ -46,14 +46,14 @@ const Menu = ({
         <div
           role="menu"
           className={cn(
-            'glass-menu absolute top-full z-40 mt-1.5 min-w-40 animate-pop rounded-[20px] p-1.5 shadow-xl',
+            'glass-menu absolute top-full z-40 mt-1.5 max-h-64 max-w-62 min-w-40 animate-pop overflow-y-auto rounded-[20px] p-1.5 shadow-xl',
             align === 'end' ? 'origin-top-right' : 'origin-top-left',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
-          {items.map((item) => (
+          {items.map((item, i) => (
             <button
-              key={item.label}
+              key={i}
               type="button"
               role="menuitem"
               onClick={() => {
@@ -66,7 +66,7 @@ const Menu = ({
               )}
             >
               {item.icon}
-              {item.label}
+              <span className="truncate">{item.label}</span>
             </button>
           ))}
         </div>

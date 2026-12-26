@@ -319,3 +319,25 @@ test('"at 5" asks which half of the day', async ({ page }) => {
   await add.press('Enter')
   await expect(page.locator('section[aria-label="2026-12-13"] [data-key]')).toHaveText('Dentist5pm')
 })
+
+test('a Someday list moves to another tab with its tasks, and Undo brings it back', async ({ page }) => {
+  const list = page.locator('section[aria-label="Brain dump"]')
+  await list.getByLabel('Add a task').fill('Hollow Knight')
+  await list.getByLabel('Add a task').press('Enter')
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await page.getByLabel('Tab name').fill('Entertainment')
+  await page.getByLabel('Tab name').press('Enter')
+  await page.getByRole('tab', { name: 'My lists' }).click()
+
+  await list.getByRole('button', { name: 'Brain dump menu' }).click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Rename', 'Move to Entertainment', 'Delete list'])
+  await page.getByRole('menuitem', { name: 'Move to Entertainment' }).click()
+  await expect(list).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Entertainment' }).click()
+  await expect(list.locator('[data-key]')).toHaveText('Hollow Knight')
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(list).toHaveCount(0)
+  await page.getByRole('tab', { name: 'My lists' }).click()
+  await expect(list.locator('[data-key]')).toHaveText('Hollow Knight')
+})

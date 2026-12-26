@@ -101,7 +101,9 @@ const OpenList = ({ tab, id, renaming, onRenamed, onBack }: ListProps) => {
   return (
     <DragLayer>
       <div className="flex min-h-0 flex-1 animate-slide-r flex-col px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
-        {list && <ListCard list={list} order={0} renaming={renaming} onRenamed={onRenamed} onBack={onBack} phone />}
+        {view && list && (
+          <ListCard list={list} tabs={view.tabs} order={0} renaming={renaming} onRenamed={onRenamed} onBack={onBack} phone />
+        )}
       </div>
     </DragLayer>
   )
