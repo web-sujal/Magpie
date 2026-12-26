@@ -1,7 +1,6 @@
 'use client'
 
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useState, type ReactNode } from 'react'
 import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
@@ -14,10 +13,8 @@ import TaskSwipe from './task-swipe'
 
 import { placeKey, type DragData } from '../hooks/drop'
 import { useDroppedOrder } from '../hooks/useDroppedOrder'
+import { ROW_GAP, useMakesRoom } from '../hooks/useMakesRoom'
 import { useReorderGlide } from '../hooks/useReorderGlide'
-
-/** The gap-0.5 between rows. */
-const ROW_GAP = 2
 
 /** A draggable row. Done tasks stay put. Others make room for the one being dragged, from this list or another. */
 const Sortable = ({
@@ -35,31 +32,11 @@ const Sortable = ({
   children: (isDragging: boolean) => ReactNode
 }) => {
   const data: DragData & { ref: Item['ref']; item: Item } = { kind: 'task', place, index, ref: item.ref, item }
-  const {
-    setNodeRef,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-    active,
-    activeIndex,
-    overIndex,
-    index: at,
-  } = useSortable({
-    id: item.id,
-    data,
-    disabled: item.done_at !== null,
-  })
-  // dnd-kit only makes room within one list; a visitor from another opens its gap here.
-  const visiting = active !== null && activeIndex < 0
-  const room = visiting && overIndex >= 0 && at >= overIndex ? (active.rect.current.initial?.height ?? 0) + ROW_GAP : pushed
+  const { ref, style, listeners, isDragging } = useMakesRoom({ id: item.id, data, disabled: item.done_at !== null, pushed })
   return (
     <div
-      ref={setNodeRef}
-      style={{
-        transform: room ? `translateY(${room}px)` : CSS.Translate.toString(transform),
-        transition: visiting ? 'transform 160ms var(--ease-out)' : transition,
-      }}
+      ref={ref}
+      style={style}
       className={isDragging ? 'opacity-30' : undefined}
       // No dnd-kit attributes: they make the row focusable, which drew a second ring around the selection
       // and took key presses away from the shortcuts. The keyboard has its own way to move tasks.

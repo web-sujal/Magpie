@@ -341,3 +341,50 @@ test('a Someday list moves to another tab with its tasks, and Undo brings it bac
   await page.getByRole('tab', { name: 'My lists' }).click()
   await expect(list.locator('[data-key]')).toHaveText('Hollow Knight')
 })
+
+test('lists and tabs are arranged by dragging, and a list can be dropped on a tab', async ({ page }) => {
+  const someday = page.locator('section[aria-label="Someday"]')
+  const list = (name: string) => someday.locator('h3', { hasText: name })
+  const tab = (name: string) => someday.getByRole('tab', { name })
+  const drag = async (from: import('@playwright/test').Locator, to: import('@playwright/test').Locator) => {
+    const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!]
+    await page.mouse.move(a.x + 20, a.y + a.height / 2)
+    await page.mouse.down()
+    // Past the middle of the other one.
+    await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2, { steps: 12 })
+    await page.waitForTimeout(250)
+    await page.mouse.up()
+  }
+  for (const name of ['Read', 'Listen']) {
+    await someday.getByRole('button', { name: 'New list', exact: true }).click()
+    await page.getByLabel('List name').fill(name)
+    await page.getByLabel('List name').press('Enter')
+    await expect(list(name)).toBeVisible()
+  }
+  await drag(list('Brain dump'), list('Read'))
+  await expect(someday.locator('h3')).toHaveText(['Read', 'Brain dump', 'Listen'])
+
+  for (const name of ['Entertainment', 'Work']) {
+    await page.getByRole('button', { name: 'New tab' }).click()
+    await page.getByLabel('Tab name').fill(name)
+    await page.getByLabel('Tab name').press('Enter')
+  }
+  await drag(tab('Work'), tab('My lists'))
+  await expect(someday.getByRole('tab')).toHaveText(['Work', 'My lists', 'Entertainment'])
+
+  await tab('My lists').click()
+  await drag(list('Read'), tab('Entertainment'))
+  await expect(page.getByText('Moved “Read” to Entertainment')).toBeVisible()
+  await expect(someday.locator('h3')).toHaveText(['Brain dump', 'Listen'])
+
+  // With more tabs to pick from, they open beside the menu; the keyboard gets there too.
+  await list('Listen').hover()
+  await someday.getByRole('button', { name: 'Listen menu' }).click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Rename', 'Move to', 'Delete list'])
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('menu', { name: 'Move to' }).getByRole('menuitem')).toHaveText(['Work', 'Entertainment'])
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Moved “Listen” to Work')).toBeVisible()
+  await expect(someday.locator('h3')).toHaveText(['Brain dump'])
+})

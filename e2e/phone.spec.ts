@@ -299,3 +299,32 @@ test('a swipe anywhere along the dock changes page, without reaching for the ite
   await page.getByRole('button', { name: 'New task' }).tap()
   await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible()
 })
+
+test('a list is held and dragged, within its tab and to another', async ({ page }) => {
+  // Tabs are made on a bigger screen.
+  const phone = page.viewportSize()!
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.getByRole('button', { name: 'New list', exact: true }).tap()
+  await page.getByLabel('List name').fill('Read')
+  await page.getByLabel('List name').press('Enter')
+  await page.getByRole('button', { name: 'New tab' }).tap()
+  await page.getByLabel('Tab name').fill('Work')
+  await page.getByLabel('Tab name').press('Enter')
+  await expect(page.getByRole('tab', { name: 'Work' })).toBeVisible()
+  await page.setViewportSize(phone)
+  await page.goto('/someday')
+
+  const rows = page.locator('[data-pick]')
+  await expect(rows).toHaveText(['Brain dump', 'Read'])
+  const move = await finger(page)
+  const spot = async (name: string, nth = 0) => {
+    const box = (await page.getByRole('button', { name, exact: true }).nth(nth).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  await move(await spot('Read'), await spot('Brain dump'), { hold: 400, rest: 250 })
+  await expect(rows).toHaveText(['Read', 'Brain dump'])
+  await move(await spot('Read'), await spot('New list', 1), { hold: 400, rest: 250 })
+  await expect(page.getByText('Moved “Read” to Work')).toBeVisible()
+  await expect(rows).toHaveText(['Brain dump', 'Read'])
+  await expect(page).toHaveURL(/someday/)
+})

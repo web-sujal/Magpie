@@ -2,8 +2,14 @@ import { arrayMove } from '@dnd-kit/sortable'
 import { createContext, useContext, useState } from 'react'
 
 /** The drop being saved: which row, onto which row or list. The drag layer provides it. */
-export type Dropped = { active: string; over: string; height: number }
+export type Dropped = { active: string; over: string; height: number; /** The tab a list just left. */ left?: string }
 export const DroppedContext = createContext<Dropped | null>(null)
+
+/** Dropped in another tab: a list stays out of sight here until it is really gone, instead of blinking back. */
+export const useJustLeft = (id: string, tab: string) => {
+  const drop = useContext(DroppedContext)
+  return drop?.active === id && drop.left === tab
+}
 
 /**
  * Keeps a list as the drop left it while the move is being saved. Without this it snaps back to its

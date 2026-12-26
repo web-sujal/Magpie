@@ -209,7 +209,7 @@ describe('repeat commands', () => {
 })
 
 describe('Someday and details', () => {
-  it('a list moves to the end of another tab, keeps its tasks, and undo puts it back', async () => {
+  it('a list moves within its tab or to another, keeps its tasks, and undo puts it back', async () => {
     const { db, undo } = freshDb()
     const [from, to] = [await addTab(db, 'My lists', { now: at() }), await addTab(db, 'Entertainment', { now: at(1) })]
     const games = await addList(db, from, 'PC games', { now: at(2) })
@@ -219,11 +219,15 @@ describe('Someday and details', () => {
       const lists = await db.lists.where('tab_id').equals(id).toArray()
       return lists.sort((a, b) => (a.position < b.position ? -1 : 1)).map((l) => l.name)
     }
-    await moveList(db, games, to, { now: at(5), undo })
+    await moveList(db, games, to, undefined, { now: at(5), undo })
     expect([await inTab(from), await inTab(to)]).toEqual([[], ['Movies', 'PC games']])
     expect((await tasksInList(db, games)).map((t) => t.text)).toEqual(['Hollow Knight'])
     await undo.undo(db)
     expect([await inTab(from), await inTab(to)]).toEqual([['PC games'], ['Movies']])
+    await moveList(db, games, to, 0, { now: at(6) })
+    expect(await inTab(to)).toEqual(['PC games', 'Movies'])
+    await moveList(db, games, to, 1, { now: at(7) })
+    expect(await inTab(to)).toEqual(['Movies', 'PC games'])
   })
 
   it('deleting a tab takes its lists and tasks, and undo brings them all back', async () => {

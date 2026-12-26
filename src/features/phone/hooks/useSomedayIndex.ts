@@ -5,7 +5,8 @@ import { byPosition } from '@/domain/order/order'
 import type { List, Tab } from '@/domain/tasks/types'
 import { db } from '@/data'
 
-export type IndexTab = Tab & { lists: (List & { count: number })[] }
+export type IndexList = List & { count: number }
+export type IndexTab = Tab & { lists: IndexList[] }
 
 /** Every tab with its lists and their open-task counts, for the phone's Someday index and the composer. */
 export const useSomedayIndex = (): IndexTab[] | undefined =>

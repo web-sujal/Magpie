@@ -1,5 +1,7 @@
 'use client'
 
+import { useDndContext } from '@dnd-kit/core'
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { Maximize2, Minus, PanelBottom, Plus } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { LIMITS } from '@/domain/tasks/types'
@@ -7,12 +9,16 @@ import ButtonGroup from '@/components/shared/button-group'
 import Menu from '@/components/shared/menu'
 import { useUI, type SomedaySize } from '@/features/shell/store'
 import { useToast } from '@/features/shell/toast'
+import { useDroppedOrder } from '@/features/tasks/hooks/useDroppedOrder'
+import { useReorderGlide } from '@/features/tasks/hooks/useReorderGlide'
 import { cn } from '@/lib/cn'
 import { useDockGlide } from '../hooks/useDockGlide'
 import { useSomeday } from '../hooks/useSomeday'
 import { useSomedaySize } from '../hooks/useSomedaySize'
 import { useSomedayActions } from '../hooks/useSomedayActions'
+import { listKey, tabKey, useArrange } from '../hooks/useArrange'
 import ListCard from './list-card'
+import { MovableList, MovableTab } from './movable'
 import RenameField from './rename-field'
 
 const SIZES: { key: SomedaySize; title: string; icon: typeof Minus }[] = [
@@ -20,6 +26,16 @@ const SIZES: { key: SomedaySize; title: string; icon: typeof Minus }[] = [
   { key: 'half', title: 'Half size', icon: PanelBottom },
   { key: 'full', title: 'Full size', icon: Maximize2 },
 ]
+
+/** Tabs or lists in the order to show, also right after a drop, and gliding when that changes. */
+const useRow = <T extends { id: string; updated_at: string }>(rows: readonly T[], key: (id: string) => string, box: string) => {
+  const stored = rows.map((r) => key(r.id))
+  const stamp = rows.map((r) => `${r.id}@${r.updated_at}`).join()
+  const { ids, here } = useDroppedOrder(stored, stored.length, box, stamp)
+  // Another tab's lists are not these ones moved.
+  const ref = useReorderGlide(ids, ids.join(), here)
+  return { ref, ids, rows: ids.map((id) => rows[stored.indexOf(id)]) }
+}
 
 /** Someday: tabs holding lists. Half, full or hidden by button, S, or dragging the top edge. */
 const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React.PointerEvent) => void; dragging?: boolean }) => {
@@ -33,6 +49,10 @@ const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React
   const [renamingTab, setRenamingTab] = useState<string | null>(null)
   const [tabMenu, setTabMenu] = useState<string | null>(null)
   const [newList, setNewList] = useState<string | null>(null)
+  const { active: held } = useDndContext()
+  const { landList, landTab } = useArrange(view?.tabs ?? [])
+  const { ref: tabBar, ids: tabIds, rows: tabs } = useRow(view?.tabs ?? [], tabKey, 'tabs')
+  const { ref: listRow, ids: listIds, rows: lists } = useRow(view?.lists ?? [], listKey, 'lists')
 
   // Someday is never an empty void: make a first tab and list (once, even if effects run twice).
   useEffect(() => {
@@ -75,53 +95,60 @@ const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React
       )}
       <header className="flex items-center gap-3 px-5 py-3">
         <h2 className="font-display text-[22px] font-extrabold">Someday</h2>
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist">
-          {view?.tabs.map((tab) =>
-            renamingTab === tab.id ? (
-              <RenameField
-                key={tab.id}
-                label="Tab name"
-                initial={tab.name}
-                max={LIMITS.tabName}
-                onSave={(v) => {
-                  setRenamingTab(null)
-                  void actions.renameTab(tab.id, v)
-                }}
-                onCancel={() => setRenamingTab(null)}
-                className="h-10 rounded-full bg-surface-high px-4 text-[14px] font-bold outline-none"
-              />
-            ) : (
-              <Menu
-                key={tab.id}
-                open={tabMenu === tab.id}
-                onClose={() => setTabMenu(null)}
-                items={[
-                  { label: 'Rename', onSelect: () => setRenamingTab(tab.id) },
-                  { label: 'Delete tab', onSelect: () => void removeTab(tab.id, tab.name), danger: true },
-                ]}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={view.activeTab === tab.id}
-                  onClick={() => (view.activeTab === tab.id ? setTabMenu(tab.id) : set({ lastTab: tab.id }))}
-                  onContextMenu={(e) => {
-                    e.preventDefault()
-                    setTabMenu(tab.id)
+        <div ref={tabBar} className="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist">
+          <SortableContext id="tabs" items={tabIds} strategy={horizontalListSortingStrategy}>
+            {tabs.map((tab, i) =>
+              renamingTab === tab.id ? (
+                <RenameField
+                  key={tab.id}
+                  label="Tab name"
+                  initial={tab.name}
+                  max={LIMITS.tabName}
+                  onSave={(v) => {
+                    setRenamingTab(null)
+                    void actions.renameTab(tab.id, v)
                   }}
-                  className={cn(
-                    'flex h-10 shrink-0 items-center gap-2 px-4 text-[14px] font-bold transition-morph active:rounded-[10px]',
-                    view.activeTab === tab.id
-                      ? 'rounded-[20px] bg-primary text-on-primary'
-                      : 'rounded-[14px] text-text-muted hover:bg-surface-high',
+                  onCancel={() => setRenamingTab(null)}
+                  className="h-10 rounded-full bg-surface-high px-4 text-[14px] font-bold outline-none"
+                />
+              ) : (
+                <MovableTab key={tab.id} tab={tab} index={i} open={view?.activeTab === tab.id} land={landTab(tab)}>
+                  {(into) => (
+                    <Menu
+                      open={tabMenu === tab.id}
+                      onClose={() => setTabMenu(null)}
+                      items={[
+                        { label: 'Rename', onSelect: () => setRenamingTab(tab.id) },
+                        { label: 'Delete tab', onSelect: () => void removeTab(tab.id, tab.name), danger: true },
+                      ]}
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view?.activeTab === tab.id}
+                        onClick={() => (view?.activeTab === tab.id ? setTabMenu(tab.id) : set({ lastTab: tab.id }))}
+                        onContextMenu={(e) => {
+                          e.preventDefault()
+                          if (!held) setTabMenu(tab.id)
+                        }}
+                        className={cn(
+                          'flex h-10 shrink-0 items-center gap-2 px-4 text-[14px] font-bold transition-morph active:rounded-[10px]',
+                          view?.activeTab === tab.id
+                            ? 'rounded-[20px] bg-primary text-on-primary'
+                            : 'rounded-[14px] text-text-muted hover:bg-surface-high',
+                          into &&
+                            'rounded-[20px] bg-primary-container text-on-primary-container outline-2 -outline-offset-2 outline-primary',
+                        )}
+                      >
+                        {tab.name}
+                        {tab.count > 0 && <span className="text-[12px] font-semibold opacity-75">{tab.count}</span>}
+                      </button>
+                    </Menu>
                   )}
-                >
-                  {tab.name}
-                  {tab.count > 0 && <span className="text-[12px] font-semibold opacity-75">{tab.count}</span>}
-                </button>
-              </Menu>
-            ),
-          )}
+                </MovableTab>
+              ),
+            )}
+          </SortableContext>
           <button
             type="button"
             aria-label="New tab"
@@ -150,17 +177,23 @@ const SomedayPanel = ({ onDragEdge, dragging = false }: { onDragEdge?: (e: React
       </header>
 
       {size !== 'hidden' && view && (
-        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
-          {view.lists.map((list, i) => (
-            <ListCard
-              key={list.id}
-              list={list}
-              tabs={view.tabs}
-              order={100 + i}
-              renaming={newList === list.id}
-              onRenamed={() => setNewList(null)}
-            />
-          ))}
+        <div key={view.activeTab} ref={listRow} className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
+          <SortableContext id="lists" items={listIds} strategy={horizontalListSortingStrategy}>
+            {lists.map((list, i) => (
+              <MovableList key={list.id} list={list} index={i} land={landList(list)}>
+                {(grip) => (
+                  <ListCard
+                    list={list}
+                    tabs={view.tabs}
+                    order={100 + i}
+                    renaming={newList === list.id}
+                    onRenamed={() => setNewList(null)}
+                    grip={grip}
+                  />
+                )}
+              </MovableList>
+            ))}
+          </SortableContext>
           {view.activeTab && (
             <button
               type="button"
