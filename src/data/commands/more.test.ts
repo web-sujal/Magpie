@@ -133,6 +133,24 @@ describe('a missed repeat', () => {
     expect((await tasksOnDay(db, sun)).map((t) => t.at_time)).toEqual(['08:00'])
   })
 
+  it('also when a weekly goal of the same name takes over later on', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day: sat }, 'Knee holds every day', { now: at() })
+    const daily = (await db.series.get((await db.tasks.get(id!))!.series_id!))!
+    await db.series.bulkPut([
+      { ...daily, ends_on: '2026-12-20' },
+      { ...daily, id: 'goal', rule: { freq: 'week', interval: 1, times: 3 }, starts_on: '2026-12-21' },
+    ])
+    // Sunday, still in the daily one: neither the stored Saturday nor an untouched one may join it.
+    await rollover(db, sun, { now: at(1440) })
+    expect(await texts(db, sun)).toEqual([])
+    await rollover(db, '2026-12-16', { now: at(1440 * 4) })
+    expect(await texts(db, '2026-12-16')).toEqual([])
+    // The goal has taken over, so the last daily one stays behind too.
+    await rollover(db, '2026-12-24', { now: at(1440 * 12) })
+    expect(await texts(db, '2026-12-24')).toEqual([])
+  })
+
   it('waits on the days between, and gives way to the next one', async () => {
     const { db } = freshDb()
     await addTask(db, { day: sat }, 'Water plants every sat', { now: at() })

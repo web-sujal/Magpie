@@ -63,12 +63,13 @@ export const project = (series: readonly SeriesLike[], days: readonly Day[], tod
 
 /**
  * "This and later" ends a series and starts another the next day. The one that
- * carries on is found by that, and by its name.
+ * has carried on by today is found by that, and by its name. One that only
+ * starts later has no say yet.
  */
-const continued = <T extends SeriesLike>(series: T, all: readonly T[]): T => {
+const continued = <T extends SeriesLike>(series: T, all: readonly T[], today: Day): T => {
   const { ends_on } = series
-  const next = ends_on && all.find((s) => !s.deleted_at && s.starts_on === addDays(ends_on, 1) && s.text === series.text)
-  return next && next.starts_on > series.starts_on ? continued(next, all) : series
+  const next = ends_on && ends_on < today && all.find((s) => !s.deleted_at && s.starts_on === addDays(ends_on, 1) && s.text === series.text)
+  return next && next.starts_on > series.starts_on ? continued(next, all, today) : series
 }
 
 /**
@@ -87,7 +88,7 @@ export const replacedRepeats = (
   for (const { id, series_id, occurrence_on: on } of rows) {
     const own = series.find((s) => s.id === series_id)
     if (!own || !on) continue
-    const now = continued(own, series)
+    const now = continued(own, series, today)
     if (now.rule.times) {
       if (startOfWeek(on) !== startOfWeek(today)) replaced.add(id)
       continue
@@ -110,7 +111,7 @@ export const replacedRepeats = (
 export const missedToKeep = (series: readonly SeriesLike[], today: Day, taken: TakenOccurrences): Projection[] => {
   const out: Projection[] = []
   for (const s of series) {
-    if (s.deleted_at || s.rule.times || occursOn(continued(s, series), today)) continue
+    if (s.deleted_at || s.rule.times || occursOn(continued(s, series, today), today)) continue
     const last = latestBefore(s, today)
     if (last && !taken.has(takenKey(s.id, last))) {
       out.push(projection(s, last))
