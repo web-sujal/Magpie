@@ -4,10 +4,10 @@ import { glide } from '@/lib/motion'
 /** Rows travelling further than this pass over others. */
 const FAR = 60
 
-/** The rows and where they belong, also while they are still gliding there: offsetTop does not count `translate`. */
+/** The rows and where they belong, also while they are still gliding there: offsets do not count `translate`. */
 const places = (list: HTMLElement | null, ids: string[]) =>
-  new Map(([...(list?.children ?? [])] as HTMLElement[]).map((row, i) => [ids[i], { row, top: row.offsetTop }]))
-const topsOf = (at: ReturnType<typeof places>) => new Map([...at].map(([id, { top }]) => [id, top]))
+  new Map(([...(list?.children ?? [])] as HTMLElement[]).map((row, i) => [ids[i], { row, x: row.offsetLeft, y: row.offsetTop }]))
+const spotsOf = (at: ReturnType<typeof places>) => new Map([...at].map(([id, { x, y }]) => [id, { x, y }]))
 
 /**
  * When rows change place (ticked, moved, undone, one added above), they glide there instead of jumping.
@@ -16,17 +16,18 @@ const topsOf = (at: ReturnType<typeof places>) => new Map([...at].map(([id, { to
  */
 export const useReorderGlide = (ids: string[], order: string, still: boolean) => {
   const ref = useRef<HTMLDivElement>(null)
-  const tops = useRef(new Map<string, number>())
+  const spots = useRef(new Map<string, { x: number; y: number }>())
   const now = useRef(ids)
 
   useLayoutEffect(() => {
     now.current = ids
     const at = places(ref.current, ids)
-    for (const [id, { row, top }] of at) {
-      const by = (tops.current.get(id) ?? top) - top
-      if (by && !still) glide(row, { y: by, faint: Math.abs(by) > FAR })
+    for (const [id, { row, x, y }] of at) {
+      const was = spots.current.get(id) ?? { x, y }
+      const by = { x: was.x - x, y: was.y - y }
+      if ((by.x || by.y) && !still) glide(row, { ...by, faint: Math.abs(by.y) > FAR })
     }
-    tops.current = topsOf(at)
+    spots.current = spotsOf(at)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `order` covers `ids` (a new array each render); `still` only matters when it changes
   }, [order])
 
@@ -35,7 +36,7 @@ export const useReorderGlide = (ids: string[], order: string, still: boolean) =>
   useLayoutEffect(() => {
     const list = ref.current
     if (!list || typeof ResizeObserver === 'undefined') return
-    const seen = new ResizeObserver(() => (tops.current = topsOf(places(list, now.current))))
+    const seen = new ResizeObserver(() => (spots.current = spotsOf(places(list, now.current))))
     seen.observe(list)
     return () => seen.disconnect()
   }, [])

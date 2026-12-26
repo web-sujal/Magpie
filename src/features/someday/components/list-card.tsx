@@ -1,10 +1,13 @@
 'use client'
 
 import { ChevronLeft, MoreVertical } from '@/components/icons'
+import { useDndContext } from '@dnd-kit/core'
 import { useState } from 'react'
 import { LIMITS, type Tab } from '@/domain/tasks/types'
-import Menu from '@/components/shared/menu'
+import Menu, { type MenuItem, type SubMenu } from '@/components/shared/menu'
+import MenuRows from '@/components/shared/menu-rows'
 import EmptyDay from '@/features/days/components/empty-day'
+import BottomSheet from '@/features/phone/components/bottom-sheet'
 import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
 import { useToast } from '@/features/shell/toast'
 import AddTask from '@/features/tasks/components/add-task'
@@ -14,9 +17,11 @@ import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
 import type { ListWithTasks } from '../hooks/useSomeday'
 import { useSomedayActions } from '../hooks/useSomedayActions'
+import { useArrange } from '../hooks/useArrange'
+import type { Grip } from './movable'
 import RenameField from './rename-field'
 
-/** A Someday list. ⋮ replaces the count on hover or focus; right-click or tapping the name opens it too. */
+/** A Someday list. ⋮ replaces the count on hover or focus; right-click or tapping the name opens it too. The name also drags it. */
 const ListCard = ({
   list,
   tabs,
@@ -25,6 +30,7 @@ const ListCard = ({
   onRenamed,
   phone = false,
   onBack,
+  grip,
 }: {
   list: ListWithTasks
   /** Every tab: the menu offers to move the list to the others. */
@@ -35,12 +41,17 @@ const ListCard = ({
   /** Full screen on the phone: big name, no add row (the composer adds). */
   phone?: boolean
   onBack?: () => void
+  /** What makes the name a handle to drag the list by. */
+  grip?: Grip
 }) => {
   const tasks = useTaskActions()
   const someday = useSomedayActions()
   const toast = useToast((s) => s.show)
   const [menu, setMenu] = useState(false)
   const [editing, setEditing] = useState(renaming)
+  const [moving, setMoving] = useState(false)
+  const { active: held } = useDndContext()
+  const { moveTo } = useArrange(tabs)
   const empty = list.view.open.length === 0 && list.view.done.length === 0
   useBackLayer(phone && menu, () => setMenu(false))
   const { setNodeRef: dropRef, isOver } = useDropTarget({ listId: list.id }, list.view.open.length)
@@ -50,10 +61,13 @@ const ListCard = ({
     toast({ message: `Deleted “${list.name}”`, action: { label: 'Undo', run: () => void someday.undo() } })
   }
 
-  const moveTo = async (tab: Tab) => {
-    await someday.moveList(list.id, tab.id)
-    toast({ message: `Moved “${list.name}” to ${tab.name}`, action: { label: 'Undo', run: () => void someday.undo() } })
-  }
+  const others = tabs.filter((t) => t.id !== list.tab_id)
+  const places: MenuItem[] = others.map((t) => ({ label: t.name, onSelect: () => moveTo(list, t) }))
+  /** One other tab is named right away. More open beside the menu, or in a sheet where there is no room for that. */
+  const move: (MenuItem | SubMenu)[] =
+    others.length < 2
+      ? others.map((t) => ({ label: `Move to ${t.name}`, onSelect: () => moveTo(list, t) }))
+      : [phone ? { label: 'Move to…', onSelect: () => setMoving(true) } : { label: 'Move to', items: places, find: 'Find a tab' }]
 
   return (
     <section
@@ -61,18 +75,19 @@ const ListCard = ({
       aria-label={list.name}
       onContextMenu={(e) => {
         e.preventDefault()
-        // On the phone, holding a task picks it up.
-        if (!phone) setMenu(true)
+        // Holding with a finger picks up a task or the list.
+        if (!phone && !held) setMenu(true)
       }}
       className={cn(
         'flex flex-col overflow-hidden rounded-list outline-2 -outline-offset-2 transition-[outline-color] duration-120 [--row-bg:var(--surface-low)]',
-        phone
-          ? 'min-h-0 flex-1 rounded-t-column rounded-b-none bg-surface-low'
-          : 'h-full max-w-[460px] min-w-[270px] flex-[1_0_270px] bg-surface-low',
+        phone ? 'min-h-0 flex-1 rounded-t-column rounded-b-none bg-surface-low' : 'h-full bg-surface-low',
         isOver ? 'outline-primary' : 'outline-transparent',
       )}
     >
-      <header className={cn('group flex items-center', phone ? 'gap-1 px-1.5 pt-2 pb-1' : 'gap-2 px-4 pt-3.5 pb-1.5')}>
+      <header
+        {...(editing || menu ? undefined : grip)}
+        className={cn('group flex items-center', phone ? 'gap-1 px-1.5 pt-2 pb-1' : 'gap-2 px-4 pt-3.5 pb-1.5', grip && 'cursor-grab')}
+      >
         {onBack && (
           <button
             type="button"
@@ -117,7 +132,7 @@ const ListCard = ({
           align="end"
           items={[
             { label: 'Rename', onSelect: () => setEditing(true) },
-            ...tabs.filter((t) => t.id !== list.tab_id).map((t) => ({ label: `Move to ${t.name}`, onSelect: () => void moveTo(t) })),
+            ...move,
             { label: 'Delete list', onSelect: () => void remove(), danger: true },
           ]}
         >
@@ -152,6 +167,20 @@ const ListCard = ({
         {phone && empty && <EmptyDay words="Room for an idea" />}
         <TaskList view={list.view} place={{ listId: list.id }} order={order} />
       </div>
+      {moving && (
+        <BottomSheet label="Move to" onClose={() => setMoving(false)}>
+          {(dismiss) => (
+            <div className="flex min-h-0 flex-col px-3">
+              <h1 className="px-3.5 pt-1 pb-3 font-display text-[22px] font-extrabold tracking-tight">Move to</h1>
+              <MenuRows
+                items={places.map((p) => ({ ...p, onSelect: () => dismiss(p.onSelect) }))}
+                onClose={() => undefined}
+                find="Find a tab"
+              />
+            </div>
+          )}
+        </BottomSheet>
+      )}
       {!phone && (
         <div className="px-2 pb-2.5">
           <AddTask id={`add-${list.id}`} day={null} onAdd={(text, dismissed) => void tasks.add({ listId: list.id }, text, dismissed)} />
