@@ -14,8 +14,10 @@ import { listKey, tabKey, useArrange } from '@/features/someday/hooks/useArrange
 import { useSomeday } from '@/features/someday/hooks/useSomeday'
 import { useSomedayActions } from '@/features/someday/hooks/useSomedayActions'
 import { useUI } from '@/features/shell/store'
+import MenuRows from '@/components/shared/menu-rows'
 import { useBackLayer } from '../hooks/useBackLayer'
 import { cn } from '@/lib/cn'
+import BottomSheet from './bottom-sheet'
 import { useSomedayIndex, type IndexList, type IndexTab } from '../hooks/useSomedayIndex'
 
 const ROW = 'flex w-full items-center gap-3 rounded-[6px] bg-surface-low px-4.5 text-left transition-morph active:rounded-[22px]'
@@ -28,7 +30,14 @@ const SomedayIndex = () => {
   const open = useUI((s) => s.phoneList)
   const [renaming, setRenaming] = useState<string | null>(null)
 
+  const [choosing, setChoosing] = useState(false)
   const { landList } = useArrange(index ?? [])
+
+  const create = async (tabId: string) => {
+    const id = await actions.addList(tabId, 'New list')
+    setRenaming(id)
+    set({ phoneList: id })
+  }
 
   useEffect(() => actions.ensureFirst(), [actions])
 
@@ -60,9 +69,17 @@ const SomedayIndex = () => {
           <h1 className="font-display text-[28px] leading-none font-extrabold tracking-tight">Someday</h1>
           <button
             type="button"
+            disabled={!index?.length}
+            onClick={() => (index!.length > 1 ? setChoosing(true) : void create(index![0].id))}
+            className="ml-auto flex h-12 items-center gap-1.5 rounded-[24px] bg-secondary-container pr-4.5 pl-3.5 text-[14px] font-bold text-on-secondary-container transition-morph active:rounded-[14px]"
+          >
+            <Plus className="size-5" /> New list
+          </button>
+          <button
+            type="button"
             aria-label="Search"
             onClick={() => set({ commandOpen: true, commandMode: 'run' })}
-            className="ml-auto grid size-12 place-items-center rounded-[24px] bg-secondary-container text-on-secondary-container transition-morph active:rounded-[14px]"
+            className="grid size-12 place-items-center rounded-[24px] bg-secondary-container text-on-secondary-container transition-morph active:rounded-[14px]"
           >
             <Search className="size-5.5" />
           </button>
@@ -71,20 +88,25 @@ const SomedayIndex = () => {
           {index?.map((tab) => (
             <section key={tab.id} className="mb-6">
               <h2 className="mb-2 px-4.5 text-[14px] font-bold text-text-muted">{tab.name}</h2>
-              <TabGroup
-                tab={tab}
-                land={landList}
-                onOpen={(id) => set({ phoneList: id })}
-                onNew={async () => {
-                  const id = await actions.addList(tab.id, 'New list')
-                  setRenaming(id)
-                  set({ phoneList: id })
-                }}
-              />
+              <TabGroup tab={tab} land={landList} onOpen={(id) => set({ phoneList: id })} onNew={() => void create(tab.id)} />
             </section>
           ))}
         </div>
       </div>
+      {choosing && (
+        <BottomSheet label="New list in" onClose={() => setChoosing(false)}>
+          {(dismiss) => (
+            <div className="flex min-h-0 flex-col px-3">
+              <h1 className="px-3.5 pt-1 pb-3 font-display text-[22px] font-extrabold tracking-tight">New list in</h1>
+              <MenuRows
+                items={(index ?? []).map((t) => ({ label: t.name, onSelect: () => dismiss(() => void create(t.id)) }))}
+                onClose={() => undefined}
+                find="Find a tab"
+              />
+            </div>
+          )}
+        </BottomSheet>
+      )}
     </DragLayer>
   )
 }
