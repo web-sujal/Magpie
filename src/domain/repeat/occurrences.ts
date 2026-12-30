@@ -43,17 +43,16 @@ const nextTurn = (s: SeriesLike, day: Day, taken: TakenOccurrences): Day | undef
 
 /**
  * Occurrences to show on `days` that are not stored yet.
- * Only today and later: past days show only what was really stored.
- * A weekly goal stays on today until the week's turns are done, and waits on the Monday of later weeks.
+ * One never touched stays on its past day too, so last night's can still be ticked after midnight.
+ * A weekly goal was never promised for a past day. It stays on today until the week's turns are done, and waits on the Monday of later weeks.
  */
 export const project = (series: readonly SeriesLike[], days: readonly Day[], today: Day, taken: TakenOccurrences): Projection[] => {
   const out: Projection[] = []
   for (const day of days) {
-    if (day < today) continue
     for (const s of series) {
       if (s.deleted_at) continue
       if (s.rule.times) {
-        const turn = day === today || day === startOfWeek(day) ? nextTurn(s, day, taken) : undefined
+        const turn = day === today || (day > today && day === startOfWeek(day)) ? nextTurn(s, day, taken) : undefined
         if (turn) out.push(projection(s, turn, day))
       } else if (occursOn(s, day) && !taken.has(takenKey(s.id, day))) out.push(projection(s, day))
     }

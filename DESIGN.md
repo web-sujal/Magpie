@@ -128,7 +128,7 @@ The app should feel warm and personal, so you want to come back. The user's refe
 - **[change]** Renaming one asks: "Just this one" or "This and later ones".
 - **[change]** Notes, highlight, steps and links changed on one day are saved for that day only. Details then asks "Saved here. Later ones too?": "Just this one" or "This and later ones". Only what was just changed goes along, step by step, so an extra step for today never follows. Ticking a step asks nothing. Doing nothing means just this one.
 - A change to later ones reaches days that were already opened, except where that day has its own version. Days already ticked, moved or deleted never come a second time.
-- **[change]** Missed repeats do not pile up: only the latest one stays, and finishing it goes to the next future date. When today has its own, the missed one stays on its old day, so nothing is there twice.
+- **[change]** Missed repeats do not pile up: only the latest one stays, and finishing it goes to the next future date. When today has its own, the missed one stays on its old day, so nothing is there twice, and last night's can still be ticked after midnight.
 - Someday tasks cannot repeat until they are put on a day.
 
 ## Reminders
