@@ -270,6 +270,23 @@ test('a weekly goal stays on today until its turns are done, and can be changed 
   await expect(monday).toHaveText(/1 of 3/)
 })
 
+test('a daily one left undone is still on its day after midnight, and not on today twice', async ({ page }) => {
+  const day = (d: string) => page.locator(`section[aria-label="${d}"] [data-key]`)
+  await today(page).getByLabel('Add a task').fill('Log spending every day')
+  await today(page).getByLabel('Add a task').press('Enter')
+  await expect(day('2026-12-14')).toHaveText('Log spending')
+
+  // Nobody opened Magpie on the 13th; it is now past midnight.
+  await page.clock.setFixedTime(new Date('2026-12-14T01:30:00'))
+  await page.reload()
+  await expect(day('2026-12-14')).toHaveText('Log spending')
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(day('2026-12-13')).toHaveText('Log spending')
+  await day('2026-12-13').getByRole('checkbox').click()
+  await page.reload()
+  await expect(day('2026-12-14').getByRole('checkbox')).not.toBeChecked()
+})
+
 test('a step on a repeat stays on its day until it is given to later ones', async ({ page }) => {
   const add = today(page).getByLabel('Add a task')
   await add.fill('Gym every day')
@@ -379,6 +396,8 @@ test('lists and tabs are arranged by dragging, and a list can be dropped on a ta
   const drag = async (from: import('@playwright/test').Locator, to: import('@playwright/test').Locator) => {
     const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!]
     await page.mouse.move(a.x + 20, a.y + a.height / 2)
+    // A press goes to what is drawn, which can be a frame behind the page.
+    await expect.poll(() => from.evaluate((el) => el.matches(':hover'))).toBe(true)
     await page.mouse.down()
     // Past the middle of the other one.
     await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2, { steps: 12 })
