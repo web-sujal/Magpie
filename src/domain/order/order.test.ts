@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byPosition, countTasks, groupByHeadings, keyAfterLastOpen, keyAtTop, MAX_KEY_LENGTH, placeAt, sortForDisplay } from './order'
+import { byPosition, countTasks, groupByHeadings, keyAtEnd, keyAtTop, MAX_KEY_LENGTH, placeAt, sortForDisplay } from './order'
 
 type Row = { id: string; position: string; done_at: string | null; kind?: 'task' | 'heading' }
 const t = (id: string, position: string, done_at: string | null = null, kind: Row['kind'] = 'task'): Row => ({
@@ -23,7 +23,7 @@ describe('order', () => {
 
   it('new tasks go above done ones; done are newest first', () => {
     const rows = [t('open', 'a0'), t('old', 'a1', '2026-12-11T09:00:00Z'), t('new', 'a2', '2026-12-11T10:00:00Z')]
-    const next = t('added', keyAfterLastOpen(rows))
+    const next = t('added', keyAtEnd(rows))
     const { open, done } = sortForDisplay([...rows, next])
     expect(open.map((r) => r.id)).toEqual(['open', 'added'])
     expect(done.map((r) => r.id)).toEqual(['new', 'old'])

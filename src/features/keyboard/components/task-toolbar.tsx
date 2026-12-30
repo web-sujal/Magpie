@@ -67,7 +67,7 @@ const TaskToolbar = () => {
           </Tool>
         </>
       )}
-      {!item.done && (
+      {item.placed && (
         <Tool label="Add below" keys="N" onClick={() => startBelow(sel)}>
           <AddBelow className="size-5" />
         </Tool>

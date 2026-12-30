@@ -68,10 +68,10 @@ export const planMoveToSomeday = <T extends Row>(
   rows: readonly T[],
   today: Day,
   listId: string,
-  listRows: readonly { id: string; position: string; done_at: string | null }[],
+  listRows: readonly { id: string; position: string }[],
 ): Move[] => {
   const moving = leftBehind(rows, today)
-  const last = sortForDisplay(listRows).open.at(-1)?.position ?? null
+  const last = [...listRows].sort(byPosition).at(-1)?.position ?? null
   const keys = generateNKeysBetween(last, null, moving.length)
   return moving.map((r, i) => ({
     id: r.id,

@@ -1,5 +1,5 @@
 import { dayOf } from '@/domain/dates/dates'
-import { keyAfterLastOpen } from '@/domain/order/order'
+import { keyAtEnd } from '@/domain/order/order'
 import type { MagpieDB } from '../db'
 import { missedDays, run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
@@ -32,7 +32,7 @@ export const decide = (db: MagpieDB, refs: readonly TaskRef[], to: Place | 'drop
           out.push({ table: 'tasks', id: task.id, fields: { settled_at_miss } })
           continue
         }
-        const position = keyAfterLastOpen(there)
+        const position = keyAtEnd(there)
         there.push({ ...task, position })
         out.push({ table: 'tasks', id: task.id, fields: { ...place, position, rolled_from: null, settled_at_miss } })
       }

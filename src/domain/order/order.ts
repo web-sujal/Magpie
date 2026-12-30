@@ -4,7 +4,7 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 export const MAX_KEY_LENGTH = 50
 
 type Positioned = { id: string; position: string }
-type Orderable = Positioned & { done_at: string | null; kind?: 'task' | 'heading' }
+type Orderable = Positioned & { done_at: string | null; kind?: 'task' | 'heading'; list_id?: string | null }
 
 /** Text order, ties broken by id, so every device shows the same order. */
 export const byPosition = (a: Positioned, b: Positioned) =>
@@ -13,18 +13,18 @@ export const byPosition = (a: Positioned, b: Positioned) =>
 /** Done newest first; same time falls back to id. */
 const byDoneDesc = (a: Orderable, b: Orderable) => (a.done_at! > b.done_at! ? -1 : a.done_at! < b.done_at! ? 1 : a.id < b.id ? -1 : 1)
 
-/** Open tasks by position, then done tasks with the most recently done on top. */
+/** On a day a done task makes way for what is left. A Someday list is a checklist: there it stays where it is. */
+export const keepsPlace = (row: Pick<Orderable, 'done_at' | 'list_id'>) => !row.done_at || !!row.list_id
+
+/** What keeps its place, by position (in a list that includes the done ones), then a day's done tasks, most recently done on top. */
 export const sortForDisplay = <T extends Orderable>(rows: readonly T[]) => {
-  const open = rows.filter((r) => !r.done_at).sort(byPosition)
-  const done = rows.filter((r) => r.done_at).sort(byDoneDesc)
+  const open = rows.filter(keepsPlace).sort(byPosition)
+  const done = rows.filter((r) => !keepsPlace(r)).sort(byDoneDesc)
   return { open, done }
 }
 
-/** Key for a row placed after the last open one: new tasks and reopened tasks. */
-export const keyAfterLastOpen = (rows: readonly Orderable[]) => {
-  const { open } = sortForDisplay(rows)
-  return generateKeyBetween(open.at(-1)?.position ?? null, null)
-}
+/** Key for a new row at the end. Done rows count too: their place is still theirs if they are reopened. */
+export const keyAtEnd = (rows: readonly Positioned[]) => generateKeyBetween([...rows].sort(byPosition).at(-1)?.position ?? null, null)
 
 /** Key for the top of a day or list. */
 export const keyAtTop = (rows: readonly Positioned[]) => {
@@ -86,7 +86,7 @@ export const placeManyAt = (
 export type HeadingGroup<T> = { heading: T | null; tasks: T[] }
 
 /**
- * A heading owns the open tasks below it up to the next heading.
+ * A heading owns the tasks below it up to the next heading.
  * Tasks above the first heading belong to no heading.
  */
 export const groupByHeadings = <T extends Orderable>(openSorted: readonly T[]): HeadingGroup<T>[] => {

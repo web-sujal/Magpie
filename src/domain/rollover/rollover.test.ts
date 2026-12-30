@@ -74,7 +74,7 @@ describe('rollover', () => {
     expect(beenAway('2026-12-09', today)).toBe(false)
     expect(beenAway(null, today)).toBe(false)
 
-    const moves = planMoveToSomeday(rows, today, 'list-1', [{ id: 'x', position: 'a5', done_at: null }])
+    const moves = planMoveToSomeday(rows, today, 'list-1', [{ id: 'x', position: 'a5' }])
     expect(moves.map((m) => m.id)).toEqual(['wed-1', 'fri-1', 'fri-2'])
     expect(moves.every((m) => m.list_id === 'list-1' && m.scheduled_on === null && m.position > 'a5')).toBe(true)
   })

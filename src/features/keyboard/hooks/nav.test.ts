@@ -5,8 +5,8 @@ const col = (id: string, keys: string[], done: string[] = []): NavColumn => ({
   id,
   place: { day: id },
   items: [
-    ...keys.map((k) => ({ key: k, ref: k, done: false, kind: 'task' as const })),
-    ...done.map((k) => ({ key: k, ref: k, done: true, kind: 'task' as const })),
+    ...keys.map((k) => ({ key: k, ref: k, done: false, placed: true, kind: 'task' as const })),
+    ...done.map((k) => ({ key: k, ref: k, done: true, placed: false, kind: 'task' as const })),
   ],
 })
 

@@ -1,5 +1,5 @@
 import { v5 as uuidv5 } from 'uuid'
-import { byPosition, keyAfterLastOpen, placeAt } from '@/domain/order/order'
+import { byPosition, keyAtEnd, placeAt } from '@/domain/order/order'
 import { suggestLabel } from '@/domain/tasks/links'
 import type { SharedTask } from '@/domain/tasks/shared'
 import { LIMITS } from '@/domain/tasks/types'
@@ -13,13 +13,12 @@ const clean = (name: string, max: number) => name.replace(/\s+/g, ' ').trim().sl
 const liveTabs = async (db: MagpieDB) => (await db.tabs.toArray()).filter((t) => !t.deleted_at).sort(byPosition)
 const liveLists = async (db: MagpieDB, tabId: string) =>
   (await db.lists.where('tab_id').equals(tabId).toArray()).filter((l) => !l.deleted_at).sort(byPosition)
-const endKey = (rows: { id: string; position: string }[]) => keyAfterLastOpen(rows.map((r) => ({ ...r, done_at: null })))
 
 export const addTab = async (db: MagpieDB, name: string, ctx: Ctx & { id?: string } = {}) => {
   const id = ctx.id ?? newId()
   await run(
     db,
-    async () => [{ table: 'tabs', id, fields: { name: clean(name, LIMITS.tabName) || 'New tab', position: endKey(await liveTabs(db)) } }],
+    async () => [{ table: 'tabs', id, fields: { name: clean(name, LIMITS.tabName) || 'New tab', position: keyAtEnd(await liveTabs(db)) } }],
     { ...ctx, label: 'Add tab' },
   )
   return id
@@ -57,7 +56,7 @@ export const addList = async (db: MagpieDB, tabId: string, name: string, ctx: Ct
       {
         table: 'lists',
         id,
-        fields: { tab_id: tabId, name: clean(name, LIMITS.listName) || 'New list', position: endKey(await liveLists(db, tabId)) },
+        fields: { tab_id: tabId, name: clean(name, LIMITS.listName) || 'New list', position: keyAtEnd(await liveLists(db, tabId)) },
       },
     ],
     { ...ctx, label: 'Add list' },
@@ -131,8 +130,8 @@ export const SHARED_LIST_ID = uuidv5('list:shared', DEFAULTS_NAMESPACE)
 
 /** The starting tab and list. `deleted_at` is set too, so they come back if they were deleted before. */
 export const starterSomeday = (): Edit[] => [
-  { table: 'tabs', id: DEFAULT_TAB_ID, fields: { name: 'My lists', position: endKey([]), deleted_at: null } },
-  { table: 'lists', id: DEFAULT_LIST_ID, fields: { tab_id: DEFAULT_TAB_ID, name: 'Brain dump', position: endKey([]), deleted_at: null } },
+  { table: 'tabs', id: DEFAULT_TAB_ID, fields: { name: 'My lists', position: keyAtEnd([]), deleted_at: null } },
+  { table: 'lists', id: DEFAULT_LIST_ID, fields: { tab_id: DEFAULT_TAB_ID, name: 'Brain dump', position: keyAtEnd([]), deleted_at: null } },
 ]
 
 /** A first tab and list, so Someday is never an empty void on a new device. */
@@ -157,14 +156,14 @@ export const addShared = async (db: MagpieDB, { text, notes, url }: SharedTask, 
       else {
         const tab = (await liveTabs(db))[0]
         if (!tab) edits.push(...starterSomeday())
-        const others = tab ? await liveLists(db, tab.id) : [{ id: DEFAULT_LIST_ID, position: endKey([]) }]
-        const fields = { tab_id: tab?.id ?? DEFAULT_TAB_ID, name, position: endKey(others), deleted_at: null }
+        const others = tab ? await liveLists(db, tab.id) : [{ id: DEFAULT_LIST_ID, position: keyAtEnd([]) }]
+        const fields = { tab_id: tab?.id ?? DEFAULT_TAB_ID, name, position: keyAtEnd(others), deleted_at: null }
         edits.push({ table: 'lists', id: SHARED_LIST_ID, fields })
       }
       const id = newId()
-      const position = keyAfterLastOpen(await tasksInList(db, SHARED_LIST_ID))
+      const position = keyAtEnd(await tasksInList(db, SHARED_LIST_ID))
       edits.push({ table: 'tasks', id, fields: { kind: 'task', text, notes, scheduled_on: null, list_id: SHARED_LIST_ID, position } })
-      if (url) edits.push({ table: 'links', id: newId(), fields: { task_id: id, url, label: suggestLabel(url), position: endKey([]) } })
+      if (url) edits.push({ table: 'links', id: newId(), fields: { task_id: id, url, label: suggestLabel(url), position: keyAtEnd([]) } })
       return edits
     },
     { ...ctx, label: 'Save shared' },

@@ -1,5 +1,5 @@
 import { addMinutes, momentIn, splitMoment } from '@/domain/dates/time'
-import { keyAfterLastOpen } from '@/domain/order/order'
+import { keyAtEnd } from '@/domain/order/order'
 import { dueNotices, type TaskTarget } from '@/domain/reminders/due'
 import { occurrenceId } from '@/domain/repeat/occurrences'
 import { occurrenceRows } from '@/domain/repeat/template'
@@ -62,7 +62,7 @@ export const actOnTask = async (
     const [stored, ...details] = occurrenceRows(
       series,
       { id: target.id, occurrence_on: day, day: on },
-      keyAfterLastOpen(await devices.dayOf(userId, on)),
+      keyAtEnd(await devices.dayOf(userId, on)),
     )
     Object.assign(fields, stored.fields)
     rows.push(...details)

@@ -173,7 +173,7 @@ every month      { freq: "month", interval: 1 }
 
 ## How the tricky parts work
 
-**Order.** Open tasks sort by `position`; done tasks sort by `done_at`, newest first, under them. Completing sets `done_at`; reopening gives a position after the last open task. Headings own the open tasks below them up to the next heading (computed, not stored). Ties in position break by `id`, so the order never changes on reload.
+**Order.** On a day, open tasks sort by `position`; done tasks sort by `done_at`, newest first, under them. In a Someday list everything sorts by `position`, done or not (`keepsPlace`). Completing and reopening only change `done_at`, so a reopened task is back where it was; new tasks go after every row, done ones too. Headings own the tasks below them up to the next heading (computed, not stored). Ties in position break by `id`, so the order never changes on reload.
 
 `position` is text, sorted as text: the midpoint key between the two neighbours from `fractional-indexing` (`a0`, `a1` → `a0V`), so a move changes one row. Same neighbours give the same key; the `id` tie-break keeps order identical on every device. Keys only grow when tasks keep landing in the same gap; past 50 characters, re-key that one day or list.
 

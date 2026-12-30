@@ -18,11 +18,14 @@ export type Item = Task & {
 }
 
 export type ListView = {
+  /** What keeps its place. In a Someday list that includes the done ones. */
   open: Item[]
+  /** A day's done tasks, under the rest. */
   done: Item[]
   groups: HeadingGroup<Item>[]
+  /** Tasks still to do. */
   count: number
-  /** Open items in screen order, folded ones left out (for the keyboard). */
+  /** `open` in screen order, folded ones left out (for the keyboard). */
   visible: Item[]
 }
 
@@ -76,5 +79,5 @@ export const buildList = (items: Item[]): ListView => {
   const { open, done } = sortForDisplay(items)
   const groups = groupByHeadings(open)
   const visible = groups.flatMap((g) => (g.heading ? (g.heading.folded ? [g.heading] : [g.heading, ...g.tasks]) : g.tasks))
-  return { open, done, groups, count: open.filter((t) => t.kind !== 'heading').length, visible }
+  return { open, done, groups, count: open.filter((t) => t.kind !== 'heading' && !t.done_at).length, visible }
 }

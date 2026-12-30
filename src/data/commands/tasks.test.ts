@@ -3,7 +3,7 @@ import { sortForDisplay } from '@/domain/order/order'
 import { occurrenceId } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
 import { addTask, addTaskBelow, deleteTask, moveTask, sendToDay, renameTask, setDone, toggleFold, updateTask } from './tasks'
-import { tasksOnDay } from './queries'
+import { tasksInList, tasksOnDay } from './queries'
 
 const day = '2026-12-12'
 const order = async (db: ReturnType<typeof freshDb>['db'], d = day) => {
@@ -21,7 +21,7 @@ describe('task commands', () => {
     expect(Object.keys(entry!.clocks).sort()).toEqual(Object.keys(entry!.fields).sort())
   })
 
-  it('new tasks go above done ones; completing tops done; reopening goes to the bottom of open', async () => {
+  it('new tasks go above done ones; completing tops done; reopening puts it back where it was', async () => {
     const { db } = freshDb()
     const a = await addTask(db, { day }, 'A', { now: at(0) })
     const b = await addTask(db, { day }, 'B', { now: at(1) })
@@ -33,7 +33,29 @@ describe('task commands', () => {
     expect(await order(db)).toEqual({ open: ['C'], done: ['B', 'A'] })
 
     await setDone(db, a!, false, { now: at(5) })
-    expect(await order(db)).toEqual({ open: ['C', 'A'], done: ['B'] })
+    expect(await order(db)).toEqual({ open: ['A', 'C'], done: ['B'] })
+  })
+
+  it('in a Someday list a done task keeps its place, and so does everything around it', async () => {
+    const { db } = freshDb()
+    const list = { listId: 'pack' }
+    const shown = async () => sortForDisplay(await tasksInList(db, 'pack')).open.map((t) => (t.done_at ? `x ${t.text}` : t.text))
+    await addTask(db, list, ['# Gadgets', 'Laptop', 'Charger', '# Clothes', 'Socks'], { now: at(0) })
+    const id = async (text: string) => (await tasksInList(db, 'pack')).find((t) => t.text === text)!.id
+
+    await setDone(db, await id('Laptop'), true, { now: at(1) })
+    await setDone(db, await id('Socks'), true, { now: at(2) })
+    expect(await shown()).toEqual(['Gadgets', 'x Laptop', 'Charger', 'Clothes', 'x Socks'])
+
+    // New ones and moves count the done ones too.
+    await addTask(db, list, 'Belt', { now: at(3) })
+    await addTaskBelow(db, list, [await id('Laptop')], 'Mouse', { now: at(4) })
+    await moveTask(db, await id('Charger'), list, 1, { now: at(5) })
+    expect(await shown()).toEqual(['Gadgets', 'Charger', 'x Laptop', 'Mouse', 'Clothes', 'x Socks', 'Belt'])
+
+    await setDone(db, await id('Laptop'), false, { now: at(6) })
+    await setDone(db, await id('Socks'), false, { now: at(7) })
+    expect(await shown()).toEqual(['Gadgets', 'Charger', 'Laptop', 'Mouse', 'Clothes', 'Socks', 'Belt'])
   })
 
   it('several lines are added in order, each to its own day, as one undo step', async () => {

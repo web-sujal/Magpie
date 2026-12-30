@@ -29,8 +29,12 @@ const LiftedList = ({ list, small }: { list: ListWithTasks; small: boolean }) =>
           {item.text}
         </p>
       ) : (
-        <p key={item.id} className="flex items-start gap-3 py-1.75 text-[15px] leading-6 font-medium">
-          <span className="size-6 shrink-0 rounded-lg border-2 border-current/50" /> {item.text}
+        <p
+          key={item.id}
+          className={cn('flex items-start gap-3 py-1.75 text-[15px] leading-6 font-medium', item.done_at && 'line-through opacity-60')}
+        >
+          <span className={cn('size-6 shrink-0 border-2 border-current/50', item.done_at ? 'rounded-full bg-current/50' : 'rounded-lg')} />{' '}
+          {item.text}
         </p>
       ),
     )}

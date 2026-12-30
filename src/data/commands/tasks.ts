@@ -1,7 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import { addDays, dayOf, type Day } from '@/domain/dates/dates'
 import { timeOf } from '@/domain/dates/time'
-import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
+import { byPosition, groupByHeadings, keyAtEnd, placeManyAt, sortForDisplay } from '@/domain/order/order'
 import { occurrenceId, type Projection } from '@/domain/repeat/occurrences'
 import { occurrenceRows } from '@/domain/repeat/template'
 import { firstOccurrence } from '@/domain/repeat/rule'
@@ -26,7 +26,7 @@ export const ensureStored = async (db: MagpieDB, ref: TaskRef): Promise<{ task: 
   const stored = await db.tasks.get(ref.id)
   if (stored) return { task: stored, edits: [] }
   const series = await mustGet(db.series.get(ref.series_id), 'Repeat')
-  const position = keyAfterLastOpen(await tasksIn(db, { day: ref.day }))
+  const position = keyAtEnd(await tasksIn(db, { day: ref.day }))
   const edits = occurrenceRows(series, ref, position).map((row): Edit => ({ ...row, storing: true }))
   const task = { ...DEFAULTS.tasks, ...edits[0].fields, id: ref.id } as Task
   return { task, edits }
@@ -41,11 +41,11 @@ const parseTyped = (input: string, day: Day | null, ctx: TypedCtx, options: { st
 }
 
 /**
- * The open rows of a place, in the order they are on screen. Repeats in `shown` that are only projected so far come
+ * The rows of a place by position, a day's done ones among them. Repeats in `shown` that are only projected so far come
  * after the stored ones there, so they are stored in that same order: then a new row can go below any of them.
  */
 const storedInOrder = async (db: MagpieDB, place: Place, shown: readonly TaskRef[]) => {
-  const rows: Pick<Task, 'id' | 'position'>[] = sortForDisplay(await tasksIn(db, place)).open
+  const rows: Pick<Task, 'id' | 'position'>[] = (await tasksIn(db, place)).sort(byPosition)
   const edits: Edit[] = []
   for (const ref of shown) {
     if (typeof ref === 'string') continue
@@ -166,7 +166,7 @@ export const renameTask = (db: MagpieDB, ref: TaskRef, input: string, ctx: Typed
       const { text, day, time, repeat } = parsed
       const fields: Record<string, unknown> = time ? { text, at_time: time } : { text }
       if (day && day !== task.scheduled_on)
-        Object.assign(fields, placeFields({ day }), { position: keyAfterLastOpen(await tasksIn(db, { day })), rolled_from: null })
+        Object.assign(fields, placeFields({ day }), { position: keyAtEnd(await tasksIn(db, { day })), rolled_from: null })
       if (!repeat || !day) return [...edits, { table: 'tasks', id: task.id, fields }]
       const seriesId = newId()
       const occurrence_on = firstOccurrence(repeat.rule, day)
@@ -206,16 +206,14 @@ export const updateTask = (db: MagpieDB, ref: TaskRef, patch: TaskPatch, ctx: Ct
     { ...ctx, label: 'Edit' },
   )
 
-/** Completing goes to the top of done; reopening goes to the bottom of open. Headings cannot be completed. */
+/** The task keeps its position, so reopening puts it back where it was. Headings cannot be completed. */
 export const setDone = (db: MagpieDB, ref: TaskRef, done: boolean, ctx: Ctx = {}) =>
   run(
     db,
     async () => {
       const { task, edits } = await ensureStored(db, ref)
       if (task.kind === 'heading') return []
-      if (done) return [...edits, { table: 'tasks', id: task.id, fields: { done_at: isoAt(ctx) } }]
-      const others = (await tasksIn(db, placeOf(task))).filter((t) => t.id !== task.id)
-      return [...edits, { table: 'tasks', id: task.id, fields: { done_at: null, position: keyAfterLastOpen(others) } }]
+      return [...edits, { table: 'tasks', id: task.id, fields: { done_at: done ? isoAt(ctx) : null } }]
     },
     { ...ctx, label: done ? 'Complete' : 'Reopen' },
   )
@@ -241,7 +239,7 @@ export const toggleFold = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
   )
 
 /**
- * Move a task to `index` among the open tasks of `to` (counted without it).
+ * Move a task to `index` among the tasks of `to` that keep their place (counted without it).
  * A folded heading moves with its tasks. Moving a repeat keeps it in its series.
  * Moving into a folded group opens it. On another day or list it was put there
  * on purpose, so it no longer says which day it was left from.
@@ -283,10 +281,7 @@ export const sendToDay = (db: MagpieDB, ref: TaskRef, day: Day, ctx: Ctx = {}) =
     async () => {
       const { task, edits } = await ensureStored(db, ref)
       const rows = (await tasksIn(db, { day })).filter((t) => t.id !== task.id)
-      return [
-        ...edits,
-        { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), rolled_from: null, position: keyAfterLastOpen(rows) } },
-      ]
+      return [...edits, { table: 'tasks', id: task.id, fields: { ...placeFields({ day }), rolled_from: null, position: keyAtEnd(rows) } }]
     },
     { ...ctx, label: 'Move' },
   )

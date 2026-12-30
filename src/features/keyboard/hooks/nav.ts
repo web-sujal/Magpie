@@ -1,7 +1,16 @@
 import type { Place } from '@/data/commands/queries'
 import type { TaskRef } from '@/data/commands/tasks'
 
-export type NavItem = { key: string; ref: TaskRef; done: boolean; kind: 'task' | 'heading'; folded?: boolean; text?: string }
+export type NavItem = {
+  key: string
+  ref: TaskRef
+  done: boolean
+  /** It can be moved and added below. Not a day's done tasks. */
+  placed: boolean
+  kind: 'task' | 'heading'
+  folded?: boolean
+  text?: string
+}
 export type NavColumn = { id: string; place: Place; items: NavItem[] }
 export type Pos = { col: number; row: number }
 
@@ -34,9 +43,9 @@ export const step = (columns: readonly NavColumn[], from: Pos | null, dir: 'up' 
   return from
 }
 
-/** Index among the column's open items to move the selected one to with Shift+J / Shift+K. */
+/** Index among the column's items that keep their place to move the selected one to with Shift+J / Shift+K. */
 export const reorderIndex = (column: NavColumn, row: number, dir: 'up' | 'down'): number | null => {
-  const open = column.items.filter((i) => !i.done)
+  const open = column.items.filter((i) => i.placed)
   const index = open.findIndex((i) => i.key === column.items[row]?.key)
   if (index < 0) return null
   const target = dir === 'up' ? index - 1 : index + 1

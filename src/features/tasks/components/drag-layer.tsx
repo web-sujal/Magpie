@@ -194,13 +194,16 @@ const Lifted = ({ item, aside }: { item: Item; aside: boolean }) => (
       aside && 'translate-y-14 scale-90',
     )}
   >
-    {item.kind === 'task' && <span className="size-6 shrink-0 rounded-lg border-2 border-current/50" />}
+    {item.kind === 'task' && (
+      <span className={cn('size-6 shrink-0 border-2 border-current/50', item.done_at ? 'rounded-full bg-current/50' : 'rounded-lg')} />
+    )}
     <span
-      className={
+      className={cn(
         item.kind === 'task'
           ? 'min-w-0 text-[15px] leading-6 font-medium break-words whitespace-pre-line phone:text-[16px]'
-          : 'px-1 text-[11.5px] font-bold tracking-[0.1em] text-text-muted uppercase'
-      }
+          : 'px-1 text-[11.5px] font-bold tracking-[0.1em] text-text-muted uppercase',
+        item.done_at && 'line-through opacity-60',
+      )}
     >
       {item.text}
     </span>

@@ -3,6 +3,7 @@
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
+import { keepsPlace } from '@/domain/order/order'
 import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
 import { usePhone } from '@/features/shell/hooks/useMedia'
@@ -19,7 +20,7 @@ import { useDroppedOrder } from '../hooks/useDroppedOrder'
 import { ROW_GAP, useMakesRoom } from '../hooks/useMakesRoom'
 import { useReorderGlide } from '../hooks/useReorderGlide'
 
-/** A draggable row. Done tasks stay put. Others make room for the one being dragged, from this list or another. */
+/** A draggable row. A day's done tasks stay put. Others make room for the one being dragged, from this list or another. */
 const Sortable = ({
   item,
   place,
@@ -35,7 +36,7 @@ const Sortable = ({
   children: (isDragging: boolean) => ReactNode
 }) => {
   const data: DragData & { ref: Item['ref']; item: Item } = { kind: 'task', place, index, ref: item.ref, item }
-  const { ref, style, listeners, isDragging } = useMakesRoom({ id: item.id, data, disabled: item.done_at !== null, pushed })
+  const { ref, style, listeners, isDragging } = useMakesRoom({ id: item.id, data, disabled: !keepsPlace(item), pushed })
   return (
     <div
       ref={ref}
@@ -66,7 +67,7 @@ const PlusBelow = ({ onClick }: { onClick: () => void }) => (
   </button>
 )
 
-/** Open tasks grouped under headings, then done tasks. Used by day columns and Someday lists. */
+/** Tasks grouped under headings, then a day's done tasks. Used by day columns and Someday lists. */
 const TaskList = ({ view, place, order }: { view: ListView; place: Place; order: number }) => {
   const actions = useTaskActions()
   const selection = useUI((s) => s.selection)
@@ -85,6 +86,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
         key: i.id,
         ref: i.ref,
         done: i.done_at !== null,
+        placed: keepsPlace(i),
         kind: i.kind,
         folded: i.folded,
         text: i.text,
@@ -128,7 +130,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
             void actions.remove(item.ref)
           }
           const openIndex = view.open.findIndex((o) => o.id === item.id)
-          const plus = phone && selection?.key === item.id && !item.done_at && editing !== item.id && swiped !== item.id
+          const plus = phone && selection?.key === item.id && keepsPlace(item) && editing !== item.id && swiped !== item.id
           // One flat list, so the field stays the same one as it moves down: rebuilt, it would lose what is being typed.
           return [
             <Sortable

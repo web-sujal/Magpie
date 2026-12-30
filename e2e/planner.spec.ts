@@ -27,6 +27,41 @@ test('add, tick, reorder, reload: same order', async ({ page }) => {
   await expect.poll(() => texts(page)).toEqual(['gamma', 'beta', 'alpha'])
 })
 
+test('a ticked task in a Someday list stays under its heading, and unticking moves nothing', async ({ page }) => {
+  const list = page.getByRole('region', { name: 'Brain dump' })
+  const rows = () =>
+    list.locator('[data-key]').evaluateAll((all) => all.map((r) => (r.querySelector('p') ?? r.querySelector('span'))!.textContent!.trim()))
+  const add = list.getByLabel('Add a task')
+  for (const t of ['# Gadgets', 'laptop', 'charger', '# Clothes', 'socks']) {
+    await add.fill(t)
+    await add.press('Enter')
+  }
+  const all = ['Gadgets', 'laptop', 'charger', 'Clothes', 'socks']
+  await expect.poll(rows).toEqual(all)
+
+  const laptop = list.locator('[data-key]', { hasText: 'laptop' })
+  await laptop.getByRole('checkbox').click()
+  await expect(laptop.getByRole('checkbox', { name: 'Mark as not done' })).toBeVisible()
+  expect(await rows()).toEqual(all)
+  await page.reload()
+  await expect.poll(rows).toEqual(all)
+
+  // It is a place like any other: another task can be dropped on it.
+  const from = (await list.locator('[data-key]', { hasText: 'charger' }).boundingBox())!
+  const to = (await laptop.boundingBox())!
+  await page.mouse.move(from.x + 60, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 65, from.y + 5, { steps: 4 })
+  await page.mouse.move(to.x + 60, to.y + 4, { steps: 10 })
+  await page.mouse.up()
+  const moved = ['Gadgets', 'charger', 'laptop', 'Clothes', 'socks']
+  await expect.poll(rows).toEqual(moved)
+
+  await laptop.getByRole('checkbox').click()
+  await expect(laptop.getByRole('checkbox', { name: 'Mark as done' })).toBeVisible()
+  expect(await rows()).toEqual(moved)
+})
+
 test('keyboard only', async ({ page }) => {
   await page.keyboard.press('n')
   await page.keyboard.type('first')

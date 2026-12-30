@@ -1,4 +1,4 @@
-import { keyAfterLastOpen, placeAt } from '@/domain/order/order'
+import { keyAtEnd, placeAt } from '@/domain/order/order'
 import { safeUrl, suggestLabel } from '@/domain/tasks/links'
 import { LIMITS } from '@/domain/tasks/types'
 import type { MagpieDB } from '../db'
@@ -7,8 +7,6 @@ import { run, type Edit } from '../write'
 import { isoAt, type Ctx } from './context'
 import { liveLinks, liveSteps } from './queries'
 import { ensureStored, type TaskRef } from './tasks'
-
-const endKey = (rows: { id: string; position: string }[]) => keyAfterLastOpen(rows.map((r) => ({ ...r, done_at: null })))
 
 export const addStep = async (db: MagpieDB, ref: TaskRef, text: string, ctx: Ctx = {}) => {
   const id = newId()
@@ -24,7 +22,7 @@ export const addStep = async (db: MagpieDB, ref: TaskRef, text: string, ctx: Ctx
         added = false
         return []
       }
-      return [...edits, { table: 'steps', id, fields: { task_id: task.id, text: value, done: false, position: endKey(steps) } }]
+      return [...edits, { table: 'steps', id, fields: { task_id: task.id, text: value, done: false, position: keyAtEnd(steps) } }]
     },
     { ...ctx, label: 'Add step' },
   )
@@ -83,7 +81,7 @@ export const addLink = async (db: MagpieDB, ref: TaskRef, url: string, label?: s
         return []
       }
       const name = (label ?? '').trim().slice(0, LIMITS.listName) || suggestLabel(href)
-      return [...edits, { table: 'links', id, fields: { task_id: task.id, url: href, label: name, position: endKey(links) } }]
+      return [...edits, { table: 'links', id, fields: { task_id: task.id, url: href, label: name, position: keyAtEnd(links) } }]
     },
     { ...ctx, label: 'Add link' },
   )
