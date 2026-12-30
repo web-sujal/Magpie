@@ -9,13 +9,15 @@ import { dayName, dayOf } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
 import { onScreen } from '@/features/keyboard/hooks/useBoard'
 import { afterLayers } from '@/features/phone/hooks/useBackLayer'
-import { useUI } from '@/features/shell/store'
+import { useUI, type Below } from '@/features/shell/store'
 import { HIGHLIGHTS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
 import { pushSupported } from '@/lib/push'
+import { rowsDownTo } from './below'
 import { placeKey } from './drop'
 import {
   addTask,
+  addTaskBelow,
   deleteTask,
   moveTask,
   renameTask,
@@ -34,7 +36,10 @@ const sayWhere = async (id: string | null, verb: string) => {
   const today = dayOf(new Date())
   useToast.getState().show({
     message: `${verb} ${dayName(day, today)}`,
-    action: { label: 'Show', run: () => useUI.getState().set({ start: day === today ? null : day, adding: null, selection: null }) },
+    action: {
+      label: 'Show',
+      run: () => useUI.getState().set({ start: day === today ? null : day, adding: null, below: null, selection: null }),
+    },
   })
 }
 
@@ -49,6 +54,21 @@ const offerReminders = async (id: string | null, openSettings: () => void) => {
   })
 }
 
+// One add below at a time: a quick second Enter must go below what the first one added.
+let belowQueue: Promise<unknown> = Promise.resolve()
+
+const addBelow = (below: Below, text: string | readonly string[], dismissed?: readonly string[]) => {
+  const next = belowQueue.then(async () => {
+    const at = useUI.getState().below ?? below
+    const { first, lastHere } = await addTaskBelow(db, at.place, rowsDownTo(at), text, { undo, dismissed })
+    if (lastHere && useUI.getState().below)
+      useUI.getState().set({ below: { key: lastHere, ref: lastHere, place: at.place, trail: [...at.trail, lastHere] } })
+    return first
+  })
+  belowQueue = next.catch(() => undefined)
+  return next
+}
+
 // One highlight change at a time: a quick second press must see the colour the first one saved.
 let highlightQueue: Promise<unknown> = Promise.resolve()
 
@@ -58,9 +78,9 @@ export const useTaskActions = () => {
   return useMemo(
     () => ({
       /** A list of texts is a task each. `dismissed`: phrases turned back into plain text while typing. */
-      add: async (place: Place, text: string | readonly string[], dismissed?: readonly string[]) => {
+      add: async (place: Place, text: string | readonly string[], dismissed?: readonly string[], below?: Below | null) => {
         feedback('add')
-        const id = await addTask(db, place, text, { undo, dismissed })
+        const id = below ? await addBelow(below, text, dismissed) : await addTask(db, place, text, { undo, dismissed })
         if (typeof text !== 'string') {
           const message = `Added ${text.length} tasks`
           useToast.getState().show({ message, action: { label: 'Undo', run: () => void undo.undo(db) } })
@@ -68,7 +88,7 @@ export const useTaskActions = () => {
         }
         await sayWhere(id, 'Added to')
         await offerReminders(id, () => {
-          useUI.getState().set({ adding: null, selection: null })
+          useUI.getState().set({ adding: null, below: null, selection: null })
           afterLayers(() => router.push('/settings#reminders'))
         })
         return id

@@ -19,8 +19,8 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
   const today = useToday()
   const path = usePathname()
   const typing = useKeyboardOpen()
-  // Settings is a page you step into and back out of, so it has no dock.
-  const bars = path !== '/settings'
+  // Pages you step into and back out of have no dock.
+  const bars = !['/settings', '/whats-new'].includes(path)
 
   // Only once its page is here: the selection is a step for the back button, and it belongs on top of that page.
   const found = useUI((s) => s.found)
@@ -30,7 +30,7 @@ const PhoneFrame = ({ children }: { children: ReactNode }) => {
 
   const add = () => {
     const list = useUI.getState().phoneList
-    set({ adding: path.startsWith('/someday') && list ? { listId: list } : { day: start ?? today }, selection: null })
+    set({ adding: path.startsWith('/someday') && list ? { listId: list } : { day: start ?? today }, below: null, selection: null })
   }
 
   return (

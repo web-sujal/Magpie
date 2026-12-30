@@ -4,9 +4,12 @@ import { glide } from '@/lib/motion'
 /** Rows travelling further than this pass over others. */
 const FAR = 60
 
+/** Its rows, without a field that is open between them. */
+const rowsIn = (list: HTMLElement | null) => ([...(list?.children ?? [])] as HTMLElement[]).filter((el) => !('between' in el.dataset))
+
 /** The rows and where they belong, also while they are still gliding there: offsets do not count `translate`. */
 const places = (list: HTMLElement | null, ids: string[]) =>
-  new Map(([...(list?.children ?? [])] as HTMLElement[]).map((row, i) => [ids[i], { row, x: row.offsetLeft, y: row.offsetTop }]))
+  new Map(rowsIn(list).map((row, i) => [ids[i], { row, x: row.offsetLeft, y: row.offsetTop }]))
 const spotsOf = (at: ReturnType<typeof places>) => new Map([...at].map(([id, { x, y }]) => [id, { x, y }]))
 
 /**

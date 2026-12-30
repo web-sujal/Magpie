@@ -1,4 +1,4 @@
-import { generateNKeysBetween } from 'fractional-indexing'
+import { generateKeyBetween } from 'fractional-indexing'
 import { addDays, dayOf, type Day } from '@/domain/dates/dates'
 import { timeOf } from '@/domain/dates/time'
 import { byPosition, groupByHeadings, keyAfterLastOpen, placeManyAt, sortForDisplay } from '@/domain/order/order'
@@ -41,57 +41,110 @@ const parseTyped = (input: string, day: Day | null, ctx: TypedCtx, options: { st
 }
 
 /**
- * Add what was typed: a task, a heading ("# "), or a repeating task ("… every
- * weekend"). A typed date wins over the place it was typed in, and a repeat
- * starts on its first real day. "8am and 8pm" makes one task for each time.
- * Several inputs are added in their order, as one change to undo. Returns the first one's id.
+ * The open rows of a place, in the order they are on screen. Repeats in `shown` that are only projected so far come
+ * after the stored ones there, so they are stored in that same order: then a new row can go below any of them.
  */
-export const addTask = async (
+const storedInOrder = async (db: MagpieDB, place: Place, shown: readonly TaskRef[]) => {
+  const rows: Pick<Task, 'id' | 'position'>[] = sortForDisplay(await tasksIn(db, place)).open
+  const edits: Edit[] = []
+  for (const ref of shown) {
+    if (typeof ref === 'string') continue
+    const stored = await ensureStored(db, ref)
+    if (!stored.edits.length) continue
+    const position = generateKeyBetween(rows.at(-1)?.position ?? null, null)
+    const [task, ...rest] = stored.edits
+    edits.push({ ...task, fields: { ...task.fields, position } }, ...rest)
+    rows.push({ id: stored.task.id, position })
+  }
+  return { rows, edits }
+}
+
+type Added = {
+  first: string | null
+  /** The last one that landed in the place it was typed in, not on a day named in the text. */
+  lastHere: string | null
+}
+
+/** `above`: the open rows on screen from the top down to the one to add below. None: at the end. */
+const addAll = async (
   db: MagpieDB,
   place: Place,
   input: string | readonly string[],
-  ctx: TypedCtx = {},
-): Promise<string | null> => {
+  above: readonly TaskRef[],
+  ctx: TypedCtx,
+): Promise<Added> => {
   const typedOn = 'day' in place ? place.day : null
   const all = [input].flat().flatMap((one) => parseTyped(one, typedOn, ctx) ?? [])
-  if (!all.length) return null
-  let first: string | null = null
+  const added: Added = { first: null, lastHere: null }
+  if (!all.length) return added
 
-  const editsFor = async ({ text, kind, day, time, also, repeat }: QuickAdd, lasts: Map<string, string | null>) => {
-    const to: Place = day ? { day } : place
-    const key = day ?? ''
-    if (!lasts.has(key)) lasts.set(key, sortForDisplay(await tasksIn(db, to)).open.at(-1)?.position ?? null)
-    const times = [time, ...also]
-    const positions = generateNKeysBetween(lasts.get(key)!, null, times.length)
-    lasts.set(key, positions.at(-1)!)
-    return times.flatMap((at_time, i): Edit[] => {
-      const base = { ...placeFields(to), position: positions[i], text, kind, at_time }
-      const seriesId = repeat && day ? newId() : null
-      const occurrence_on = repeat && day ? firstOccurrence(repeat.rule, day) : null
-      const id = seriesId ? occurrenceId(seriesId, occurrence_on!) : newId()
-      first ??= id
-      if (!seriesId) return [{ table: 'tasks', id, fields: base }]
-      return [
-        { table: 'series', id: seriesId, fields: { ...repeat, starts_on: occurrence_on, text, highlight: null, notes: '', at_time } },
-        { table: 'tasks', id, fields: { ...base, series_id: seriesId, occurrence_on } },
-      ]
-    })
-  }
+  const here = typedOn ?? ''
+  const keyOf = (one: QuickAdd) => one.day ?? here
 
   await run(
     db,
     async () => {
       const edits: Edit[] = []
-      /** The last place taken in each day, or in the list (''). */
-      const lasts = new Map<string, string | null>()
-      for (const parsed of all) edits.push(...(await editsFor(parsed, lasts)))
+      /** Free places in each day, or in the list (''), in order. */
+      const spots = new Map<string, string[]>()
+      for (const key of new Set(all.map(keyOf))) {
+        const count = all.filter((one) => keyOf(one) === key).reduce((n, one) => n + 1 + one.also.length, 0)
+        const { rows, edits: stored } = await storedInOrder(db, key ? { day: key } : place, key === here ? above : [])
+        const last = above.at(-1)
+        const lastId = typeof last === 'string' ? last : last?.id
+        const at = key === here ? rows.findIndex((r) => r.id === lastId) : -1
+        const { positions, rekeyed } = placeManyAt(rows, at < 0 ? rows.length : at + 1, count)
+        edits.push(...stored, ...rekeyed.map(({ id, position }): Edit => ({ table: 'tasks', id, fields: { position } })))
+        spots.set(key, positions)
+
+        // Under a folded heading it would be hidden: open it.
+        const task = at < 0 ? undefined : await db.tasks.get(rows[at].id)
+        if (task?.folded) edits.push({ table: 'tasks', id: task.id, fields: { folded: false } })
+      }
+
+      for (const one of all) {
+        const { text, kind, day, time, also, repeat } = one
+        for (const at_time of [time, ...also]) {
+          const position = spots.get(keyOf(one))!.shift()!
+          const base = { ...placeFields(day ? { day } : place), position, text, kind, at_time }
+          const seriesId = repeat && day ? newId() : null
+          const occurrence_on = repeat && day ? firstOccurrence(repeat.rule, day) : null
+          const id = seriesId ? occurrenceId(seriesId, occurrence_on!) : newId()
+          added.first ??= id
+          if (keyOf(one) === here) added.lastHere = id
+          if (seriesId)
+            edits.push({
+              table: 'series',
+              id: seriesId,
+              fields: { ...repeat, starts_on: occurrence_on, text, highlight: null, notes: '', at_time },
+            })
+          edits.push({ table: 'tasks', id, fields: seriesId ? { ...base, series_id: seriesId, occurrence_on } : base })
+        }
+      }
       return edits
     },
     { ...ctx, label: 'Add' },
   )
-
-  return first
+  return added
 }
+
+/**
+ * Add what was typed: a task, a heading ("# "), or a repeating task ("… every
+ * weekend"). A typed date wins over the place it was typed in, and a repeat
+ * starts on its first real day. "8am and 8pm" makes one task for each time.
+ * Several inputs are added in their order, as one change to undo. Returns the first one's id.
+ */
+export const addTask = async (db: MagpieDB, place: Place, input: string | readonly string[], ctx: TypedCtx = {}) =>
+  (await addAll(db, place, input, [], ctx)).first
+
+/** The same, but right below the last of `above`: the open rows on screen, from the top down to that one. */
+export const addTaskBelow = (
+  db: MagpieDB,
+  place: Place,
+  above: readonly TaskRef[],
+  input: string | readonly string[],
+  ctx: TypedCtx = {},
+) => addAll(db, place, input, above, ctx)
 
 /**
  * Save an edited name. A date, time or repeat typed into it works as it does when

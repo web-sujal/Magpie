@@ -7,9 +7,11 @@ import { timeLabel } from '@/domain/dates/time'
 import { describeRule } from '@/domain/repeat/rule'
 import type { Place } from '@/data/commands/queries'
 import { useToday } from '@/features/shell/hooks/useToday'
+import { useBoardStore } from '@/features/keyboard/hooks/useBoard'
 import { useUI } from '@/features/shell/store'
 import { HalfChoice, LinesChoice } from '@/features/tasks/components/typed-hint'
 import TypedArea from '@/features/tasks/components/typed-area'
+import { placeKey } from '@/features/tasks/hooks/drop'
 import { useTyped } from '@/features/tasks/hooks/useTyped'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
@@ -28,6 +30,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const today = useToday()
   const actions = useTaskActions()
   const index = useSomedayIndex()
+  const below = useUI((s) => s.below)
   const [place, setPlace] = useState<Place>(initial)
   const typed = useTyped('day' in place ? place.day : null)
   const [picking, setPicking] = useState(false)
@@ -41,16 +44,22 @@ const Sheet = ({ initial }: { initial: Place }) => {
     : 'day' in place
       ? dayName(place.day, today)
       : (lists.find((l) => l.id === place.listId)?.name ?? 'Someday')
-  const label = typed.parsed?.time ? `${where}, ${timeLabel(typed.parsed.time)}` : where
+  /** Still where it was opened: below a task, until another day or list is picked or typed. */
+  const under = place === initial && !day ? below : null
+  const above = useBoardStore((s) => {
+    const items = under ? s.columns[placeKey(under.place)]?.items : undefined
+    return under?.trail.map((key) => items?.find((i) => i.key === key)?.text).findLast(Boolean)
+  })
+  const label = under && above ? `Below ${above}` : typed.parsed?.time ? `${where}, ${timeLabel(typed.parsed.time)}` : where
   const empty = !typed.value.trim()
   const submit = () => {
     if (empty) return
-    void actions.add(place, typed.toAdd, typed.dismissed)
+    void actions.add(place, typed.toAdd, typed.dismissed, place === initial ? below : null)
     typed.set('')
   }
 
   return (
-    <BottomSheet label="New task" onClose={() => set({ adding: null })} clear>
+    <BottomSheet label="New task" onClose={() => set({ adding: null, below: null })} clear>
       {picking && (
         <div className="mb-3 flex min-h-0 animate-rise flex-col">
           <PlacePicker
@@ -113,14 +122,18 @@ const Sheet = ({ initial }: { initial: Place }) => {
         </span>
         <button
           type="button"
-          aria-label="Add"
+          aria-label={typed.lines ? undefined : 'Add'}
           // The field keeps its focus, so the keyboard stays for the next one.
           onMouseDown={(e) => e.preventDefault()}
           onClick={submit}
           disabled={empty}
-          className="grid size-14 shrink-0 place-items-center rounded-[20px] bg-primary text-on-primary transition-morph active:scale-[0.94] active:rounded-[28px] disabled:bg-surface-high disabled:text-text-muted"
+          className="grid h-14 min-w-14 shrink-0 place-items-center rounded-[20px] bg-primary text-[15px] font-bold text-on-primary transition-morph active:scale-[0.94] active:rounded-[28px] disabled:bg-surface-high disabled:text-text-muted"
         >
-          <ArrowUp className="size-6" />
+          {typed.lines ? (
+            <span className="px-3.5 whitespace-nowrap">Add {typed.lines.split ? typed.lines.count : 1}</span>
+          ) : (
+            <ArrowUp className="size-6" />
+          )}
         </button>
       </div>
     </BottomSheet>

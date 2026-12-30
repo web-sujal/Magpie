@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sortForDisplay } from '@/domain/order/order'
 import { occurrenceId } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
-import { addTask, deleteTask, moveTask, sendToDay, renameTask, setDone, toggleFold, updateTask } from './tasks'
+import { addTask, addTaskBelow, deleteTask, moveTask, sendToDay, renameTask, setDone, toggleFold, updateTask } from './tasks'
 import { tasksOnDay } from './queries'
 
 const day = '2026-12-12'
@@ -43,6 +43,47 @@ describe('task commands', () => {
     expect((await order(db, '2026-12-13')).open).toEqual(['Call mum'])
     await undo.undo(db)
     expect((await order(db)).open).toEqual([])
+  })
+
+  it('adds below a task, in order, and a typed date still goes to its own day', async () => {
+    const { db, undo } = freshDb()
+    const a = await addTask(db, { day }, 'A', { now: at(0) })
+    await addTask(db, { day }, 'B', { now: at(1) })
+    const { lastHere } = await addTaskBelow(db, { day }, [a!], ['one', 'Call mum tomorrow', 'two today'], { now: at(2), undo })
+    expect((await order(db)).open).toEqual(['A', 'one', 'two', 'B'])
+    expect((await order(db, '2026-12-13')).open).toEqual(['Call mum'])
+    await addTaskBelow(db, { day }, [a!, lastHere!], 'three', { now: at(3) })
+    expect((await order(db)).open).toEqual(['A', 'one', 'two', 'three', 'B'])
+    await undo.undo(db)
+    expect((await order(db)).open).toEqual(['A', 'three', 'B'])
+  })
+
+  it('below a folded heading it goes first in the group, and opens it', async () => {
+    const { db } = freshDb()
+    const h = await addTask(db, { day }, '# Errands', { now: at(0) })
+    await addTask(db, { day }, 'post office', { now: at(1) })
+    await toggleFold(db, h!, { now: at(2) })
+    await addTaskBelow(db, { day }, [h!], 'bank', { now: at(3) })
+    expect((await order(db)).open).toEqual(['Errands', 'bank', 'post office'])
+    expect((await db.tasks.get(h!))?.folded).toBe(false)
+  })
+
+  it('below a repeat that is only projected, the repeats keep their order', async () => {
+    const { db } = freshDb()
+    const next = '2026-12-13'
+    await addTask(db, { day }, ['Gym every day', 'Read every day'], { now: at(0) })
+    const refs = (await db.series.toArray())
+      .sort((a, b) => (a.text < b.text ? -1 : 1))
+      .map((s) => ({ id: occurrenceId(s.id, next), series_id: s.id, occurrence_on: next, day: next }))
+    await addTaskBelow(db, { day: next }, refs, 'Stretch', { now: at(1) })
+    expect((await order(db, next)).open).toEqual(['Gym', 'Read', 'Stretch'])
+  })
+
+  it('below a task that is gone, it goes to the end', async () => {
+    const { db } = freshDb()
+    await addTask(db, { day }, 'A', { now: at(0) })
+    await addTaskBelow(db, { day }, ['gone'], 'B', { now: at(1) })
+    expect((await order(db)).open).toEqual(['A', 'B'])
   })
 
   it('one task keeps its line breaks, also when it is edited', async () => {

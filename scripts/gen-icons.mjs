@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const ICONS = {
+  AddBelow: 'add_row_below',
   Archive: 'inventory_2',
   ArrowRight: 'arrow_forward',
   ArrowUp: 'arrow_upward',

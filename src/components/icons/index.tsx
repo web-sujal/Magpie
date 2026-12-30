@@ -31,6 +31,7 @@ const make = (name: keyof typeof PATHS): IconComponent => {
   return Icon
 }
 
+export const AddBelow = make('AddBelow')
 export const Archive = make('Archive')
 export const ArrowRight = make('ArrowRight')
 export const ArrowUp = make('ArrowUp')

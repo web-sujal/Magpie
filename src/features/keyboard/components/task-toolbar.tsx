@@ -1,9 +1,10 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ArrowRight, Check, EditNote, Highlighter, Pencil, Repeat2, Trash2 } from '@/components/icons'
+import { AddBelow, ArrowRight, Check, EditNote, Highlighter, Pencil, Repeat2, Trash2 } from '@/components/icons'
 import { useUI } from '@/features/shell/store'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
+import { startBelow } from '@/features/tasks/hooks/below'
 import { useBoardStore } from '../hooks/useBoard'
 
 const Tool = ({ label, keys, onClick, children }: { label: string; keys: string; onClick: () => void; children: ReactNode }) => (
@@ -65,6 +66,11 @@ const TaskToolbar = () => {
             <Highlighter className="size-5" />
           </Tool>
         </>
+      )}
+      {!item.done && (
+        <Tool label="Add below" keys="N" onClick={() => startBelow(sel)}>
+          <AddBelow className="size-5" />
+        </Tool>
       )}
       <Tool label="Move to…" keys="M" onClick={() => ui.set({ commandOpen: true, commandMode: 'move' })}>
         <ArrowRight className="size-5" />

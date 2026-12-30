@@ -11,6 +11,12 @@ export type SomedaySize = 'hidden' | 'half' | 'full'
 /** A selected task: its key on screen and how to address it in commands. */
 export type Selection = { key: string; ref: TaskRef; place: Place }
 
+/** Where the next tasks go: under this one. It moves on to each task as it is added. */
+export type Below = Selection & {
+  /** Every row it has been under, oldest first: the newest may not be drawn yet. */
+  trail: string[]
+}
+
 export type UIPatch = Partial<Omit<UI, 'set'>>
 
 type UI = {
@@ -23,6 +29,8 @@ type UI = {
   swiped: string | null
   /** Where the next "add" goes when the composer opens. */
   adding: Place | null
+  /** Adding below a task instead of at the end: an open field in the list, or on the phone the composer. */
+  below: Below | null
   somedaySize: SomedaySize
   lastTab: string | null
   details: Selection | null
@@ -52,6 +60,7 @@ export const useUI = create<UI>((set) => ({
   editing: null,
   swiped: null,
   adding: null,
+  below: null,
   somedaySize: 'half',
   lastTab: null,
   details: null,

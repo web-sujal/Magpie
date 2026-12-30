@@ -7,6 +7,7 @@ import { useUI, type SomedaySize } from '@/features/shell/store'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useSomedaySize } from '@/features/someday/hooks/useSomedaySize'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
+import { startBelow } from '@/features/tasks/hooks/below'
 import { find, isTyping, reorderIndex, step } from './nav'
 import { orderedColumns } from './useBoard'
 
@@ -125,11 +126,12 @@ export const useShortcuts = () => {
           return
         case 'n': {
           e.preventDefault()
+          if (sel && startBelow(sel)) return
           const place = sel?.place ?? { day: today }
           const id = 'day' in place ? `add-${place.day}` : `add-${place.listId}`
           const input = document.getElementById(id) ?? document.getElementById(`add-${today}`)
           if (input) input.focus()
-          else ui.set({ adding: place })
+          else ui.set({ adding: place, below: null })
           return
         }
       }

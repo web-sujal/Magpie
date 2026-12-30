@@ -42,7 +42,7 @@ export const useDecide = () => {
       openDay: (day: Day, add = false) => {
         useUI.getState().set({
           start: day === today ? null : day,
-          ...(add && (phone ? { adding: { day } } : { prefill: { target: `add-${day}`, text: '' } })),
+          ...(add && (phone ? { adding: { day }, below: null } : { prefill: { target: `add-${day}`, text: '' } })),
         })
         router.push('/')
       },

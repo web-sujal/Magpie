@@ -1,6 +1,7 @@
 'use client'
 
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { Plus } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
@@ -8,9 +9,11 @@ import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useUI } from '@/features/shell/store'
 import type { Item, ListView } from '../hooks/items'
 import { useTaskActions } from '../hooks/useTaskActions'
+import AddBelow from './add-below'
 import TaskRow from './task-row'
 import TaskSwipe from './task-swipe'
 
+import { startBelow } from '../hooks/below'
 import { placeKey, type DragData } from '../hooks/drop'
 import { useDroppedOrder } from '../hooks/useDroppedOrder'
 import { ROW_GAP, useMakesRoom } from '../hooks/useMakesRoom'
@@ -48,12 +51,29 @@ const Sortable = ({
   )
 }
 
+/** On the lower edge of the phone's selected task: what is added next goes there. Easier to hit than it looks. */
+const PlusBelow = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label="Add below"
+    // The row under it is held to be dragged, and slides away. Not from here.
+    onPointerDown={(e) => e.stopPropagation()}
+    onTouchStart={(e) => e.stopPropagation()}
+    onClick={onClick}
+    className="absolute right-5 -bottom-4 grid size-8 animate-pop place-items-center rounded-[16px] bg-primary text-on-primary shadow-md transition-morph after:absolute after:-inset-2 active:scale-90 active:rounded-[10px]"
+  >
+    <Plus className="size-5" />
+  </button>
+)
+
 /** Open tasks grouped under headings, then done tasks. Used by day columns and Someday lists. */
 const TaskList = ({ view, place, order }: { view: ListView; place: Place; order: number }) => {
   const actions = useTaskActions()
   const selection = useUI((s) => s.selection)
   const editing = useUI((s) => s.editing)
   const set = useUI((s) => s.set)
+  const swiped = useUI((s) => s.swiped)
+  const below = useUI((s) => s.below)
   const phone = usePhone()
   const [born] = useState(() => performance.now())
 
@@ -67,6 +87,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
         done: i.done_at !== null,
         kind: i.kind,
         folded: i.folded,
+        text: i.text,
       })),
     },
     order,
@@ -87,10 +108,13 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
   const rows = ids === storedIds ? stored : ids.map((id) => stored[storedIds.indexOf(id)])
   const listRef = useReorderGlide(ids, stamp(rows), here)
 
+  /** The row the open field is under. The newest one it was put under may not be drawn yet, so then the one before. */
+  const under = phone ? undefined : below?.trail.findLast((id) => ids.includes(id))
+
   return (
     <SortableContext id={placeKey(place)} items={ids} strategy={verticalListSortingStrategy}>
       <div ref={listRef} role="list" aria-label={placeKey(place)} className="flex flex-col gap-0.5">
-        {rows.map(({ item, count }, i) => {
+        {rows.flatMap(({ item, count }, i) => {
           const self = { key: item.id, ref: item.ref, place }
           const openDetails = () => set({ details: self, selection: self })
           const select = () => {
@@ -104,7 +128,9 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
             void actions.remove(item.ref)
           }
           const openIndex = view.open.findIndex((o) => o.id === item.id)
-          return (
+          const plus = phone && selection?.key === item.id && !item.done_at && editing !== item.id && swiped !== item.id
+          // One flat list, so the field stays the same one as it moves down: rebuilt, it would lose what is being typed.
+          return [
             <Sortable
               key={item.id}
               item={item}
@@ -134,16 +160,26 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                   />
                 )
                 // On a heading a swipe turns the day.
-                return phone && item.kind === 'task' ? (
-                  <TaskSwipe self={self} onDelete={remove} disabled={isDragging || editing === item.id}>
-                    {row}
-                  </TaskSwipe>
+                const shown =
+                  phone && item.kind === 'task' ? (
+                    <TaskSwipe self={self} onDelete={remove} disabled={isDragging || editing === item.id}>
+                      {row}
+                    </TaskSwipe>
+                  ) : (
+                    row
+                  )
+                return !phone ? (
+                  shown
                 ) : (
-                  row
+                  <div className={plus && !isDragging ? 'relative z-10' : undefined}>
+                    {shown}
+                    {plus && !isDragging && <PlusBelow onClick={() => startBelow(self)} />}
+                  </div>
                 )
               }}
-            </Sortable>
-          )
+            </Sortable>,
+            under === item.id && <AddBelow key="add-below" place={place} under={item.id} />,
+          ]
         })}
       </div>
     </SortableContext>
