@@ -57,10 +57,15 @@ export const useTaskActions = () => {
   const router = useRouter()
   return useMemo(
     () => ({
-      /** `dismissed`: phrases turned back into plain text while typing. */
-      add: async (place: Place, text: string, dismissed?: readonly string[]) => {
+      /** A list of texts is a task each. `dismissed`: phrases turned back into plain text while typing. */
+      add: async (place: Place, text: string | readonly string[], dismissed?: readonly string[]) => {
         feedback('add')
         const id = await addTask(db, place, text, { undo, dismissed })
+        if (typeof text !== 'string') {
+          const message = `Added ${text.length} tasks`
+          useToast.getState().show({ message, action: { label: 'Undo', run: () => void undo.undo(db) } })
+          return id
+        }
         await sayWhere(id, 'Added to')
         await offerReminders(id, () => {
           useUI.getState().set({ adding: null, selection: null })

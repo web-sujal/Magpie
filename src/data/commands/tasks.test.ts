@@ -36,6 +36,23 @@ describe('task commands', () => {
     expect(await order(db)).toEqual({ open: ['C', 'A'], done: ['B'] })
   })
 
+  it('several lines are added in order, each to its own day, as one undo step', async () => {
+    const { db, undo } = freshDb()
+    await addTask(db, { day }, ['# Trip', 'Pack', 'Call mum tomorrow', 'Lock up'], { now: at(), undo })
+    expect((await order(db)).open).toEqual(['Trip', 'Pack', 'Lock up'])
+    expect((await order(db, '2026-12-13')).open).toEqual(['Call mum'])
+    await undo.undo(db)
+    expect((await order(db)).open).toEqual([])
+  })
+
+  it('one task keeps its line breaks, also when it is edited', async () => {
+    const { db } = freshDb()
+    const id = await addTask(db, { day }, 'Pack  bags\n\npassport tomorrow', { now: at() })
+    expect(await db.tasks.get(id!)).toMatchObject({ text: 'Pack bags\npassport', scheduled_on: '2026-12-13' })
+    await renameTask(db, id!, 'Pack bags\ncharger', { now: at(1) })
+    expect((await db.tasks.get(id!))?.text).toBe('Pack bags\ncharger')
+  })
+
   it('order is the same after a reload (a new connection to the same database)', async () => {
     const { db } = freshDb()
     for (const [i, text] of ['one', 'two', 'three'].entries()) await addTask(db, { day }, text, { now: at(i) })

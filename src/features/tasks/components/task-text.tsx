@@ -15,7 +15,9 @@ const TaskText = ({ text }: { text: string }) => (
           {part.text}
         </ExternalLink>
       ) : (
-        <span key={i}>{part.text}</span>
+        <span key={i} className="whitespace-pre-line">
+          {part.text}
+        </span>
       ),
     )}
   </>

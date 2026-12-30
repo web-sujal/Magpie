@@ -22,7 +22,7 @@ const add = async (page: Page, ...tasks: string[]) => {
   await page.getByRole('button', { name: 'New task' }).tap()
   for (const task of tasks) {
     await page.keyboard.type(task)
-    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Add', exact: true }).tap()
   }
   await page.getByRole('dialog', { name: 'New task' }).getByRole('button', { name: 'Close' }).tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -37,9 +37,9 @@ const middle = async (page: Page, task: string) => {
 test('dock, + composer and Someday index', async ({ page }) => {
   await page.getByRole('button', { name: 'New task' }).tap()
   await page.keyboard.type('Buy oat milk')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).tap()
   await page.keyboard.type('Water the plants')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).tap()
   await page.getByRole('dialog', { name: 'New task' }).getByRole('button', { name: 'Close' }).tap()
   await expect(page.locator(`section[aria-label="${TODAY}"] [data-key]`)).toHaveCount(2)
 
@@ -51,7 +51,7 @@ test('dock, + composer and Someday index', async ({ page }) => {
   await page.getByText('Brain dump').tap()
   await page.getByRole('button', { name: 'New task' }).tap()
   await page.keyboard.type('Learn dosa')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).tap()
   await page.goBack()
   await expect(page.locator('section[aria-label="Brain dump"]').getByText('Learn dosa')).toBeVisible()
 })
@@ -62,7 +62,7 @@ test('typed dates, and moving a task to a date or a Someday list', async ({ page
   await page.keyboard.type('Call the bank tomorrow')
   await expect(composer.locator('mark')).toHaveText('tomorrow')
   await expect(composer.getByRole('button', { name: /Adding to Tomorrow/ })).toBeVisible()
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).tap()
   await expect(page.getByText('Added to Tomorrow')).toBeVisible()
   await page.getByRole('button', { name: 'Show' }).tap()
   const task = page.locator('section[aria-label="2026-12-13"] [data-key]')
@@ -87,7 +87,7 @@ test('typed dates, and moving a task to a date or a Someday list', async ({ page
 test('a second tap opens details, and the sheet drags down to close', async ({ page }) => {
   await page.getByRole('button', { name: 'New task' }).tap()
   await page.keyboard.type('Water the plants')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).tap()
   await page.getByRole('dialog', { name: 'New task' }).getByRole('button', { name: 'Close' }).tap()
 
   const task = page.locator('[data-key]', { hasText: 'Water the plants' })
@@ -323,8 +323,40 @@ test('a list is held and dragged, within its tab and to another', async ({ page 
   }
   await move(await spot('Read'), await spot('Brain dump'), { hold: 400, rest: 250 })
   await expect(rows).toHaveText(['Read', 'Brain dump'])
-  await move(await spot('Read'), await spot('New list', 1), { hold: 400, rest: 250 })
+  await move(await spot('Read'), await spot('New list', 2), { hold: 400, rest: 250 })
   await expect(page.getByText('Moved “Read” to Work')).toBeVisible()
   await expect(rows).toHaveText(['Brain dump', 'Read'])
   await expect(page).toHaveURL(/someday/)
+
+  // The button at the top asks which tab, now that there are two.
+  await page.getByRole('button', { name: 'New list', exact: true }).first().tap()
+  await page.getByRole('dialog', { name: 'New list in' }).getByText('Work').tap()
+  const name = page.getByLabel('List name')
+  await expect(name).toBeFocused()
+  await name.fill('Films')
+  await name.press('Enter')
+  await page.goBack()
+  await expect(rows).toHaveText(['Brain dump', 'Read', 'Films'])
+})
+
+test('Enter is a new line on the phone, and several lines are a task each or one task', async ({ page }) => {
+  const composer = page.getByRole('dialog', { name: 'New task' })
+  const button = composer.getByRole('button', { name: 'Add', exact: true })
+  const today = page.locator(`section[aria-label="${TODAY}"] [data-key]`)
+  await page.getByRole('button', { name: 'New task' }).tap()
+  await page.keyboard.type('Milk')
+  await page.keyboard.press('Enter')
+  await expect(composer.getByRole('radiogroup')).toHaveCount(0)
+  await page.keyboard.type('Eggs')
+  await expect(composer.getByRole('radio', { name: '2 tasks' })).toBeChecked()
+  await button.tap()
+  await expect(today).toHaveText(['Milk', 'Eggs'])
+
+  await page.keyboard.type('Pack bags')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('and the charger')
+  await composer.getByRole('radio', { name: 'One task' }).tap()
+  await button.tap()
+  await expect(today).toHaveCount(3)
+  await expect(today.last()).toContainText('Pack bags\nand the charger', { useInnerText: true })
 })

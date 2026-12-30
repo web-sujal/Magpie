@@ -22,7 +22,7 @@ type Props = {
   label: string
 }
 
-/** Edit in place. Enter saves, Escape cancels (TeuxDeux saved on Escape; we do not), leaving saves. */
+/** Edit in place. Enter saves, Shift+Enter starts a new line, Escape cancels (TeuxDeux saved on Escape; we do not), leaving saves. */
 const InlineInput = ({ initial, day, stays, plain, onSave, onCancel, className, label }: Props) => {
   const typed = useTyped(day, initial, stays)
   const { value } = typed
@@ -67,13 +67,13 @@ const InlineInput = ({ initial, day, stays, plain, onSave, onCancel, className, 
         rows={1}
         maxLength={LIMITS.taskText}
         onChange={(e) => {
-          // One line only: a pasted line break becomes a space.
-          if (plain || e.target.value.includes('\n')) typed.set(e.target.value.replace(/\n/g, ' '))
+          // A heading is one line only: a pasted line break becomes a space.
+          if (plain) typed.set(e.target.value.replace(/\n/g, ' '))
           else typed.onChange(e.target, e.nativeEvent)
         }}
         onKeyDown={(e) => {
           e.stopPropagation()
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && (plain || !e.shiftKey)) {
             e.preventDefault()
             finish(true)
           } else if (e.key === 'Escape') {

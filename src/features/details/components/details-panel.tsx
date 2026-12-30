@@ -4,6 +4,7 @@ import { Bell, CalendarDays, ChevronDown, ChevronUp, ListTodo, Palette, Repeat2,
 import { useEffect, useState } from 'react'
 import { addDays, parts, weekdayOf } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
+import { tidyText } from '@/domain/tasks/lines'
 import { HIGHLIGHTS, LIMITS, type Highlight } from '@/domain/tasks/types'
 import Checkbox from '@/components/shared/checkbox'
 import { find, isTyping } from '@/features/keyboard/hooks/nav'
@@ -132,7 +133,7 @@ const Panel = () => {
 
   const saveTitle = (value: string) => {
     setTitle(null)
-    const clean = value.replace(/\s+/g, ' ').trim()
+    const clean = tidyText(value)
     if (!clean || clean === task.text) return
     if (task.repeats && series) setAskScope(clean)
     else void tasks.edit(ref, { text: clean })
@@ -227,10 +228,10 @@ const Panel = () => {
               maxLength={LIMITS.taskText}
               rows={1}
               onFocus={() => setTitle(task.text)}
-              onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
+              onChange={(e) => setTitle(task.kind === 'heading' ? e.target.value.replace(/\n/g, ' ') : e.target.value)}
               onBlur={(e) => saveTitle(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'Enter' && (task.kind === 'heading' || !e.shiftKey)) {
                   e.preventDefault()
                   e.currentTarget.blur()
                 }

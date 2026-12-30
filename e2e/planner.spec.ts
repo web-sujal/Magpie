@@ -120,6 +120,36 @@ test('a typed date is highlighted, and Backspace turns it back into text', async
   await expect(page.locator('section[aria-label="2026-12-14"] [data-key]')).toHaveText('Call the bank tomorrow')
 })
 
+test('a pasted list is split into tasks, or kept as one, and Undo takes it all back', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const add = today(page).getByLabel('Add a task')
+  const paste = async (text: string) => {
+    await page.evaluate((t) => navigator.clipboard.writeText(t), text)
+    await add.focus()
+    await page.keyboard.press('ControlOrMeta+v')
+  }
+  await paste('- Milk\n- Eggs\n\n- Call mum tomorrow')
+  await expect(today(page).getByRole('radio', { name: '3 tasks' })).toBeChecked()
+  await expect(today(page).locator('mark')).toHaveText('tomorrow')
+  await add.press('Enter')
+  await expect.poll(() => texts(page)).toEqual(['Milk', 'Eggs'])
+  await expect(page.locator('section[aria-label="2026-12-13"] [data-key]')).toHaveText('Call mum')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => texts(page)).toEqual([])
+
+  await add.pressSequentially('Pack bags')
+  await add.press('Shift+Enter')
+  await add.pressSequentially('and the charger')
+  await today(page).getByRole('radio', { name: 'One task' }).click()
+  await expect(add).toBeFocused()
+  await add.press('Enter')
+  await expect(today(page).locator('[data-key]')).toHaveCount(1)
+
+  // Too long for one name: only splitting is left.
+  await paste(`${'a'.repeat(300)}\n${'b'.repeat(300)}`)
+  await expect(today(page).getByRole('radio', { name: 'One task' })).toBeDisabled()
+})
+
 test('search opens the match, done or not, and Ctrl+Enter still adds', async ({ page }) => {
   const add = today(page).getByLabel('Add a task')
   await add.fill('Pay rent on 28 dec')

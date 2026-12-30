@@ -4,6 +4,7 @@ import type { Time } from '@/domain/dates/time'
 import { firstOccurrence, type RepeatRule } from '@/domain/repeat/rule'
 import { isCopyOf, templateRowId, type TemplateLink, type TemplateStep } from '@/domain/repeat/template'
 import { LIMITS, type Series, type Task } from '@/domain/tasks/types'
+import { tidyText } from '@/domain/tasks/lines'
 import type { MagpieDB } from '../db'
 import { newId } from '../ids'
 import { run, type Edit } from '../write'
@@ -177,7 +178,7 @@ export const renameOccurrence = (db: MagpieDB, ref: TaskRef, text: string, scope
     db,
     async () => {
       const { task, edits } = await ensureStored(db, ref)
-      const value = text.replace(/\s+/g, ' ').trim()
+      const value = tidyText(text)
       if (!value) return []
       const rename: Edit = { table: 'tasks', id: task.id, fields: { text: value } }
       if (scope === 'one' || !task.series_id) return [...edits, rename]

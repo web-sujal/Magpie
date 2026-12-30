@@ -198,7 +198,7 @@ const Lifted = ({ item, aside }: { item: Item; aside: boolean }) => (
     <span
       className={
         item.kind === 'task'
-          ? 'min-w-0 text-[15px] leading-6 font-medium break-words phone:text-[16px]'
+          ? 'min-w-0 text-[15px] leading-6 font-medium break-words whitespace-pre-line phone:text-[16px]'
           : 'px-1 text-[11.5px] font-bold tracking-[0.1em] text-text-muted uppercase'
       }
     >

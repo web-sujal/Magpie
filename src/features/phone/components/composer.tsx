@@ -5,12 +5,11 @@ import { useRef, useState } from 'react'
 import { dayName } from '@/domain/dates/dates'
 import { timeLabel } from '@/domain/dates/time'
 import { describeRule } from '@/domain/repeat/rule'
-import { LIMITS } from '@/domain/tasks/types'
 import type { Place } from '@/data/commands/queries'
 import { useToday } from '@/features/shell/hooks/useToday'
 import { useUI } from '@/features/shell/store'
-import { HalfChoice } from '@/features/tasks/components/typed-hint'
-import TypedInput from '@/features/tasks/components/typed-input'
+import { HalfChoice, LinesChoice } from '@/features/tasks/components/typed-hint'
+import TypedArea from '@/features/tasks/components/typed-area'
 import { useTyped } from '@/features/tasks/hooks/useTyped'
 import { useTaskActions } from '@/features/tasks/hooks/useTaskActions'
 import { cn } from '@/lib/cn'
@@ -32,7 +31,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const [place, setPlace] = useState<Place>(initial)
   const typed = useTyped('day' in place ? place.day : null)
   const [picking, setPicking] = useState(false)
-  const field = useRef<HTMLInputElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
 
   const lists = index?.flatMap((t) => t.lists) ?? []
   // A typed date wins over the chosen place, and the chip shows it.
@@ -46,7 +45,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
   const empty = !typed.value.trim()
   const submit = () => {
     if (empty) return
-    void actions.add(place, typed.value, typed.dismissed)
+    void actions.add(place, typed.toAdd, typed.dismissed)
     typed.set('')
   }
 
@@ -65,7 +64,7 @@ const Sheet = ({ initial }: { initial: Place }) => {
           />
         </div>
       )}
-      <div className="mb-2.5 flex shrink-0 items-center gap-1.5 px-4">
+      <div className="mb-2.5 flex shrink-0 flex-wrap items-center gap-1.5 px-4">
         <button
           type="button"
           aria-label={`Adding to ${label}. Change`}
@@ -87,20 +86,29 @@ const Sheet = ({ initial }: { initial: Place }) => {
           </span>
         )}
         <HalfChoice typed={typed} className="h-12 px-4 text-[14px]" />
+        {typed.lines && (
+          <span className="flex animate-pop rounded-full bg-tertiary-container p-1">
+            <LinesChoice typed={typed} className="h-10 px-3.5 text-[14px]" />
+          </span>
+        )}
       </div>
-      <div className="flex shrink-0 items-center gap-2 px-4">
-        <span className="flex h-14 min-w-0 flex-1 rounded-[28px] bg-surface-high">
-          <TypedInput
+      <div className="flex shrink-0 items-end gap-2 px-4">
+        <span className="flex min-h-14 min-w-0 flex-1 rounded-[28px] bg-surface-high px-5 py-4">
+          <TypedArea
             ref={field}
             typed={typed}
             autoFocus
-            enterKeyHint="send"
+            enterKeyHint="enter"
             aria-label="Task"
             placeholder="What needs doing?"
-            maxLength={LIMITS.taskText}
             onFocus={() => setPicking(false)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            className="px-5 text-[17px] font-medium"
+            onKeyDown={(e) => {
+              // On a touch keyboard Enter is a new line, and the button adds. With real keys it adds, like everywhere else.
+              if (e.key !== 'Enter' || e.shiftKey || (!e.ctrlKey && matchMedia('(hover: none)').matches)) return
+              e.preventDefault()
+              submit()
+            }}
+            className="text-[17px] leading-6 font-medium"
           />
         </span>
         <button

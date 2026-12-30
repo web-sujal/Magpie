@@ -3,7 +3,7 @@ import { DAY_NAME, findDates, findMonths, lastPhrase, MONTH, type Phrase } from 
 import { findSoon, findTimes, findUnclearHours, momentOf, timeLabel, type Time, type TimePhrase } from '../dates/time'
 import { findRepeats } from '../repeat/parse'
 import { describeRule, firstDate, type RepeatRule } from '../repeat/rule'
-import { LIMITS } from './types'
+import { tidyText } from './lines'
 
 /** A part of the typed text that was understood, for highlighting it while typing. */
 export type Mark = { start: number; end: number }
@@ -34,8 +34,6 @@ type Options = {
   /** Phrases turned back into plain text with Backspace. */
   dismissed?: readonly string[]
 }
-
-const tidy = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, LIMITS.taskText)
 
 /** "on", "by" and friends belong to the date and leave with it. */
 const LEAD = /(?<![^\s(])(?:(?:starting|beginning|due|scheduled)(?:\s+(?:on|by|for|from))?|on|by|for)\s+$/i
@@ -94,7 +92,7 @@ const withLead = <T extends Phrase>(text: string, found: T, lead: RegExp): T | n
 const without = (text: string, phrases: Phrase[]) => {
   let out = text
   for (const p of [...phrases].sort((a, b) => b.start - a.start)) out = `${out.slice(0, p.start)} ${p.keep} ${out.slice(p.end)}`
-  return tidy(
+  return tidyText(
     out
       .replace(/\(\s*\)/g, ' ')
       .replace(/\s+([.,!?;:)])/g, '$1')
@@ -111,7 +109,7 @@ export const parseQuickAdd = (
   input: string,
   { today, day, now, stays = false, editing = false, dismissed = [] }: Options,
 ): QuickAdd | null => {
-  const plain = tidy(input)
+  const plain = tidyText(input)
   if (!plain) return null
   const heading = /^#\s+(.+)$/.exec(plain)
   if (heading) return { kind: 'heading', text: heading[1].trim(), day, time: null, also: [], repeat: null, marks: [] }
