@@ -9,6 +9,7 @@ import MenuRows from '@/components/shared/menu-rows'
 import EmptyDay from '@/features/days/components/empty-day'
 import BottomSheet from '@/features/phone/components/bottom-sheet'
 import { useBackLayer } from '@/features/phone/hooks/useBackLayer'
+import { useUI } from '@/features/shell/store'
 import { useToast } from '@/features/shell/toast'
 import AddTask from '@/features/tasks/components/add-task'
 import TaskList from '@/features/tasks/components/task-list'
@@ -59,6 +60,16 @@ const ListCard = ({
   const remove = async () => {
     await someday.deleteList(list.id)
     toast({ message: `Deleted “${list.name}”`, action: { label: 'Undo', run: () => void someday.undo() } })
+  }
+
+  const headings = list.view.open.filter((t) => t.kind === 'heading')
+  const unfolded = headings.some((h) => !h.folded)
+  const foldAll = () => {
+    useUI.getState().set({ selection: null, editing: null })
+    void tasks.foldAll(
+      headings.map((h) => h.id),
+      unfolded,
+    )
   }
 
   const others = tabs.filter((t) => t.id !== list.tab_id)
@@ -131,6 +142,7 @@ const ListCard = ({
           onClose={() => setMenu(false)}
           align="end"
           items={[
+            ...(phone && headings.length > 1 ? [{ label: unfolded ? 'Fold all' : 'Unfold all', onSelect: foldAll }] : []),
             { label: 'Rename', onSelect: () => setEditing(true) },
             ...move,
             { label: 'Delete list', onSelect: () => void remove(), danger: true },

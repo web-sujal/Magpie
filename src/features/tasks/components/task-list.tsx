@@ -8,6 +8,7 @@ import type { Place } from '@/data/commands/queries'
 import { useRegisterColumn } from '@/features/keyboard/hooks/useBoard'
 import { usePhone } from '@/features/shell/hooks/useMedia'
 import { useUI } from '@/features/shell/store'
+import { cn } from '@/lib/cn'
 import type { Item, ListView } from '../hooks/items'
 import { useTaskActions } from '../hooks/useTaskActions'
 import AddBelow from './add-below'
@@ -53,7 +54,7 @@ const Sortable = ({
 }
 
 /** On the lower edge of the phone's selected task: what is added next goes there. Easier to hit than it looks. */
-const PlusBelow = ({ onClick }: { onClick: () => void }) => (
+const PlusBelow = ({ onClick, heading }: { onClick: () => void; heading: boolean }) => (
   <button
     type="button"
     aria-label="Add below"
@@ -61,7 +62,11 @@ const PlusBelow = ({ onClick }: { onClick: () => void }) => (
     onPointerDown={(e) => e.stopPropagation()}
     onTouchStart={(e) => e.stopPropagation()}
     onClick={onClick}
-    className="absolute right-5 -bottom-4 grid size-8 animate-pop place-items-center rounded-[16px] bg-primary text-on-primary shadow-md transition-morph after:absolute after:-inset-2 active:scale-90 active:rounded-[10px]"
+    className={cn(
+      'absolute -bottom-4 grid size-8 animate-pop place-items-center rounded-[16px] bg-primary text-on-primary shadow-md transition-morph after:absolute after:-inset-2 active:scale-90 active:rounded-[10px]',
+      // Clear of a heading's arrow.
+      heading ? 'right-14' : 'right-5',
+    )}
   >
     <Plus className="size-5" />
   </button>
@@ -95,11 +100,16 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
     order,
   )
 
-  type Row = { item: Item; count?: number }
+  type Row = { item: Item; count?: string }
+  /** The phone also says how far along a folded group is. */
+  const countOf = (tasks: Item[]) => {
+    const done = tasks.filter((t) => t.done_at).length
+    return phone && done ? `${done}/${tasks.length}` : `${tasks.length}`
+  }
   const stored: Row[] = [
     ...view.groups.flatMap((g): Row[] =>
       g.heading
-        ? [{ item: g.heading, count: g.tasks.length }, ...(g.heading.folded ? [] : g.tasks.map((item) => ({ item })))]
+        ? [{ item: g.heading, count: countOf(g.tasks) }, ...(g.heading.folded ? [] : g.tasks.map((item) => ({ item })))]
         : g.tasks.map((item) => ({ item })),
     ),
     ...view.done.map((item) => ({ item })),
@@ -156,7 +166,11 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                     }}
                     onCancel={() => set({ editing: null })}
                     onToggle={(done) => void actions.setDone(item.ref, done)}
-                    onFold={() => void actions.fold(item.id)}
+                    onFold={() => {
+                      // What was selected may be about to disappear, and the toolbar is about it.
+                      if (phone) set({ selection: null, editing: null })
+                      void actions.fold(item.id)
+                    }}
                     onDetails={openDetails}
                     onDelete={remove}
                   />
@@ -175,7 +189,7 @@ const TaskList = ({ view, place, order }: { view: ListView; place: Place; order:
                 ) : (
                   <div className={plus && !isDragging ? 'relative z-10' : undefined}>
                     {shown}
-                    {plus && !isDragging && <PlusBelow onClick={() => startBelow(self)} />}
+                    {plus && !isDragging && <PlusBelow heading={item.kind === 'heading'} onClick={() => startBelow(self)} />}
                   </div>
                 )
               }}

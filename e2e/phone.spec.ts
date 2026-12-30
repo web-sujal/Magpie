@@ -378,3 +378,35 @@ test('the + on a selected task adds right below it', async ({ page }) => {
   await add(page, 'Muffler')
   await expect(today).toHaveText(['Laptop', 'Charger', 'Stand', 'Gloves', 'Muffler'])
 })
+
+test('a heading folds from its arrow, its name still selects it, and a list folds all at once', async ({ page }) => {
+  await page.getByRole('link', { name: 'Someday' }).tap()
+  await page.getByText('Brain dump').tap()
+  await add(page, '# Gadgets', 'Laptop', 'Charger', '# Clothes', 'Socks')
+  const rows = page.locator('[data-key]')
+  const row = (text: string) => rows.filter({ hasText: text })
+  await expect(rows).toHaveCount(5)
+  await row('Laptop').getByRole('checkbox').tap()
+
+  // What is selected may fold away: the toolbar goes with it.
+  await row('Charger').tap()
+  await expect(page.getByRole('toolbar')).toBeVisible()
+  await row('Gadgets').getByRole('button', { name: 'Fold', exact: true }).tap()
+  await expect(rows).toHaveCount(3)
+  await expect(row('Gadgets')).toContainText('1/2')
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+
+  await row('Gadgets').getByText('Gadgets').tap()
+  await expect(page.getByRole('toolbar').getByText('Delete')).toBeVisible()
+  await expect(page.getByRole('toolbar').getByText('Done')).toHaveCount(0)
+  await row('Gadgets').getByRole('button', { name: 'Unfold', exact: true }).tap()
+  await expect(rows).toHaveCount(5)
+
+  const menu = page.getByRole('button', { name: 'Brain dump menu' })
+  await menu.tap()
+  await page.getByRole('menuitem', { name: 'Fold all' }).tap()
+  await expect(rows).toHaveCount(2)
+  await menu.tap()
+  await page.getByRole('menuitem', { name: 'Unfold all' }).tap()
+  await expect(rows).toHaveCount(5)
+})

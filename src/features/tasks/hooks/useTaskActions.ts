@@ -24,6 +24,7 @@ import {
   sendToDay,
   setDone,
   toggleFold,
+  foldAll,
   updateTask,
   type TaskPatch,
   type TaskRef,
@@ -116,6 +117,7 @@ export const useTaskActions = () => {
         return highlightQueue
       },
       fold: (id: string) => toggleFold(db, id, { undo }),
+      foldAll: (ids: readonly string[], folded: boolean) => foldAll(db, ids, folded, { undo }),
       move: (ref: TaskRef, to: Place, index: number) => {
         feedback('drop')
         return moveTask(db, ref, to, index, { undo })

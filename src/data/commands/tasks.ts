@@ -238,6 +238,17 @@ export const toggleFold = (db: MagpieDB, id: string, ctx: Ctx = {}) =>
     { ...ctx, label: 'Fold' },
   )
 
+/** Folds or unfolds these headings, as one step to undo. */
+export const foldAll = (db: MagpieDB, ids: readonly string[], folded: boolean, ctx: Ctx = {}) =>
+  run(
+    db,
+    async () =>
+      (await db.tasks.bulkGet([...ids])).flatMap((t): Edit[] =>
+        t?.kind === 'heading' && t.folded !== folded ? [{ table: 'tasks', id: t.id, fields: { folded } }] : [],
+      ),
+    { ...ctx, label: folded ? 'Fold all' : 'Unfold all' },
+  )
+
 /**
  * Move a task to `index` among the tasks of `to` that keep their place (counted without it).
  * A folded heading moves with its tasks. Moving a repeat keeps it in its series.

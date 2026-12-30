@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sortForDisplay } from '@/domain/order/order'
 import { occurrenceId } from '@/domain/repeat/occurrences'
 import { at, freshDb, plain } from '@/test/db'
-import { addTask, addTaskBelow, deleteTask, moveTask, sendToDay, renameTask, setDone, toggleFold, updateTask } from './tasks'
+import { addTask, addTaskBelow, deleteTask, moveTask, sendToDay, renameTask, setDone, foldAll, toggleFold, updateTask } from './tasks'
 import { tasksInList, tasksOnDay } from './queries'
 
 const day = '2026-12-12'
@@ -148,6 +148,21 @@ describe('task commands', () => {
     await moveTask(db, h!, { day: '2026-12-13' }, 0, { now: at(4) })
     expect((await order(db)).open).toEqual(['loose'])
     expect((await order(db, '2026-12-13')).open).toEqual(['Errands', 'post office'])
+  })
+
+  it('folding all headings is one step to undo, and leaves folded ones and tasks alone', async () => {
+    const { db, undo } = freshDb()
+    const a = (await addTask(db, { day }, '# Gadgets', { now: at(0) }))!
+    const t = (await addTask(db, { day }, 'laptop', { now: at(1) }))!
+    const b = (await addTask(db, { day }, '# Clothes', { now: at(2) }))!
+    await toggleFold(db, b, { now: at(3) })
+    const folded = async () => (await db.tasks.bulkGet([a, t, b])).map((x) => x!.folded)
+    await foldAll(db, [a, t, b], true, { now: at(4), undo })
+    expect(await folded()).toEqual([true, false, true])
+    await undo.undo(db)
+    expect(await folded()).toEqual([false, false, true])
+    await foldAll(db, [a, t, b], false, { now: at(6) })
+    expect(await folded()).toEqual([false, false, false])
   })
 
   it('Shift+L sends a task to the next day', async () => {

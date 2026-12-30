@@ -38,8 +38,8 @@ type Props = {
   item: Item
   selected: boolean
   editing: boolean
-  /** Number of tasks under a folded heading. */
-  foldedCount?: number
+  /** What a folded heading says about the tasks under it: how many, or how many are done ("1/7"). */
+  foldedCount?: string
   /** When the list holding this row mounted (performance.now()). */
   listBorn: number
   onSelect: () => void
@@ -112,7 +112,21 @@ const TaskRow = ({
             {foldedCount}
           </button>
         )}
-        <span className="h-px flex-1 rounded-full bg-outline-faint" />
+        <span className="h-px flex-1 rounded-full bg-outline-faint phone:hidden [@media(hover:none)]:hidden" />
+        {/* No hover to show the pill: the line and its arrow fold instead, and the name still selects. */}
+        <button
+          type="button"
+          aria-label={item.folded ? 'Unfold' : 'Fold'}
+          aria-expanded={!item.folded}
+          onClick={(e) => {
+            e.stopPropagation()
+            onFold()
+          }}
+          className="-my-1 hidden min-h-11 min-w-12 flex-1 items-center gap-2 text-text-muted phone:flex [@media(hover:none)]:flex"
+        >
+          <span className="h-px flex-1 rounded-full bg-outline-faint" />
+          <ChevronRight className={cn('size-5.5 transition-transform duration-150 ease-out', !item.folded && 'rotate-90')} />
+        </button>
         <RowPill onDetails={onDetails} onDelete={onDelete} onFold={onFold} folded={item.folded} centred />
       </div>
     )
