@@ -170,7 +170,8 @@ const Menu = ({
     document.addEventListener('scroll', onDown, true)
     window.addEventListener('resize', onClose)
     window.addEventListener('keydown', onKey, true)
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll: true }))
+    // Right away: a key pressed at once must find a row to start from.
+    box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll: true })
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('scroll', onDown, true)
