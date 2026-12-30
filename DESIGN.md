@@ -94,7 +94,8 @@ The app should feel warm and personal, so you want to come back. The user's refe
 
 ## Tasks
 - Adding: type, Enter, stay ready for the next. New tasks go above completed ones. `# ` makes a section heading. URLs become links.
-- **Several lines.** `Shift+Enter` starts a new line; on the phone Enter does, and only the button adds. With more than one line a small choice shows: "3 tasks" (picked) or "One task". Pasted lists lose their bullets, numbers and boxes, each line's own date counts, and Undo takes them all back. One task keeps its line breaks. Over 500 letters it can only be split.
+- **Add below.** With a task selected, `N` opens a field right under it, and each new task goes under the last, until `Esc` or it is left empty. On the phone a small `+` sits on the selected task's lower edge, and the composer says "Below Laptop". Under a heading it goes first in the group, and a folded one opens. A typed date still wins. Nothing or a done task selected: at the end.
+- **Several lines.** `Shift+Enter` starts a new line; on the phone Enter does, and only the button adds. With more than one line a small choice shows: "3 tasks" or "One task". With a keyboard each names its key (`Enter`, `Ctrl+Enter`) and a click adds right away; on the phone one is picked and the red button says "Add 3" or "Add 1". Pasted lists lose their bullets, numbers and boxes, each line's own date counts, and Undo takes them all back. One task keeps its line breaks. Over 500 letters it can only be split.
 - **Typed dates.** Written as people say them: `tomorrow`, `on 28 dec`, `28/12` (day first), `next friday`, `in 3 days`, `on the 5th`, `end of month`. The phrase is highlighted in teal as it is typed, a small hint says where the task will go, and the phrase leaves the name when saved. A typed date wins over the day or list it was typed in. Repeats work the same way. It works when adding (days, Someday, phone, Ctrl K) and when editing in place.
 - **Typed times** set a reminder: `5pm`, `at 5 pm`, `5:30pm`, `17:00`, `noon`. They need am, pm or 24-hour form: "at 5" stays text, because it could be either. A time alone means its next one, today or tomorrow. It shows as a small bell and time after the name. Ranges ("5pm to 6pm") stay text.
 - **Backspace right after a highlight** turns it back into plain text; the next one deletes. Phrases already saved in a name are left alone when it is edited.
@@ -167,7 +168,7 @@ One page that says how the week is going and lets you do something about it. Tas
 | `H` `J` `K` `L` or arrows | Move selection |
 | `Shift+J` / `Shift+K` | Move the task down / up **[change]** |
 | `Shift+H` / `Shift+L` | Send the task to the previous / next day **[change]** |
-| `X` `E` `N` | Complete, edit, new |
+| `X` `E` `N` | Complete, edit, new (below the selected task) |
 | `D` `R` `M` `C` | Details, repeat, move to, highlight |
 | `Space` | Fold or unfold a heading |
 | `Del`, `Ctrl+Z` | Delete, undo |
@@ -186,6 +187,7 @@ Single keys never fire while typing.
 
 ## Settings
 A page of its own: account, reminders, dock and rail items, sounds and vibration, theme (system, light, dark), details position (not on the phone), your data, and About (the landing page, feedback as a GitHub issue, and GitHub). Later options go here too.
+- **What's new,** under About: a page with a picture and a sentence or two for each thing that needs explaining, in the words of the device it is read on. Small fixes stay out; the releases on GitHub have everything. After an update one short message offers it, once for all devices and never to someone who just started; a dot stays in Settings until the page is opened. New ones go on top in `news-items.tsx`, with a new id in `news.ts`.
 - **Reset all data** clears every task, repeat and list on all devices, after asking once, with undo. Name, photo and settings stay.
 - **Restore from a file** brings back what is missing or deleted from a "Download everything" file, after asking once, with undo. What is there now stays as it is, so an old file never undoes newer work.
 - **Signing in** never loses your place: leaving to read the email, or a reload, comes back to the code step.

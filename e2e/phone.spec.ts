@@ -341,7 +341,6 @@ test('a list is held and dragged, within its tab and to another', async ({ page 
 
 test('Enter is a new line on the phone, and several lines are a task each or one task', async ({ page }) => {
   const composer = page.getByRole('dialog', { name: 'New task' })
-  const button = composer.getByRole('button', { name: 'Add', exact: true })
   const today = page.locator(`section[aria-label="${TODAY}"] [data-key]`)
   await page.getByRole('button', { name: 'New task' }).tap()
   await page.keyboard.type('Milk')
@@ -349,14 +348,33 @@ test('Enter is a new line on the phone, and several lines are a task each or one
   await expect(composer.getByRole('radiogroup')).toHaveCount(0)
   await page.keyboard.type('Eggs')
   await expect(composer.getByRole('radio', { name: '2 tasks' })).toBeChecked()
-  await button.tap()
+  await composer.getByRole('button', { name: 'Add 2' }).tap()
   await expect(today).toHaveText(['Milk', 'Eggs'])
 
   await page.keyboard.type('Pack bags')
   await page.keyboard.press('Enter')
   await page.keyboard.type('and the charger')
   await composer.getByRole('radio', { name: 'One task' }).tap()
-  await button.tap()
+  await composer.getByRole('button', { name: 'Add 1' }).tap()
   await expect(today).toHaveCount(3)
   await expect(today.last()).toContainText('Pack bags\nand the charger', { useInnerText: true })
+})
+
+test('the + on a selected task adds right below it', async ({ page }) => {
+  const composer = page.getByRole('dialog', { name: 'New task' })
+  const today = page.locator(`section[aria-label="${TODAY}"] [data-key]`)
+  await add(page, 'Laptop', 'Gloves')
+  await today.filter({ hasText: 'Laptop' }).tap()
+  await page.getByRole('button', { name: 'Add below' }).tap()
+  await expect(composer.getByRole('button', { name: /Adding to Below Laptop/ })).toBeVisible()
+  for (const task of ['Charger', 'Stand']) {
+    await page.keyboard.type(task)
+    await composer.getByRole('button', { name: 'Add', exact: true }).tap()
+  }
+  await expect(today).toHaveText(['Laptop', 'Charger', 'Stand', 'Gloves'])
+  await page.goBack()
+  await expect(composer).toHaveCount(0)
+  // The + in the dock is not below anything any more.
+  await add(page, 'Muffler')
+  await expect(today).toHaveText(['Laptop', 'Charger', 'Stand', 'Gloves', 'Muffler'])
 })

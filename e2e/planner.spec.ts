@@ -45,6 +45,64 @@ test('keyboard only', async ({ page }) => {
   await expect(today(page).getByRole('checkbox', { name: /not done/i })).toHaveCount(1)
 })
 
+test('N adds below the selected task, one after another', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  for (const t of ['alpha', 'omega']) {
+    await add.fill(t)
+    await add.press('Enter')
+  }
+  await today(page).locator('[data-key]', { hasText: 'alpha' }).click()
+  await page.keyboard.press('n')
+  await expect(page.locator('#add-below')).toBeFocused()
+  // Typed without waiting: nothing is lost while the field moves down.
+  await page.keyboard.type('one')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('two')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('three')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => texts(page)).toEqual(['alpha', 'one', 'two', 'three', 'omega'])
+  await expect(page.locator('#add-below')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#add-below')).toHaveCount(0)
+  await expect(page.locator('[data-key][data-selected=true]')).toHaveText('three')
+
+  // Left empty, it goes away.
+  await page.getByRole('toolbar').getByRole('button', { name: 'Add below' }).click()
+  await expect(page.locator('#add-below')).toBeFocused()
+  await add.click()
+  await expect(page.locator('#add-below')).toHaveCount(0)
+})
+
+test('after an update a message says so once, and the page shows what is new', async ({ page }) => {
+  const add = today(page).getByLabel('Add a task')
+  await add.fill('alpha')
+  await add.press('Enter')
+  await expect(today(page).locator('[data-key]')).toHaveCount(1)
+  // The first visit has nothing to catch up on.
+  await page.waitForTimeout(2000)
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const open = indexedDB.open('magpie')
+        open.onsuccess = () => {
+          const tx = open.result.transaction('settings', 'readwrite')
+          tx.objectStore('settings').clear()
+          tx.oncomplete = () => (open.result.close(), done())
+        }
+      }),
+  )
+  await page.reload()
+  await page.getByRole('button', { name: 'Show me' }).click()
+  await expect(page.getByRole('heading', { name: 'What’s new' })).toBeVisible()
+  await page.goBack()
+  await expect(today(page)).toBeVisible()
+  await page.reload()
+  await expect(today(page).locator('[data-key]')).toHaveCount(1)
+  await page.waitForTimeout(2000)
+  await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0)
+})
+
 test('drag to a slot in another day', async ({ page }) => {
   const add = async (day: string, text: string) => {
     const field = page.locator(`section[aria-label="${day}"]`).getByLabel('Add a task')
@@ -129,7 +187,7 @@ test('a pasted list is split into tasks, or kept as one, and Undo takes it all b
     await page.keyboard.press('ControlOrMeta+v')
   }
   await paste('- Milk\n- Eggs\n\n- Call mum tomorrow')
-  await expect(today(page).getByRole('radio', { name: '3 tasks' })).toBeChecked()
+  await expect(today(page).getByRole('button', { name: '3 tasks' })).toBeVisible()
   await expect(today(page).locator('mark')).toHaveText('tomorrow')
   await add.press('Enter')
   await expect.poll(() => texts(page)).toEqual(['Milk', 'Eggs'])
@@ -140,14 +198,19 @@ test('a pasted list is split into tasks, or kept as one, and Undo takes it all b
   await add.pressSequentially('Pack bags')
   await add.press('Shift+Enter')
   await add.pressSequentially('and the charger')
-  await today(page).getByRole('radio', { name: 'One task' }).click()
+  await add.press('Control+Enter')
   await expect(add).toBeFocused()
-  await add.press('Enter')
   await expect(today(page).locator('[data-key]')).toHaveCount(1)
+  await add.pressSequentially('Lock up')
+  await add.press('Shift+Enter')
+  await add.pressSequentially('and leave')
+  await today(page).getByRole('button', { name: 'One task' }).click()
+  await expect(add).toBeFocused()
+  await expect(today(page).locator('[data-key]')).toHaveCount(2)
 
   // Too long for one name: only splitting is left.
   await paste(`${'a'.repeat(300)}\n${'b'.repeat(300)}`)
-  await expect(today(page).getByRole('radio', { name: 'One task' })).toBeDisabled()
+  await expect(today(page).getByRole('button', { name: 'One task' })).toBeDisabled()
 })
 
 test('search opens the match, done or not, and Ctrl+Enter still adds', async ({ page }) => {
