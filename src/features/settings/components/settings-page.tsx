@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Chat, ChevronLeft } from '@/components/icons'
+import { ArrowRight, Chat, Star, ChevronLeft } from '@/components/icons'
 import ExternalLink from '@/components/shared/external-link'
 import GithubMark from '@/components/shared/github-mark'
 import Logo from '@/components/shared/logo'
@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn'
 import { feedback, feedbackOn, setFeedback } from '@/lib/feedback'
 import { FEEDBACK, REPO } from '@/lib/repo'
 import type { Theme } from '@/lib/theme'
+import { useUnseenNews } from '@/features/whats-new/hooks/useNews'
 import ResetData from './reset-data'
 import RestoreData from './restore-data'
 import { useExport } from '../hooks/useExport'
@@ -102,6 +103,7 @@ const SettingsPage = () => {
   const download = useExport()
   const phone = usePhone()
   const router = useRouter()
+  const unseen = useUnseenNews()
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4.5 pt-[max(12px,env(safe-area-inset-top))] pb-40 md:px-0 md:pt-0 phone:animate-rise phone:px-2.5 phone:pt-[max(10px,env(safe-area-inset-top))] phone:pb-[calc(24px+env(safe-area-inset-bottom))]">
@@ -196,6 +198,13 @@ const SettingsPage = () => {
 
         <Section title="About">
           <div className="flex flex-col gap-1">
+            <Link href="/whats-new" className={ABOUT_ROW}>
+              <span className="relative">
+                <Star className="size-6" />
+                {unseen && <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-surface-low" />}
+              </span>
+              <AboutText label="What’s new" hint="What changed lately, and how to use it." />
+            </Link>
             <Link href="/landing-page" className={ABOUT_ROW}>
               <Logo className="w-6 text-secondary" />
               <AboutText label="What Magpie can do" hint="The tour, with everything to try." />
